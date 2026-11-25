@@ -1,0 +1,69 @@
+POLITICIANS NEVER LIE - DEVELOPMENT BACKLOG
+Checkpoint: 2026-11-26
+
+A. CURRENT PROJECT STATUS
+
+Completed and manually verified (per project notes): Unity 6.3 LTS project; Photon Fusion 2.1.4 Host/Client connection with two players showing Players: 2/2; local ASP.NET Core speech evaluation endpoint with Ollama llama3.1:8b; Turkish speech evaluation displayed in Unity.
+Confirmed in source: FusionLauncher starts a two-player Host or Client session. PoliticalAI exposes POST /api/speech/evaluate, validates speech length and model score ranges, and computes effectiveness from quality scores at 25/25/20/20/10 percent. It returns qualityScores, ideologyScores, ideologyReasons, summary, isMock, and model.
+Partial: SpeechEvaluationClient calls localhost:5166 and displays effectiveness, six ideology scores, summary, and model through OnGUI. It does not parse or show qualityScores or ideologyReasons. Backend catches timeouts and malformed responses, but cancellation and fallback are limited. Ideology calibration is unverified.
+Missing: gameplay state synchronization, playable game loop, election mechanics, remote access to the host's backend, strategic commander, MCP server, RAG knowledge base, and automated tests.
+Next milestone: a real, player-authorized MCP + RAG Strategic Commander prototype, followed by a minimal host-authoritative multiplayer gameplay loop.
+Local setup: PhotonAppSettings.asset contains a populated Fusion App ID and is intentionally excluded from Git. Each developer must configure their own Photon Fusion App ID in Unity. Do not commit the local asset. Ollama and the backend must run locally for current speech evaluation.
+
+B. DEFERRED AI IMPROVEMENTS
+
+[ ] Create a reproducible political speech evaluation dataset with Turkish and English examples.
+[ ] Cover each of the six ideologies, mixed ideologies, concepts without ideology names, neutral speeches, and nonsensical speeches.
+[ ] Define expected score ranges and evidence-based explanations for every case.
+[ ] Calibrate ideology scores and semantic understanding, especially communism versus socialism and capitalism versus liberalism.
+[ ] Improve assessment of democracy and political participation.
+[ ] Prevent unsupported or contradictory explanations; distinguish missing evidence from opposition to an ideology.
+[ ] Add automated regression tests; measure latency and repeated-call score consistency.
+[ ] Evaluate alternative models if llama3.1:8b is insufficient.
+
+C. AI STRATEGIC COMMANDER - MCP + RAG (NOT IMPLEMENTED)
+
+[ ] Implement an actual MCP server with get_player_budget, get_player_overall, get_city_intelligence, get_owned_units, get_visible_opponent_activity, get_recent_events, estimate_bribery_impact, and search_game_knowledge.
+[ ] Build a RAG knowledge base for game rules and political mechanics.
+[ ] Evaluate tool selection and multi-tool queries.
+[ ] Enforce player-specific authorization and prevent leakage of hidden opponent information.
+[ ] Test prompt-injection resistance.
+[ ] Produce a structured JSON ActionPlan; require explicit player confirmation before actions and host-side validation of approved actions.
+
+D. GAMEPLAY SYSTEMS (PLANNED)
+
+[ ] Create six fictional cities with randomized ideological population distributions.
+[ ] Implement six-category political Overall and deterministic Overall updates.
+[ ] Implement six alternating rally rounds and city voting before each rally.
+[ ] Integrate political speeches and AI evaluation with game state and audience reactions.
+[ ] Add political donations and party budget.
+[ ] Add basic RTS units, movement, and combat mechanics.
+[ ] Add verbal sabotage.
+[ ] Implement election night, final speeches, simultaneous hidden bribery choices, deterministic election calculations, city results, winner determination, and a simplified victory celebration.
+
+E. LOWER-PRIORITY FEATURES (DEFER UNTIL CORE GAME WORKS)
+
+[ ] Microphone input and Speech-to-Text; always retain text input.
+[ ] Advanced animation and crowd behavior; physical sabotage and security guards.
+[ ] Five-suspect revolver sequence, detailed environments, and advanced visual effects.
+[ ] Improved UI styling and optional Text-to-Speech.
+
+F. TECHNICAL DEBT
+
+[ ] Replace temporary OnGUI screens with Unity UI; share API contracts or DTOs.
+[ ] Extract evaluation logic from Program.cs and version the AI scoring rubric.
+[ ] Improve error handling, logging, LLM timeout handling, malformed-response handling, cancellation, and graceful fallback.
+[ ] Protect backend access in multiplayer and enforce host-authoritative game-state changes.
+[ ] Add automated tests and environment-specific configuration.
+[ ] Keep credentials, sensitive configuration, and machine-specific artifacts out of Git.
+
+G. ACADEMIC DELIVERABLES
+
+[ ] Unity source project and Windows executable build.
+[ ] Photon multiplayer demonstration; MCP tool and RAG retrieval demonstrations.
+[ ] AI evaluation results, latency measurements, prompt-injection/security tests, and multiplayer consistency tests.
+[ ] IEEE report, presentation, and demonstration video.
+
+H. PRIORITIES AND TIME CONSTRAINTS
+
+Development time is extremely limited. Prioritize: (1) functional AI Strategic Commander with actual MCP + RAG, (2) minimal playable multiplayer loop, (3) speech evaluation integrated with game state, (4) reliable election calculations and victory conditions, (5) testing, documentation, and presentation. Cosmetic polish must not block core requirements.

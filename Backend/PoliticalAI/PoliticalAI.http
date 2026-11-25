@@ -1,0 +1,6 @@
+@PoliticalAI_HostAddress = http://localhost:5166
+
+GET {{PoliticalAI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
