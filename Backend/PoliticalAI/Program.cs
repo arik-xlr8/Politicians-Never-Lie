@@ -1,6 +1,8 @@
 
 using System.Net.Http.Json;
 using System.Text.Json;
+using ModelContextProtocol.Server;
+using PoliticalAI.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +11,10 @@ builder.Services.AddHttpClient("Ollama", client =>
     client.BaseAddress = new Uri("http://localhost:11434");
     client.Timeout = TimeSpan.FromSeconds(120);
 });
+
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<GameTools>();
 
 var app = builder.Build();
 
@@ -410,6 +416,8 @@ app.MapPost("/api/speech/evaluate", async (
             statusCode: 502);
     }
 });
+
+app.MapMcp("/mcp");
 
 app.Run();
 
