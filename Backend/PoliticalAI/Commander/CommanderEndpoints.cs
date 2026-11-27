@@ -1,0 +1,73 @@
+using System.Net;
+
+namespace PoliticalAI.Commander;
+
+public static class CommanderEndpoints
+{
+    public static void AddLocalCommander(this WebApplicationBuilder builder)
+    {
+        var options = builder.Configuration.GetSection("Commander").Get<CommanderOptions>() ?? new();
+        if (!CommanderOptions.IsLoopbackUrl(options.LocalServerUrl) || !CommanderOptions.IsLoopbackUrl(options.OllamaUrl) ||
+            string.IsNullOrWhiteSpace(options.Model) || options.RequestTimeoutSeconds is < 1 or > 600 ||
+            options.ToolTimeoutSeconds is < 1 or > 60)
+            throw new InvalidOperationException("Commander requires HTTP loopback URLs, a model, a 1-600 second request timeout and a 1-60 second tool timeout.");
+        if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
+            throw new InvalidOperationException("Configure Commander:LocalServerUrl instead of Kestrel endpoints. Phase 1 must remain on loopback.");
+
+        // Override wildcard / LAN launch URLs. Never derive the internal MCP URL
+        // from an untrusted request Host header. No proxy/session secrets are used.
+        builder.WebHost.UseUrls(options.LocalServerUrl);
+        builder.Services.AddSingleton(options);
+        builder.Services.AddScoped<CommanderService>();
+        builder.Services.AddHttpClient("CommanderMcp", c => c.Timeout = Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
+        builder.Services.AddHttpClient("CommanderOllama", c =>
+        {
+            c.BaseAddress = new Uri(options.OllamaUrl);
+            c.Timeout = Timeout.InfiniteTimeSpan; // bounded by the per-request cancellation token
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
+    }
+
+    public static void MapLocalCommander(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/mcp") || context.Request.Path.StartsWithSegments("/api/commander"))
+            {
+                var remote = context.Connection.RemoteIpAddress;
+                bool hostIsLocal = context.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+                    (IPAddress.TryParse(context.Request.Host.Host.Trim('[', ']'), out var host) && IPAddress.IsLoopback(host));
+                var origin = context.Request.Headers.Origin.ToString();
+                bool originIsLocal = origin.Length == 0 ||
+                    (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.IsLoopback && uri.Scheme is "http" or "https");
+                bool forwarded = context.Request.Headers.ContainsKey("Forwarded") ||
+                    context.Request.Headers.Keys.Any(k => k.StartsWith("X-Forwarded-", StringComparison.OrdinalIgnoreCase));
+                if (remote is null || !IPAddress.IsLoopback(remote) || !hostIsLocal || !originIsLocal || forwarded)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsJsonAsync(new { error = "local_only", message = "MCP and Commander are available only to local development clients." });
+                    return;
+                }
+            }
+            await next(context);
+        });
+
+        app.MapPost("/api/commander/ask", async (CommanderRequest request, CommanderService service, HttpContext context) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > 2000)
+                return Results.BadRequest(new { error = "invalid_question", message = "Question must contain 1-2000 characters." });
+            try
+            {
+                return Results.Ok(await service.AskAsync(request.Question, context.RequestAborted));
+            }
+            catch (CommanderException ex)
+            {
+                return Results.Json(new { error = ex.Code, message = ex.Message }, statusCode: ex.StatusCode);
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                return Results.StatusCode(499);
+            }
+        });
+    }
+}

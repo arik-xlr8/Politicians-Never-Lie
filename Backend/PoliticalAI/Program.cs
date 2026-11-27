@@ -3,8 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using PoliticalAI.Mcp;
+using PoliticalAI.Commander;
+using PoliticalAI.Retrieval;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddLocalCommander();
+builder.AddLocalKnowledge();
 
 builder.Services.AddHttpClient("Ollama", client =>
 {
@@ -14,9 +18,11 @@ builder.Services.AddHttpClient("Ollama", client =>
 
 builder.Services.AddMcpServer()
     .WithHttpTransport()
-    .WithTools<GameTools>();
+    .WithTools<GameTools>()
+    .WithTools<KnowledgeTools>();
 
 var app = builder.Build();
+app.MapLocalCommander();
 
 app.MapGet("/", () => new
 {

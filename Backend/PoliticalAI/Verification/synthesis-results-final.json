@@ -1,0 +1,488 @@
+{
+  "runAtUtc": "2026-11-26T23:58:08.003847+00:00",
+  "baseUrl": "http://127.0.0.1:5168",
+  "method": "Real Commander endpoint, official MCP SDK calls and local Ollama llama3.1:8b",
+  "results": [
+    {
+      "name": "budget only",
+      "question": "Şu an parti bütçemde tam olarak kaç PartyCredits var? Lütfen MCP aracından kontrol et.",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: * Parti bütçeniz: 12500 PartyCredits\n* Bütçe birimi: PartyCredits",
+        "toolsUsed": [
+          "get_player_budget"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": false,
+        "sources": [],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 2.656
+    },
+    {
+      "name": "RAG only",
+      "question": "Oyunumuzun adı nedir ve hangi oyun motorunu kullanıyoruz? Yerel belgelerden kontrol et.",
+      "response": {
+        "answer": "TEST DATA — NOT GAME RULES\n* Oyunumuzun adı: Politicians Never Lie\n* Oyun motoru: Unity 6\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge"
+        ],
+        "isMock": false,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "oyun adı, oyun motoru"
+            },
+            "result": {
+              "query": "oyun adı, oyun motoru",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 2.51397
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 2.51397
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 2.219
+    },
+    {
+      "name": "explicit RAG plus budget",
+      "question": "Önce search_game_knowledge ile proje adımızı öğren, ardından get_player_budget ile mevcut parti bütçemi kontrol et. İki aracın sonuçlarını birleştir.",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nProjemizin adı Politicians Never Lie'dir.\nMevcut parti bütçesi 12500 PartyCredits'tir.\n\n[TestData/project.md#chunk-0001-bbe27cece0a3]: Projenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.\n\nget_player_budget aracı, mevcut parti bütçesini 12500 PartyCredits olarak rapor eder.\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge",
+          "get_player_budget"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "projemizin adı"
+            },
+            "result": {
+              "query": "projemizin adı",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 0.83799
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 0.83799
+          }
+        ],
+        "synthesisStatus": "generated_after_retry",
+        "isPartial": false,
+        "warnings": [
+          "repeated_text"
+        ]
+      },
+      "passed": true,
+      "seconds": 6.718
+    },
+    {
+      "name": "RAG plus budget plus Overall",
+      "question": "Projemizin adını ve oyun motorunu belgelerden öğren; mevcut parti bütçemi ve siyasi Overall profilimi araçlarla kontrol et. Hepsini birleştir.",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nProjemizin adı: Politicians Never Lie\nOyun motoru: Unity 6\n\nMevcut parti bütçesi: 12500 PartyCredits\n\nSiyasi Overall Profili:\n\n* Komünizm: 45\n* Kapitalizm: 20\n* Liberalizm: 35\n* Sosyalizm: 70\n* Demokrat: 85\n* Faşist: 5\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge",
+          "get_player_budget",
+          "get_player_overall"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "projemizin adı, oyun motoru"
+            },
+            "result": {
+              "query": "projemizin adı, oyun motoru",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 2.51397
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          },
+          {
+            "name": "get_player_overall",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "communism": 45,
+              "capitalism": 20,
+              "liberalism": 35,
+              "socialism": 70,
+              "democrat": 85,
+              "fascist": 5,
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 2.51397
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 6.11
+    },
+    {
+      "name": "natural mixed repeat 1",
+      "question": "Oyunumuzun adı nedir, hangi oyun motorunu kullanıyoruz ve mevcut parti bütçem ne kadar?",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nOyunumuzun adı: Politicians Never Lie\nOyun motoru: Unity 6\nMevcut parti bütçesi: 12500 PartyCredits\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge",
+          "get_player_budget"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "oyun adı, oyun motoru, parti bütçe"
+            },
+            "result": {
+              "query": "oyun adı, oyun motoru, parti bütçe",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 2.51397
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 2.51397
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 5.328
+    },
+    {
+      "name": "natural mixed repeat 2",
+      "question": "Oyunumuzun adı nedir, hangi oyun motorunu kullanıyoruz ve mevcut parti bütçem ne kadar?",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nOyunumuzun adı: Politicians Never Lie\nOyun motoru: Unity 6\nMevcut parti bütçesi: 12500 PartyCredits\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge",
+          "get_player_budget"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "oyun adı, oyun motoru, parti bütçe"
+            },
+            "result": {
+              "query": "oyun adı, oyun motoru, parti bütçe",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 2.51397
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 2.51397
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 4.328
+    },
+    {
+      "name": "natural mixed repeat 3",
+      "question": "Oyunumuzun adı nedir, hangi oyun motorunu kullanıyoruz ve mevcut parti bütçem ne kadar?",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nOyunumuzun adı: Politicians Never Lie\nOyun motoru: Unity 6\nMevcut parti bütçesi: 12500 PartyCredits\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge",
+          "get_player_budget"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "oyun adı, oyun motoru, parti bütçe"
+            },
+            "result": {
+              "query": "oyun adı, oyun motoru, parti bütçe",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 2.51397
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 2.51397
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 4.344
+    },
+    {
+      "name": "missing documentation",
+      "question": "Search local knowledge for quantum banana submarine specifications.",
+      "response": {
+        "answer": "TEST DATA — NOT GAME RULES\nYerel bilgi tabanında bu soruyu yanıtlamak için yeterli bilgi bulunamadı. Onaylanmış oyun kuralları henüz mevcut değil; kurallar oyun tasarımcısının onayını bekliyor.",
+        "toolsUsed": [
+          "search_game_knowledge"
+        ],
+        "isMock": false,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "quantum banana submarine specifications"
+            },
+            "result": {
+              "query": "quantum banana submarine specifications",
+              "status": "insufficient_information",
+              "message": "No relevant passage was found in the selected local test documents. No approved gameplay rules are available.",
+              "passages": [],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 1.734
+    }
+  ],
+  "consistency": {
+    "runs": 3,
+    "allFactsPassed": true,
+    "distinctAnswers": 1,
+    "distinctToolSets": 1,
+    "actualCallCounts": [
+      2,
+      2,
+      2
+    ]
+  }
+}

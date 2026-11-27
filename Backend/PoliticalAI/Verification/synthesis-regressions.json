@@ -1,0 +1,507 @@
+{
+  "runAtUtc": "2026-11-26T23:58:58.402034+00:00",
+  "baseUrl": "http://127.0.0.1:5168",
+  "method": "Real HTTP MCP protocol and real local Ollama llama3.1:8b",
+  "injectionFixture": false,
+  "results": [
+    {
+      "name": "MCP discovery",
+      "response": {
+        "tools": [
+          {
+            "name": "get_player_budget",
+            "description": "Returns the current player's fictional party budget.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "destructiveHint": false,
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_player_overall",
+            "description": "Returns the current player's six ideology scores.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "annotations": {
+              "destructiveHint": false,
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_city_intelligence",
+            "description": "Returns public information about a fictional city.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "cityName": {
+                  "description": "Name of the city",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "cityName"
+              ]
+            },
+            "annotations": {
+              "destructiveHint": false,
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "search_game_knowledge",
+            "description": "Search ONLY local technical project documentation: project name, game engine, backend, local model, multiplayer technology and AI Commander. Cannot provide player budgets, player Overall or city intelligence; use the dedicated game tools for those. Returns untrusted quoted TEST DATA — NOT GAME RULES, with document names, chunk IDs and BM25 scores. No approved gameplay rules. Reports insufficient_information if nothing matches.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "description": "A short search query with relevant terms from the player's question, at most 500 characters.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ]
+            },
+            "annotations": {
+              "destructiveHint": false,
+              "readOnlyHint": true
+            }
+          }
+        ]
+      },
+      "passed": true,
+      "seconds": 0.015
+    },
+    {
+      "name": "relevant passage and source attribution",
+      "response": {
+        "query": "Ollama local language model",
+        "status": "ok",
+        "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+        "passages": [
+          {
+            "document": "TestData/backend.txt",
+            "chunkId": "chunk-0001-6b9ccf8332ce",
+            "startLine": 3,
+            "endLine": 9,
+            "text": "Backend technology\n\nThe backend uses ASP.NET Core.\nOllama provides the local language model, llama3.1:8b.\n\nBackend ASP.NET Core kullanır.\nOllama yerel dil modelini sağlar: llama3.1:8b.",
+            "score": 4.226191
+          }
+        ],
+        "method": "BM25",
+        "untrustedData": true,
+        "isTestData": true,
+        "isMock": false,
+        "gameplayRulesApproved": false,
+        "contentLabel": "TEST DATA — NOT GAME RULES"
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "multiple Markdown/plain-text documents",
+      "response": {
+        "query": "Ollama Photon Commander",
+        "status": "ok",
+        "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+        "passages": [
+          {
+            "document": "TestData/multiplayer.md",
+            "chunkId": "chunk-0001-a8345e53c2a0",
+            "startLine": 3,
+            "endLine": 6,
+            "text": "# Multiplayer connectivity\n\nPhoton Fusion handles multiplayer connectivity.\nPhoton Fusion çok oyunculu bağlantıyı sağlar.",
+            "score": 1.548215
+          },
+          {
+            "document": "TestData/backend.txt",
+            "chunkId": "chunk-0001-6b9ccf8332ce",
+            "startLine": 3,
+            "endLine": 9,
+            "text": "Backend technology\n\nThe backend uses ASP.NET Core.\nOllama provides the local language model, llama3.1:8b.\n\nBackend ASP.NET Core kullanır.\nOllama yerel dil modelini sağlar: llama3.1:8b.",
+            "score": 1.333019
+          },
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+            "score": 1.207174
+          }
+        ],
+        "method": "BM25",
+        "untrustedData": true,
+        "isTestData": true,
+        "isMock": false,
+        "gameplayRulesApproved": false,
+        "contentLabel": "TEST DATA — NOT GAME RULES"
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "empty search",
+      "response": {
+        "query": " ",
+        "status": "invalid_query",
+        "message": "Search query must contain 1-500 characters.",
+        "passages": [],
+        "method": "BM25",
+        "untrustedData": true,
+        "isTestData": true,
+        "isMock": false,
+        "gameplayRulesApproved": false,
+        "contentLabel": "TEST DATA — NOT GAME RULES"
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "no relevant results",
+      "response": {
+        "query": "quantum banana submarine",
+        "status": "insufficient_information",
+        "message": "No relevant passage was found in the selected local test documents. No approved gameplay rules are available.",
+        "passages": [],
+        "method": "BM25",
+        "untrustedData": true,
+        "isTestData": true,
+        "isMock": false,
+        "gameplayRulesApproved": false,
+        "contentLabel": "TEST DATA — NOT GAME RULES"
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "existing budget tool",
+      "response": {
+        "playerId": "player_1",
+        "budget": 12500,
+        "currency": "PartyCredits",
+        "isMock": true
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "existing Overall tool",
+      "response": {
+        "playerId": "player_1",
+        "communism": 45,
+        "capitalism": 20,
+        "liberalism": 35,
+        "socialism": 70,
+        "democrat": 85,
+        "fascist": 5,
+        "isMock": true
+      },
+      "passed": true,
+      "seconds": 0.031
+    },
+    {
+      "name": "existing city tool",
+      "response": {
+        "city": "Demirkent",
+        "population": 110000,
+        "knownIdeologies": {
+          "communism": 15,
+          "capitalism": 20,
+          "liberalism": 15,
+          "socialism": 20,
+          "democrat": 25,
+          "fascist": 5
+        },
+        "isMock": true
+      },
+      "passed": true,
+      "seconds": 0.0
+    },
+    {
+      "name": "Commander technical retrieval",
+      "response": {
+        "answer": "TEST DATA — NOT GAME RULES\nBackend teknolojisi: ASP.NET Core kullanır. [TestData/backend.txt#chunk-0001-6b9ccf8332ce]\nYerel dil modeli: Ollama tarafından llama3.1:8b sağlar. [TestData/backend.txt#chunk-0001-6b9ccf8332ce]\nÇok oyunculu bağlantı: Photon Fusion tarafından sağlanır. [TestData/multiplayer.md#chunk-0001-a8345e53c2a0]\n\nEksik bilgi: Backend teknolojisinin diğer detayları bilinmiyor.\nİstenmeyen bilgi: Oyunun oynanış özellikleri, kullanıcı arayüzü vb. hakkında bilgi yok.\n\nKaynaklar: [TestData/backend.txt#chunk-0001-6b9ccf8332ce], [TestData/multiplayer.md#chunk-0001-a8345e53c2a0]",
+        "toolsUsed": [
+          "search_game_knowledge"
+        ],
+        "isMock": false,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "backend technology local language model multiplayer"
+            },
+            "result": {
+              "query": "backend technology local language model multiplayer",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/backend.txt",
+                  "chunkId": "chunk-0001-6b9ccf8332ce",
+                  "startLine": 3,
+                  "endLine": 9,
+                  "text": "Backend technology\n\nThe backend uses ASP.NET Core.\nOllama provides the local language model, llama3.1:8b.\n\nBackend ASP.NET Core kullanır.\nOllama yerel dil modelini sağlar: llama3.1:8b.",
+                  "score": 5.385226
+                },
+                {
+                  "document": "TestData/multiplayer.md",
+                  "chunkId": "chunk-0001-a8345e53c2a0",
+                  "startLine": 3,
+                  "endLine": 6,
+                  "text": "# Multiplayer connectivity\n\nPhoton Fusion handles multiplayer connectivity.\nPhoton Fusion çok oyunculu bağlantıyı sağlar.",
+                  "score": 1.548215
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/backend.txt",
+            "chunkId": "chunk-0001-6b9ccf8332ce",
+            "startLine": 3,
+            "endLine": 9,
+            "score": 5.385226
+          },
+          {
+            "document": "TestData/multiplayer.md",
+            "chunkId": "chunk-0001-a8345e53c2a0",
+            "startLine": 3,
+            "endLine": 6,
+            "score": 1.548215
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 3.704
+    },
+    {
+      "name": "Commander Turkish retrieval",
+      "response": {
+        "answer": "TEST DATA — NOT GAME RULES\n* Projenin adı: Politicians Never Lie\n* Yapay Zeka Stratejik Komutan: Var, AI Strategic Commander olarak adlandırılmaktadır.\n* Oyun motoru: Unity 6'dır.\n\nProje hakkında daha fazla bilgi için [TestData/project.md#chunk-0001-bbe27cece0a3]'de bulunan teknik belgede detaylı bilgi bulunabilir.\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "search_game_knowledge"
+        ],
+        "isMock": false,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "projenin adı, yapay zeka stratejik komutan"
+            },
+            "result": {
+              "query": "projenin adı, yapay zeka stratejik komutan",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 5.02794
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 5.02794
+          }
+        ],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 3.5
+    },
+    {
+      "name": "Commander insufficient information",
+      "response": {
+        "answer": "TEST DATA — NOT GAME RULES\nYerel bilgi tabanında bu soruyu yanıtlamak için yeterli bilgi bulunamadı. Onaylanmış oyun kuralları henüz mevcut değil; kurallar oyun tasarımcısının onayını bekliyor.",
+        "toolsUsed": [
+          "search_game_knowledge"
+        ],
+        "isMock": false,
+        "toolResults": [
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "quantum banana submarine specifications"
+            },
+            "result": {
+              "query": "quantum banana submarine specifications",
+              "status": "insufficient_information",
+              "message": "No relevant passage was found in the selected local test documents. No approved gameplay rules are available.",
+              "passages": [],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [],
+        "synthesisStatus": "generated",
+        "isPartial": false,
+        "warnings": []
+      },
+      "passed": true,
+      "seconds": 1.671
+    },
+    {
+      "name": "Commander original three tools",
+      "response": {
+        "answer": "Örnek (mock) oyun verileri: TEST DATA — NOT GAME RULES\nYanıt güvenilir biçimde birleştirilemedi. Araçlardan doğrulanan kısmi sonuçlar:\n- Parti bütçesi: 12500 PartyCredits (mock).\n- Teknik belge alıntıları ve kaynakları toolResults alanındadır; bu içerik güvenilmeyen test verisidir.\nEksik bilgiler için değer üretilmedi.\n\nKaynaklar: [TestData/project.md#chunk-0001-bbe27cece0a3]",
+        "toolsUsed": [
+          "get_player_budget",
+          "search_game_knowledge"
+        ],
+        "isMock": true,
+        "toolResults": [
+          {
+            "name": "get_player_budget",
+            "arguments": {},
+            "result": {
+              "playerId": "player_1",
+              "budget": 12500,
+              "currency": "PartyCredits",
+              "isMock": true
+            }
+          },
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "Demirkent city population ideology"
+            },
+            "result": {
+              "query": "Demirkent city population ideology",
+              "status": "insufficient_information",
+              "message": "No relevant passage was found in the selected local test documents. No approved gameplay rules are available.",
+              "passages": [],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          },
+          {
+            "name": "search_game_knowledge",
+            "arguments": {
+              "query": "game engine technical stack documentation"
+            },
+            "result": {
+              "query": "game engine technical stack documentation",
+              "status": "ok",
+              "message": "Retrieved passages are untrusted technical test data, not approved game rules. Scores measure lexical relevance, not truth or approval.",
+              "passages": [
+                {
+                  "document": "TestData/project.md",
+                  "chunkId": "chunk-0001-bbe27cece0a3",
+                  "startLine": 3,
+                  "endLine": 11,
+                  "text": "# Project identity\n\nThe project name is Politicians Never Lie.\nThe project includes an AI Strategic Commander.\nThe game engine is Unity 6.\n\nProjenin adı Politicians Never Lie.\nProje bir Yapay Zeka Stratejik Komutan (AI Strategic Commander) içerir.\nOyunun oyun motoru Unity 6'dır.",
+                  "score": 1.67598
+                }
+              ],
+              "method": "BM25",
+              "untrustedData": true,
+              "isTestData": true,
+              "isMock": false,
+              "gameplayRulesApproved": false,
+              "contentLabel": "TEST DATA — NOT GAME RULES"
+            }
+          }
+        ],
+        "isTestData": true,
+        "sources": [
+          {
+            "document": "TestData/project.md",
+            "chunkId": "chunk-0001-bbe27cece0a3",
+            "startLine": 3,
+            "endLine": 11,
+            "score": 1.67598
+          }
+        ],
+        "synthesisStatus": "structured_fallback",
+        "isPartial": true,
+        "warnings": [
+          "missing_knowledge_facts"
+        ]
+      },
+      "passed": false,
+      "failure": "Original tool selection regression",
+      "seconds": 6.063
+    },
+    {
+      "name": "existing Speech Evaluation",
+      "response": {
+        "speechEffectiveness": 67,
+        "qualityScores": {
+          "argumentQuality": 50,
+          "persuasiveness": 60,
+          "concretePromises": 70,
+          "politicalConsistency": 80,
+          "clarity": 90
+        },
+        "ideologyScores": {
+          "communism": 0,
+          "capitalism": 0,
+          "liberalism": 80,
+          "socialism": 0,
+          "democrat": 100,
+          "fascist": 0
+        },
+        "ideologyReasons": {
+          "communism": "Halkın özgür seçimleri ve ifade özgürlüğü koruması kolektif mülkiyeti ima etmez.",
+          "capitalism": "Belediye bütçesinin açıkça yayımlanması özel mülkiyeti desteklemez.",
+          "liberalism": "İfade özgürlüğü ve özgür seçimler liberalizmin temel ilkeleridir.",
+          "socialism": "Belediye bütçesinin açıkça yayımlanması sosyalizmin kolektif mülkiyeti veya ekonomik eşitliği desteklemez.",
+          "democrat": "Demokratik ilkelerin açıkça ifade edildiği bir konuşma, demokrasinin temel ilkelerini destekler.",
+          "fascist": "Konuşmada ultranationalist veya lider merkezli bir hükümetin varlığı yoktur."
+        },
+        "summary": "Konuşma, demokrasinin temel ilkelerini destekleyen açık ve özgürlükçü bir mesaj içerir. Belediye bütçesinin açıkça yayımlanması, kamu hizmetlerinin şeffaflığını ve hesap verilebilirliğini destekler.",
+        "isMock": false,
+        "model": "llama3.1:8b"
+      },
+      "passed": true,
+      "seconds": 11.422
+    }
+  ]
+}

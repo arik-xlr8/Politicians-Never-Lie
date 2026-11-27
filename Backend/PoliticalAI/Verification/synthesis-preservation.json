@@ -1,0 +1,38 @@
+﻿[
+    {
+        "file":  "Program.cs",
+        "before":  "ba519ee72cc6dbf9294b86d088990d18bd5b004faa91d35a71864800045c5669",
+        "after":  "ba519ee72cc6dbf9294b86d088990d18bd5b004faa91d35a71864800045c5669",
+        "unchanged":  true
+    },
+    {
+        "file":  "Mcp/GameTools.cs",
+        "before":  "1be725df416a73c3ab41ccb960171ca66450ac7df48f7abb89412249203aadda",
+        "after":  "1be725df416a73c3ab41ccb960171ca66450ac7df48f7abb89412249203aadda",
+        "unchanged":  true
+    },
+    {
+        "file":  "KnowledgeBase/game_rules.md",
+        "before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged":  true
+    },
+    {
+        "file":  "KnowledgeBase/election_rules.md",
+        "before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged":  true
+    },
+    {
+        "file":  "KnowledgeBase/ideology_rules.md",
+        "before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged":  true
+    },
+    {
+        "file":  "KnowledgeBase/ai_security_rules.md",
+        "before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged":  true
+    }
+]

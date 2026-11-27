@@ -7,7 +7,7 @@ namespace PoliticalAI.Mcp;
 [McpServerToolType]
 public class GameTools
 {
-    [McpServerTool(Name = "get_player_budget")]
+    [McpServerTool(Name = "get_player_budget", ReadOnly = true, Destructive = false)]
     [Description("Returns the current player's fictional party budget.")]
     public static object GetPlayerBudget()
     {
@@ -20,7 +20,7 @@ public class GameTools
         };
     }
 
-    [McpServerTool(Name = "get_player_overall")]
+    [McpServerTool(Name = "get_player_overall", ReadOnly = true, Destructive = false)]
     [Description("Returns the current player's six ideology scores.")]
     public static object GetPlayerOverall()
     {
@@ -37,7 +37,7 @@ public class GameTools
         };
     }
 
-    [McpServerTool(Name = "get_city_intelligence")]
+    [McpServerTool(Name = "get_city_intelligence", ReadOnly = true, Destructive = false)]
     [Description("Returns public information about a fictional city.")]
     public static object GetCityIntelligence(
         [Description("Name of the city")] string cityName)

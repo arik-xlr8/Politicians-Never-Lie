@@ -1,0 +1,24 @@
+{
+  "verifiedAtUtc": "2026-11-26T22:36:45.393574+00:00",
+  "unchanged": true,
+  "before": {
+    "speechSha256": "ca932c510a11fe99772806d4566900dc628dbda32b2e12c6ff3ce45e498639a3",
+    "gameToolsSha256": "1be725df416a73c3ab41ccb960171ca66450ac7df48f7abb89412249203aadda",
+    "placeholders": {
+      "KnowledgeBase\\ai_security_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\election_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\game_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\ideology_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "after": {
+    "speechSha256": "ca932c510a11fe99772806d4566900dc628dbda32b2e12c6ff3ce45e498639a3",
+    "gameToolsSha256": "1be725df416a73c3ab41ccb960171ca66450ac7df48f7abb89412249203aadda",
+    "placeholders": {
+      "KnowledgeBase\\ai_security_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\election_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\game_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "KnowledgeBase\\ideology_rules.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

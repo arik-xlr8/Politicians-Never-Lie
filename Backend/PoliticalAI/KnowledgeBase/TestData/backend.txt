@@ -1,0 +1,9 @@
+TEST DATA — NOT GAME RULES
+
+Backend technology
+
+The backend uses ASP.NET Core.
+Ollama provides the local language model, llama3.1:8b.
+
+Backend ASP.NET Core kullanır.
+Ollama yerel dil modelini sağlar: llama3.1:8b.
