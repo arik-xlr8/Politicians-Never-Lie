@@ -3,13 +3,28 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled }
+public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete }
+
+// Correlates an asynchronous final result with one speech on one match object.
+// A future evaluator must return this ticket on Unity's main thread; no scores are implemented here.
+public readonly struct RallyEvaluationTicket
+{
+    public readonly NetworkId MatchId;
+    public readonly int CityIndex, SpeechIndex, StartTick;
+    public RallyEvaluationTicket(NetworkId matchId, int cityIndex, int speechIndex, int startTick)
+    {
+        MatchId = matchId; CityIndex = cityIndex; SpeechIndex = speechIndex; StartTick = startTick;
+    }
+}
 
 [RequireComponent(typeof(NetworkObject))]
 public sealed class MatchController : NetworkBehaviour
 {
     public const float LobbyCountdownSeconds = 5;
     public const float PreparationSeconds = 15;
+    public const float SpeechSeconds = 60;
+    public const float RoleTransitionSeconds = 5;
+    public const int SpeechesPerCity = 6;
 
     [Networked] public MatchPhase Phase { get; private set; }
     [Networked] public PlayerRef PlayerOne { get; private set; }
@@ -22,22 +37,36 @@ public sealed class MatchController : NetworkBehaviour
     public NetworkArray<MatchCityData> Cities => default;
     [Networked] public int CurrentCityIndex { get; private set; }
     [Networked] public PlayerRef FirstSpeaker { get; private set; }
+    [Networked] public int CurrentSpeechIndex { get; private set; }
+    [Networked] public PlayerRef CurrentSpeaker { get; private set; }
+    [Networked] public PlayerRef Counterpropagandist { get; private set; }
+    [Networked] public int SpeechStartTick { get; private set; }
+    [Networked] public TickTimer SpeechDeadline { get; private set; }
+    [Networked] public NetworkBool SpeechEndedEarly { get; private set; }
+    [Networked] public NetworkBool FinalEvaluationPending { get; private set; }
+    [Networked] public NetworkBool TestEvaluationEnabled { get; private set; }
     [Networked] public NetworkString<_128> CancellationReason { get; private set; }
 
     // Presentation-only notification, once per observed phase, on each peer.
-    // Future rally UI can observe RallySpeech here. Future authoritative speech
-    // evaluation / speaker transitions / election / game-over belong in the
-    // State Authority simulation switch below, with separately secured private data.
     public event Action<MatchPhase> PhaseObserved;
+    // Host only, once per speech. Subscribe before speech end, or inspect the
+    // pending ticket when attaching later. This event does not evaluate anything.
+    public event Action<RallyEvaluationTicket> FinalEvaluationRequested;
     private MatchPhase? lastObservedPhase;
+    private bool endRequested;
+    private bool evaluationAcknowledged;
 
     public bool IsUsable => Object != null && Object.IsValid;
+    public bool SpeechWindowOpen => IsUsable && Phase == MatchPhase.RallySpeech && !SpeechDeadline.Expired(Runner);
+    public bool CounterpropagandaWindowOpen => SpeechWindowOpen;
+    public RallyEvaluationTicket EvaluationTicket => new RallyEvaluationTicket(Object.Id, CurrentCityIndex, CurrentSpeechIndex, SpeechStartTick);
 
     public override void Spawned()
     {
         if (!HasStateAuthority) return;
         Phase = MatchPhase.Lobby;
         CurrentCityIndex = -1;
+        CurrentSpeechIndex = -1;
         PhaseTimer = TickTimer.None;
         RefreshRoster();
     }
@@ -66,12 +95,20 @@ public sealed class MatchController : NetworkBehaviour
             case MatchPhase.CityPreparation:
                 if (PhaseTimer.Expired(Runner))
                 {
-                    PhaseTimer = TickTimer.None;
-                    Phase = MatchPhase.RallySpeech;
+                    CurrentSpeechIndex = 0;
+                    CurrentSpeaker = FirstSpeaker;
+                    Counterpropagandist = OtherPlayer(CurrentSpeaker);
+                    BeginSpeech();
                 }
                 break;
             case MatchPhase.RallySpeech:
-                // Task 3 integration checkpoint. No speech timer, scoring or AI calls yet.
+                if (SpeechDeadline.Expired(Runner) || endRequested) FinishSpeech();
+                break;
+            case MatchPhase.AwaitingFinalEvaluation:
+                if (evaluationAcknowledged) AdvanceAfterEvaluation();
+                break;
+            case MatchPhase.RoleTransition:
+                if (PhaseTimer.Expired(Runner)) BeginSpeech();
                 break;
         }
     }
@@ -135,11 +172,106 @@ public sealed class MatchController : NetworkBehaviour
         Phase = MatchPhase.CityPreparation;
     }
 
+    private PlayerRef OtherPlayer(PlayerRef player) => player == PlayerOne ? PlayerTwo : PlayerOne;
+
+    private void BeginSpeech()
+    {
+        endRequested = evaluationAcknowledged = false;
+        SpeechEndedEarly = FinalEvaluationPending = false;
+        SpeechStartTick = Runner.Tick.Raw;
+        SpeechDeadline = TickTimer.CreateFromSeconds(Runner, SpeechSeconds);
+        PhaseTimer = SpeechDeadline;
+        Phase = MatchPhase.RallySpeech;
+    }
+
+    public bool CanEndSpeech(PlayerRef player) => SpeechWindowOpen && player != PlayerRef.None && player == CurrentSpeaker;
+
+    public void EndLocalSpeech()
+    {
+        if (CanEndSpeech(Runner.LocalPlayer)) RPC_EndSpeech(CurrentCityIndex, CurrentSpeechIndex, SpeechStartTick);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private void RPC_EndSpeech(int cityIndex, int speechIndex, int startTick, RpcInfo info = default)
+    {
+        if (!HasStateAuthority || endRequested || !CanEndSpeech(info.Source) ||
+            !Runner.ActivePlayers.Contains(info.Source) || cityIndex != CurrentCityIndex ||
+            speechIndex != CurrentSpeechIndex || startTick != SpeechStartTick) return;
+        // Consume in simulation, so manual completion and deadline expiry share one path.
+        endRequested = true;
+    }
+
+    private void FinishSpeech()
+    {
+        SpeechEndedEarly = !SpeechDeadline.Expired(Runner);
+        endRequested = false;
+        FinalEvaluationPending = true;
+        PhaseTimer = TickTimer.None;
+        Phase = MatchPhase.AwaitingFinalEvaluation;
+        // Retain the original start/deadline as public history. Neither role has
+        // an active window in this phase, regardless of how the speech ended.
+        FinalEvaluationRequested?.Invoke(EvaluationTicket);
+    }
+
+    // Integration boundary for a trusted host-side evaluator, not a player RPC.
+    // An acknowledgment contains no invented AI result and cannot target another turn.
+    public bool TryCompleteFinalEvaluation(RallyEvaluationTicket ticket)
+    {
+        if (!IsUsable || !HasStateAuthority || Phase != MatchPhase.AwaitingFinalEvaluation ||
+            !FinalEvaluationPending || evaluationAcknowledged || ticket.MatchId != Object.Id ||
+            ticket.CityIndex != CurrentCityIndex || ticket.SpeechIndex != CurrentSpeechIndex ||
+            ticket.StartTick != SpeechStartTick) return false;
+        evaluationAcknowledged = true;
+        return true;
+    }
+
+    public bool SetTestEvaluationEnabled(bool enabled)
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (!IsUsable || !HasStateAuthority || Phase != MatchPhase.Lobby) return false;
+        TestEvaluationEnabled = enabled;
+        return true;
+#else
+        return false;
+#endif
+    }
+
+    public bool TestOnlyCompleteFinalEvaluation()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        return IsUsable && HasStateAuthority && TestEvaluationEnabled && TryCompleteFinalEvaluation(EvaluationTicket);
+#else
+        return false;
+#endif
+    }
+
+    private void AdvanceAfterEvaluation()
+    {
+        evaluationAcknowledged = false;
+        FinalEvaluationPending = false;
+        if (CurrentSpeechIndex == SpeechesPerCity - 1)
+        {
+            PhaseTimer = TickTimer.None;
+            Phase = MatchPhase.RallyComplete;
+            return;
+        }
+        CurrentSpeechIndex++;
+        CurrentSpeaker = OtherPlayer(CurrentSpeaker);
+        Counterpropagandist = OtherPlayer(CurrentSpeaker);
+        Phase = MatchPhase.RoleTransition;
+        PhaseTimer = TickTimer.CreateFromSeconds(Runner, RoleTransitionSeconds);
+        var spawner = GetComponent<RallyPlayerSpawner>();
+        if (spawner == null || !spawner.PositionPlayersForTurn())
+            CancelMatch("Role positioning failed. Match cancelled; no winner.");
+    }
+
     public void CancelMatch(string reason)
     {
         if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled) return;
         CancellationReason = reason;
         PhaseTimer = TickTimer.None;
+        FinalEvaluationPending = false;
+        endRequested = evaluationAcknowledged = false;
         PlayerOneReady = false;
         PlayerTwoReady = false;
         Phase = MatchPhase.Cancelled;

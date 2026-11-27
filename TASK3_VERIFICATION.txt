@@ -1,0 +1,188 @@
+TASK 3 — Host-authoritative rally turns
+Date: 2026-11-28
+
+Implementation
+
+MatchController extends the existing lobby/preparation flow. The original enum
+values remain intact. New phases are AwaitingFinalEvaluation, RoleTransition,
+and RallyComplete. Six speech indices (0..5) alternate from FirstSpeaker.
+There are five role transitions; acknowledging the sixth speech completes the
+current rally directly, without starting another city or inventing results.
+
+The host replicates speaker, counterpropagandist, speech index, start tick,
+60-second TickTimer deadline, early-end flag, evaluation-pending flag, and phase.
+PhaseTimer supplies the existing lobby/preparation and new five-second transition
+countdowns. Both speech and counterpropaganda use the same open-window condition.
+The UI derives remaining time from Fusion's timers, never a separate local clock.
+
+End Speech RPCs authenticate RpcInfo.Source, including the host's player identity,
+and validate city, speech index, start tick, connected roster, phase, and deadline.
+The host queues at most one accepted request and consumes it in simulation.
+Expiry and manual ending share one completion path. If the deadline has expired
+when that path executes, the result is a timeout rather than an early ending.
+
+Evaluation integration
+
+FinalEvaluationRequested fires once per speech on State Authority after both
+windows close. EvaluationTicket contains the match NetworkId, city index, speech
+index, and start tick. A future trusted host evaluator calls
+TryCompleteFinalEvaluation(ticket) on Unity's main thread after its actual final
+result is ready. Late subscribers can inspect FinalEvaluationPending and obtain
+EvaluationTicket. Stale, duplicate, wrong-match, and client acknowledgments are
+rejected. Accepted acknowledgments are consumed in the host simulation.
+
+No evaluator is connected. Without test opt-in, the match remains pending;
+there is no automatic success, fabricated score, donation, or Overall change.
+The future evaluator must handle real AI timeout/failure according to the spec;
+Task 3 does not simulate an AI request or its failure timer.
+
+TEST ONLY: In Editor/development builds the host may explicitly enable manual
+acknowledgment while still in Lobby. It defaults off and locks after Lobby.
+Both peers see an explicit TEST ONLY banner when enabled. Only the host gets the
+pending evaluation acknowledgment button. SetTestEvaluationEnabled and
+TestOnlyCompleteFinalEvaluation always return false in non-development players.
+The trusted evaluator integration method intentionally remains available there.
+
+Player and UI behavior
+
+The existing spawner creates only the initial two avatars. During each transition
+it uses PositionPlayerInAudience and PositionPlayerOnStage to move the existing
+avatars, reset their facing/velocity, and set their new movement bounds.
+Movement is accepted only during the shared speech window, and input includes
+SpeechStartTick so delayed input from a previous turn is rejected.
+
+The existing lobby shows speaker, local role, speech number, timer, End Speech,
+evaluation status, and transition timer. The FPS HUD displays turn status; Escape
+returns to the clickable End Speech control. Phase changes release the cursor.
+Use ENTER FPS again when the next speech starts. The existing AI Tools tab stays
+available; its clients have not been modified or connected to the turn system.
+
+Files changed/added
+
+Assets/Game/Scripts/Networking/MatchController.cs
+Assets/Game/Scripts/Networking/RallyPlayerSpawner.cs
+Assets/Game/Scripts/Networking/RallyPlayer.cs
+Assets/Game/Scripts/Networking/RallyPlayerInput.cs
+Assets/Game/Scripts/Networking/FusionLauncher.cs
+Assets/Game/Editor/RallyTurnChecks.cs (+ Unity .meta)
+Tools/Verification/RallyTurnSmokeProbe.cs
+Tools/Verification/Run-RallyTurnSmoke.ps1
+TASK3_VERIFICATION.txt
+
+The smoke driver stays outside Assets. It is copied only into an isolated project
+for test builds. It submits adversarial inputs/RPCs and never belongs in a shipped
+player. The PowerShell runner creates a unique room/log directory and starts two
+hidden players. No backend, Commander, SpeechEvaluationClient, packages, gameplay
+spec, scenes, or prefabs were changed. No commit or push is part of Task 3.
+
+Automated verification
+
+PASSED: Unity 6000.3.9f1 compilation and Fusion weaving in the isolated project.
+PASSED: Windows Development and non-development Release builds.
+PASSED: Final Development build after removing both temporary Task 2 and Task 3
+runtime test drivers from the isolated project. Clean manual player:
+Builds/Task3/PoliticiansNeverLie.exe (keep its adjacent data/runtime folders).
+PASSED: Task 1 checks (256 city orders / 1,280 ideology distributions, populations,
+prefab registration, scene, countdown/preparation constants), Task 2 player/arena
+checks, and Task 3 timing/controller checks.
+
+PASSED: Real Photon Cloud Host Mode, two headless Windows processes, full rally:
+- Identical replicated speakers, roles, start/deadline ticks, transition timers,
+  evaluation flags, city order, populations, and ideologies on both peers.
+- Exactly six speeches, three per player, five transitions, and one RallyComplete
+  observation per peer. Exactly six host evaluation requests, zero client events.
+- Opponent End Speech requests, wrong/stale turn tokens, pending-phase requests,
+  and triple duplicate requests did not advance or skip turns.
+- Speech 2 expired naturally at host tick 6061 (start 2221, 3840 ticks = 60 seconds).
+- Speech 5 submitted three End Speech requests with 0.015625 seconds displayed
+  remaining. It ended once at host tick 11660, one tick before deadline 11661;
+  passing the old deadline did not create a second evaluation or transition.
+- Each transition lasted exactly 320 ticks at the observed 64 Hz rate. Following
+  speech start ticks equaled the replicated transition deadline ticks.
+- Old-turn input was rejected; movement resumed for both players on each turn.
+  Oversized movement input remained speed/boundary limited. Movement stayed frozen
+  during pending evaluation, role transitions, and RallyComplete.
+- Both avatars retained their NetworkIds across turns. Roles and positions swapped
+  to the expected stage/audience spawn points. Clients could not teleport avatars
+  or acknowledge evaluation. Camera/listener ownership and body visibility held.
+- Stale and duplicate host evaluation acknowledgments were rejected.
+- Current city/public distributions stayed unchanged through completion.
+- Client departure after completion cancelled the host with no winner, removed
+  avatars, and restored menu camera/listener state. Client shutdown removed arena.
+
+PASSED: Separate two-process Development run with test opt-in disabled. Evaluation
+remained pending, bypass calls failed, and disconnect from pending cancelled and
+cleaned up both peers correctly.
+
+PASSED: Separate two-process Release run. The host could not enable the bypass in
+Lobby, and bypass acknowledgment failed while pending. Disconnect cleanup passed.
+
+Evidence (local, ignored by Git):
+Logs/Task3/checks.log
+Logs/Task3/build-final.log
+Logs/Task3/build-release.log
+Logs/Task3/build-clean.log
+Logs/Task3/network/7c0dc45ee5df4f8c86ad41c48ba13aa2/
+Logs/Task3/default-guard/acb01ec34be44f12913d41514efe117f/
+Logs/Task3/release-guard/fe700d37bd1444709b8892f819e08e78/
+Each network directory contains host/client result files, player logs, and shared
+state snapshots. All six tested processes reported PASS; runner scripts exited 0.
+
+The full-rally test driver used for Development was identical to the retained
+source except for a later Release-only assertion that enabling the bypass fails.
+That assertion was included and executed in the Release scenario.
+
+Reproducing automated checks
+
+1. In Unity use Tools > Political Mayhem > Task 3 > Run checks. This includes the
+   existing Task 1 city-generation/prefab checks and Task 2 player/arena checks.
+2. For a two-process test, use an isolated project copy with the same Assets,
+   Packages, ProjectSettings, and locally configured Photon App ID. Do not run
+   batch Unity against the project already open in the Editor.
+3. Copy Tools/Verification/RallyTurnSmokeProbe.cs into that copy's Assets folder.
+   Build with RallyTurnChecks.BuildWindows (-batchmode -nographics -quit
+   -executeMethod). The default executable is Builds/Task3/PoliticiansNeverLie.exe
+   inside that copy.
+4. Run Tools/Verification/Run-RallyTurnSmoke.ps1 -PlayerPath <that executable>.
+   This exercises all six turns, including one full timeout and a deadline-race
+   attempt. Allow roughly four minutes. Inspect host/client results and logs.
+5. Run the same script with -NoBypass to verify the default-disabled pending gate.
+6. Build the isolated copy with RallyTurnChecks.BuildRelease, then run its
+   Builds/Task3Release/PoliticiansNeverLie.exe using the script with -NoBypass.
+   The release test also attempts to enable the bypass in Lobby and requires rejection.
+7. Remove the temporary smoke driver from the isolated Assets before making a
+   player intended for normal manual use. It is never installed in main Assets.
+
+Manual Editor + Windows client verification
+
+1. Build a Development Windows player using the Task 3 build menu. Open MainMenu
+   in the Editor. Host a unique room in one peer and join it in the other.
+2. Before either side finishes readying, enable the host's TEST ONLY manual
+   evaluation checkbox. Confirm the banner appears on both peers. Ready both.
+3. Confirm the original five-second lobby countdown and 15-second preparation,
+   identical cities/ideologies/first speaker, and only two spawned avatars.
+4. On speech 1, compare speaker, role, number, and timer on both peers. Enter FPS;
+   check WASD/look, visible opponent, stage/audience restrictions, and camera/audio.
+5. Press Escape on the speaker and click END SPEECH. The opponent has no End
+   Speech button. Both peers must show pending evaluation with movement stopped.
+   Repeated clicks must not skip a turn. AI Tools should remain accessible.
+6. On the host click TEST ONLY: ACKNOWLEDGE FINAL EVALUATION. Observe the old
+   speaker in the audience, new speaker on stage, and the same five-second
+   countdown. Try movement during the swap; it must remain blocked.
+7. Enter FPS again for the next speech. Let at least one speech reach 60 seconds;
+   both peers must stop at the shared deadline and wait for acknowledgment.
+8. Repeat through six speeches (three per player), acknowledging each. After the
+   sixth acknowledgment, both peers must show RallyComplete with city 1 retained,
+   no active timer, no seventh speech, no next-city advance, and no fake results.
+9. Leave either peer during speech, pending evaluation, or transition. The other
+   must cancel with no winner; avatars and input must be cleaned up.
+10. In a fresh room leave test opt-in off. End the first speech and confirm it
+    remains pending without an acknowledgment button. A release build must not
+    offer or permit enabling the test bypass.
+
+Limitations
+
+No AI/microphone/election/donation/scoring/next-city integration is implemented.
+Automated Photon checks use real separate Windows processes in headless mode.
+They do not establish visual UI layout, mouse/cursor feel, audible audio, or the
+graphical Editor-plus-client experience; those require the manual steps above.

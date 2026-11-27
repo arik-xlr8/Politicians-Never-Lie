@@ -44,9 +44,10 @@ public sealed class RallyPlayer : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if (!HasStateAuthority && !HasInputAuthority) return;
-        bool active = match != null && match.IsUsable && match.Phase == MatchPhase.RallySpeech;
+        bool active = match != null && match.SpeechWindowOpen;
         Vector3 direction = Vector3.zero;
-        if (active && GetInput(out RallyPlayerInput input) && input.GameplayActive)
+        if (active && GetInput(out RallyPlayerInput input) && input.GameplayActive &&
+            input.SpeechStartTick == match.SpeechStartTick)
         {
             // Clients submit intent only, never position, speed, role or teleport commands.
             Vector2 move = Finite(input.Move) ? Vector2.ClampMagnitude(input.Move, 1f) : Vector2.zero;

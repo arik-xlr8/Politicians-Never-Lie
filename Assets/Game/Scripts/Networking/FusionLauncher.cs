@@ -174,7 +174,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
 
     private bool CanPlayFPS() => !locallyCancelled && runner != null && runner.IsRunning &&
-        match != null && match.IsUsable && match.Phase == MatchPhase.RallySpeech &&
+        match != null && match.SpeechWindowOpen &&
         localPlayer != null && localPlayer.IsUsable;
 
     private void EnterGameplayInput()
@@ -239,6 +239,9 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (gameplayCaptured)
         {
             GUI.Label(new Rect(20, 20, 450, 25), "WASD: walk | Mouse: look | Esc: lobby / AI tools");
+            GUILayout.BeginArea(new Rect(20, 50, 450, 180), GUI.skin.box);
+            DrawRallyStatus(false);
+            GUILayout.EndArea();
             GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
             return;
         }
@@ -307,6 +310,14 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         bool ready = match.ReadyFor(runner.LocalPlayer);
         if (GUILayout.Button(ready ? "NOT READY" : "READY", GUILayout.Height(35))) match.SetLocalReady(!ready);
         GUI.enabled = previousEnabled;
+        if (match.Phase == MatchPhase.Lobby && match.HasStateAuthority)
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            bool testEvaluation = GUILayout.Toggle(match.TestEvaluationEnabled, "TEST ONLY: enable manual evaluation acknowledgment");
+            if (testEvaluation != match.TestEvaluationEnabled) match.SetTestEvaluationEnabled(testEvaluation);
+#endif
+        }
+        DrawRallyStatus(true);
         if (match.Phase == MatchPhase.StartingCountdown || match.Phase == MatchPhase.CityPreparation)
         {
             int seconds = Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0);
@@ -331,10 +342,9 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
         if (match.Phase == MatchPhase.RallySpeech)
         {
-            GUILayout.Label("FIRST SPEECH READY - Task 3 integration checkpoint. Rally timing and scoring are not active.");
             if (CanPlayFPS())
             {
-                GUILayout.Label("Your position: " + (localPlayer.Role == RallyRole.Speaker ? "Stage / first speaker" : "Audience"));
+                GUILayout.Label("Your position: " + (localPlayer.Role == RallyRole.Speaker ? "Stage" : "Audience"));
                 if (GUILayout.Button("ENTER FPS (hide UI)", GUILayout.Height(35))) EnterGameplayInput();
                 GUILayout.Label("WASD + mouse. Escape returns to these controls.");
             }
@@ -346,6 +356,40 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (player == PlayerRef.None) return "Waiting for player";
         return "Player " + player.PlayerId + (runner != null && player == runner.LocalPlayer ? " (you)" : "");
+    }
+
+    private void DrawRallyStatus(bool controls)
+    {
+        if (match == null || !match.IsUsable) return;
+        if (match.TestEvaluationEnabled) GUILayout.Label("TEST ONLY: manual evaluation enabled. No AI results or scores.");
+        if (match.CurrentSpeechIndex < 0 || match.Phase == MatchPhase.Cancelled) return;
+        GUILayout.Label("Speech " + (match.CurrentSpeechIndex + 1) + "/" + MatchController.SpeechesPerCity +
+            " | Speaker: " + PlayerLabel(match.CurrentSpeaker));
+        GUILayout.Label("Your role: " + (runner.LocalPlayer == match.CurrentSpeaker ? "Speaker" : "Counterpropagandist"));
+        switch (match.Phase)
+        {
+            case MatchPhase.RallySpeech:
+                GUILayout.Label("Speech / counterpropaganda: " + Mathf.CeilToInt(match.SpeechDeadline.RemainingTime(runner) ?? 0) + "s");
+                if (match.CanEndSpeech(runner.LocalPlayer))
+                {
+                    if (controls && GUILayout.Button("END SPEECH", GUILayout.Height(35))) match.EndLocalSpeech();
+                    if (!controls) GUILayout.Label("Esc: open END SPEECH control");
+                }
+                break;
+            case MatchPhase.AwaitingFinalEvaluation:
+                GUILayout.Label("Speech and counterpropaganda closed. Awaiting final evaluation.");
+                GUILayout.Label(match.SpeechEndedEarly ? "Speaker ended early." : "60-second limit reached.");
+                if (!match.TestEvaluationEnabled) GUILayout.Label("Evaluator not connected in this prototype.");
+                if (controls && match.HasStateAuthority && match.TestEvaluationEnabled &&
+                    GUILayout.Button("TEST ONLY: ACKNOWLEDGE FINAL EVALUATION")) match.TestOnlyCompleteFinalEvaluation();
+                break;
+            case MatchPhase.RoleTransition:
+                GUILayout.Label("Moving to next roles. Speech starts in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
+                break;
+            case MatchPhase.RallyComplete:
+                GUILayout.Label("Rally complete — all six speeches acknowledged. No election results yet.");
+                break;
+        }
     }
 
     public void OnPlayerJoined(NetworkRunner source, PlayerRef player)
@@ -426,6 +470,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         input.Set(new RallyPlayerInput
         {
             GameplayActive = active,
+            SpeechStartTick = match != null && match.IsUsable ? match.SpeechStartTick : 0,
             Move = active ? Vector2.ClampMagnitude(moveInput, 1f) : Vector2.zero,
             LookDelta = active ? pendingLook : Vector2.zero
         });

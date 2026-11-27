@@ -46,7 +46,7 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
         var launcher = Runner.GetComponentInParent<FusionLauncher>();
         if (launcher == null || launcher.Arena == null || playerPrefab == null)
             throw new InvalidOperationException("Rally arena or player prefab is missing.");
-        bool speaker = player == match.FirstSpeaker;
+        bool speaker = player == match.CurrentSpeaker;
         Transform spawn = speaker ? launcher.Arena.StageSpawn : launcher.Arena.AudienceSpawn;
         var avatar = Runner.Spawn(playerPrefab, spawn.position, spawn.rotation, player);
         try
@@ -63,6 +63,21 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
             throw;
         }
     }
+
+    public bool PositionPlayersForTurn()
+    {
+        if (!IsValidTurnPositioning()) return false;
+        if (!Runner.TryGetPlayerObject(match.Counterpropagandist, out var audience) ||
+            !Runner.TryGetPlayerObject(match.CurrentSpeaker, out var speaker) ||
+            audience == null || speaker == null || !audience.IsValid || !speaker.IsValid) return false;
+        var audiencePlayer = audience.GetComponent<RallyPlayer>();
+        var speakerPlayer = speaker.GetComponent<RallyPlayer>();
+        return audiencePlayer != null && speakerPlayer != null &&
+            audiencePlayer.PositionPlayerInAudience() && speakerPlayer.PositionPlayerOnStage();
+    }
+
+    private bool IsValidTurnPositioning() => Object != null && Object.IsValid && HasStateAuthority &&
+        spawnedPlayers && match != null && match.IsUsable && match.Phase == MatchPhase.RoleTransition;
 
     private void CleanupPlayers()
     {
