@@ -1,0 +1,127 @@
+﻿POLITICAL MAYHEM — DAY 1, TASK 1
+Host-authoritative lobby and first-city initialization
+
+IMPLEMENTED FILES
+- Assets/Game/Scripts/Networking/FusionLauncher.cs (modified): one disposable
+  session runner, callbacks, host-only match spawn, admission checks, cancellation,
+  connection errors, and Lobby / AI Tools tabs.
+- Assets/Game/Scripts/Networking/MatchController.cs (+ .meta): public replicated
+  state, authenticated ready RPC, 5s / 15s TickTimers, cancellation, RallySpeech checkpoint.
+- Assets/Game/Scripts/Networking/MatchCityData.cs (+ .meta): public city struct,
+  approved names/populations, shuffle, random nonnegative integer percentages.
+- Assets/Game/Prefabs/MatchController.prefab (+ .meta): baked Fusion NetworkObject.
+- Assets/Game/Scenes/MainMenu.unity (modified): matchPrefab reference on existing launcher.
+- Assets/Game/Editor/MatchInitializationChecks.cs (+ .meta and Editor folder .meta):
+  repeatable generation, prefab-registration, duration, scene and Windows build checks.
+- TASK1_VERIFICATION.txt: this handoff.
+
+AUTHORITY AND LIFECYCLE
+The existing launcher owns exactly one NetworkRunner at a time, in Host/Client
+mode. Its runtime child GameObject lets shutdown clean up the runner without
+removing the menu. Only the host spawns the single match NetworkObject.
+
+MatchController changes phases in the host's Fusion simulation. Ready requests
+have no target-player argument; the host validates RpcInfo.Source against the
+connected roster and Lobby phase. SourceIsHostPlayer also authenticates the host's
+local Ready action. Ready is locked after both players trigger StartingCountdown.
+
+Five seconds later, the host generates the entire five-city order, all six integer
+percentages for every city, and the first speaker exactly once. Actual values are
+replicated, not regenerated from a seed on clients. The uniform stars-and-bars
+sampler permits zeros and extremes without requiring balance or a dominant view.
+All clients read the same TickTimer target ticks for the 5s and 15s intervals.
+
+RallySpeech is a stationary integration checkpoint. PhaseObserved is a local
+presentation hook; future authoritative rally transitions belong in the host's
+simulation switch. There is no scoring, AI gameplay call, NPC, donation, vote,
+election or winner logic. Future private budgets/purchases/unrevealed vote totals
+must use separately authorized delivery, never this public replicated state.
+
+Leaving cancels the match with no winner. The host closes admission when the
+countdown begins or the match is cancelled. A remaining client reports cancellation
+locally when host transport/state authority disappears. There is no reconnect,
+host migration or automatic restart. Leave the cancelled session to start a new one.
+
+EXACT UNITY PLAY MODE VERIFICATION
+1. Open the project in Unity 6000.3.9f1. Allow script import and Fusion weaving to
+   finish. Open Assets/Game/Scenes/MainMenu.unity. Confirm no Console compile errors.
+   NetworkManager / FusionLauncher must reference MatchController.prefab.
+2. Run Tools > Political Mayhem > Task 1 > Run checks; expect TASK1 CHECKS PASSED.
+3. Run Tools > Political Mayhem > Task 1 > Build Windows verification player.
+   Launch Builds/Task1/PoliticiansNeverLie.exe. Use the editor as Host and this
+   standalone player as Client. This avoids opening the same project twice.
+4. Use a Game view/window of at least 1024 x 768 for the existing AI Tools panels.
+   For Lobby, the match details scroll on shorter windows. Use the same unique
+   room name on both instances. Click CREATE ROOM (HOST) in the editor, then
+   JOIN ROOM (CLIENT) in the player. Expect 1/2 then 2/2 connected players.
+5. Click READY on only one peer; both views must show that player's Ready state
+   and remain in Lobby. Toggle NOT READY and check both views again. Neither peer
+   has a control that sets the other player's readiness.
+6. Set both players Ready. Both must show StartingCountdown and the same 5-second
+   countdown (display updates can differ briefly with transport/render timing).
+   Ready buttons must be disabled. Repeated clicks cannot restart the timer.
+7. After 5 seconds, compare CityPreparation, current city name, its fixed voter
+   population, all six percentages, city order, and first-speaker player ID.
+   Percentages must sum to exactly 100. '(you)' differs by local viewpoint.
+   Both preparation timers must count down from 15 seconds.
+8. For full-data verification, in the editor select MatchController(Clone) during
+   Play Mode and inspect Cities. It must contain five distinct city IDs, each
+   with its approved population and six percentages totaling 100.
+9. After preparation, both must show RallySpeech / FIRST SPEECH READY, without
+   speech scoring or a running speech timer. City data and first speaker stay fixed.
+10. Click LEAVE SESSION on the Client. The Host must show Cancelled, a visible
+    disconnection reason and no winner; readiness and the phase timer are cleared.
+    It must not admit a replacement player or start another countdown.
+11. Leave the Host session and reconnect with a new room name. Repeat disconnection
+    during Lobby, StartingCountdown and CityPreparation. Then test Host leaving
+    and abrupt process closure / network loss: the Client must show Cancelled
+    after Fusion detects the disconnect (transport timeout can take several seconds).
+12. Try joining a third instance while the room has two players, and after it has
+    started or been cancelled. Joining must fail visibly without affecting the match.
+13. Leave and create a fresh session. Readiness and city data must start empty;
+    a new match generates a fresh draw (random draws can legitimately repeat).
+14. Open AI TOOLS and verify the existing Speech Evaluation and Commander panels
+    remain accessible. They retain their backend configuration and are separate
+    test tools. While a Commander request is active, tab switching is disabled to
+    avoid triggering that component's existing cancellation-on-disable behavior.
+
+VALIDATION RESULTS
+See the completion report and Logs/Task1 for the actual checks run in this session.
+Interactive visual Play Mode testing remains manual if the computer-use helper
+cannot connect. Batch validation uses Temp/Task1Validation/Project so the user's
+open editor is not closed or repurposed. Its smoke-test driver is temporary and
+is not part of the project's Assets or shipped gameplay implementation.
+
+ACTUAL RESULTS — 27 NOVEMBER 2026
+PASS: Unity 6000.3.9f1 editor compilation and Photon Fusion 2.1.4 weaving.
+PASS: 256 city orders / 1,280 distributions; fixed populations; prefab baking and
+      Fusion registration; enabled MainMenu build scene; approved durations.
+PASS: Windows x64 Development player build in the isolated verification project.
+PASS: Two independent headless player processes connected through Photon Host Mode.
+      Host ready-on / ready-off roundtrip; client saw host readiness; one Ready
+      player remained in Lobby; both Ready began exactly one countdown.
+PASS: Deliberately sent Ready RPCs during StartingCountdown were rejected.
+PASS: Host and Client countdown target tick 1628 and preparation target tick 2588
+      matched exactly. Host elapsed phase times were approximately 4.997s and
+      14.999s. First city was Konya, first speaker was Player 1. All five city
+      snapshots and ideology percentages matched byte-for-byte between peers.
+PASS: Data remained unchanged through CityPreparation and RallySpeech.
+PASS: Explicit Client departure cancelled the Host match, cleared readiness and
+      timer, and displayed no-winner cancellation without restarting.
+PASS: Tested runtime sources and prefab hashes match the workspace; git diff --check.
+
+Not run interactively: UI appearance/click-through, third-client rejection, abrupt
+network loss, Host departure, and disconnect at every earlier phase. These are the
+remaining manual checks in steps 4 and 10-14. The Computer Use native pipe was
+unavailable after recovery attempts. No known compilation or tested-flow failures
+remain. The existing AI/backend integration was preserved but not re-tested.
+
+Evidence (ignored local artifacts):
+- Logs/Task1/prepare.log
+- Logs/Task1/build.log
+- Logs/Task1/host-result.txt
+- Logs/Task1/client-result.txt
+- Logs/Task1/comparison-result.txt
+
+No commit or push was made. The pre-existing untracked gameplay specification
+was read and left unchanged. Task 2 and the full rally system are not implemented.

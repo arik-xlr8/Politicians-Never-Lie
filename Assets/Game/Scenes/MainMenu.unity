@@ -461,6 +461,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1bfe8b40c6e86324dba6fd3e419040fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FusionLauncher
+  matchPrefab: {fileID: 1749105985655162652, guid: 31901a75fbe9e724bbdd99af1b48c533, type: 3}
+  arenaPrefab: {fileID: 6960871595475219348, guid: dee7e55b3ae37bb44bb5e2f0e3d27675, type: 3}
+  menuCamera: {fileID: 330585545}
 --- !u!4 &963188442
 Transform:
   m_ObjectHideFlags: 0

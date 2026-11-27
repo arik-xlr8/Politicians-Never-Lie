@@ -1,0 +1,188 @@
+﻿POLITICAL MAYHEM — DAY 1, TASK 2
+Networked FPS players and prototype rally arena
+
+FILES CREATED
+- Assets/Game/Scripts/Networking/RallyPlayerInput.cs: Fusion input payload.
+- Assets/Game/Scripts/Networking/RallyPlayer.cs: predicted/authoritative movement,
+  synchronized look, owner-only view, role placement and movement-bound checks.
+- Assets/Game/Scripts/Networking/RallyPlayerSpawner.cs: host-only, once-per-match
+  avatar spawning at RallySpeech and cancellation cleanup.
+- Assets/Game/Scripts/Networking/RallyArena.cs: spawn references and role bounds.
+- Assets/Game/Prefabs/RallyPlayer.prefab: baked NetworkObject,
+  NetworkCharacterController, Unity CharacterController, avatar and disabled camera/audio.
+- Assets/Game/Prefabs/PrototypeRallyArena.prefab: static primitive geometry,
+  barriers, podium, floor markings and named spawn points.
+- Assets/Game/Materials/RallyStage.mat, RallyGround.mat, RallyBarrier.mat,
+  RallyAvatar.mat: four simple prototype materials.
+- Assets/Game/Editor/RallyPrototypeChecks.cs: repeatable Task 1 regression checks,
+  Task 2 prefab/arena checks and Windows development build command.
+- Corresponding Unity .meta files and TASK2_VERIFICATION.txt (this document).
+
+FILES CHANGED
+- FusionLauncher.cs: collect keyboard/mouse input, submit it through OnInput,
+  instantiate the arena, switch owner/menu cameras, and enter/release FPS capture.
+  Existing Host/Client, Ready and AI controls retain their layout and behavior.
+- MatchController.prefab: add RallyPlayerSpawner and its player-prefab reference.
+- MainMenu.unity: assign arenaPrefab and menuCamera on the existing launcher.
+- MatchInitializationChecks.cs: permit the additional spawner component while
+  continuing to require exactly one baked MatchController.
+
+UNCHANGED
+MatchController.cs, MatchCityData.cs, SpeechEvaluationClient.cs, CommanderClient.cs,
+backend code, packages, project settings and the approved gameplay specification.
+Task 1's state machine, timers, random data and cancellation rules remain intact.
+
+NETWORK INPUT / MOVEMENT
+The same FusionLauncher owns exactly one NetworkRunner for its current session.
+Update reads the installed Unity Input System's WASD keys and accumulates mouse
+pixel deltas. OnInput consumes those deltas once and submits RallyPlayerInput.
+Input contains movement/look intent and a gameplay-active flag, never position,
+role, speed or an arbitrary target player.
+
+Each avatar receives its owner's Input Authority. RallyPlayer.GetInput reads that
+owner's tick input. FixedUpdateNetwork runs movement on State Authority and on the
+owning client's prediction; remote proxies only render replicated state. Fusion's
+existing NetworkCharacterController handles collision, state copy/rollback and
+position/rotation interpolation. No competing NetworkTransform is attached.
+Root transform writes occur only inside Fusion simulation/teleport operations;
+LateUpdate changes only the local camera child's presentation pitch.
+
+Walking speed is capped at 4 m/s. Nonfinite input is rejected and movement intent
+is normalized. No jump, sprint, weapon or combat input exists. Physical stage
+rails and arena walls handle ordinary contacts. The host additionally constrains
+speaker coordinates to the stage and audience coordinates to the crowd area,
+including recovery from vertical escape. Prediction mirrors the same constraints.
+
+PositionPlayerOnStage() and PositionPlayerInAudience() return false without State
+Authority. They update Role/Yaw/Pitch, call NetworkCharacterController.Teleport,
+and clear velocity. Task 2 calls them once for initial roles. No turn rotation,
+speech timer or future rally rules were added.
+
+SPAWN / PREFAB REGISTRATION
+RallyPlayerSpawner observes the existing MatchController on the same network object.
+Only the host spawns, after RallySpeech is reached. It uses the two approved roster
+PlayerRefs, assigns Input Authority, records each with Runner.SetPlayerObject and
+guards against duplicate spawning. FirstSpeaker gets the stage spawn; the other
+player gets the audience spawn. Cancellation despawns both avatars; shutdown also
+cleans up the local arena and restores the menu camera/cursor.
+
+The player and match prefabs were baked through Fusion's editor baker and registered
+by its prefab-table rebuild. Their .meta assets carry the FusionPrefab label.
+Both are referenced by serialized assets, so normal imports/builds discover them.
+If registration is ever lost, use Tools > Fusion > Rebuild Prefab Table.
+
+ARENA LOADING
+No scene transition or additional runner is introduced. FusionLauncher instantiates
+PrototypeRallyArena.prefab at the world origin on each peer before StartGame.
+MainMenu remains the only enabled build scene. Geometry is static and identical;
+no random geometry or scene-local networking state needs synchronization.
+
+Ground spans 24 x 24 metres. The blue stage spans x=-6..6, z=5..11 and is 1 metre
+high. Green crowd floor, blue stripes, orange spawn markers and grey barriers
+make the areas distinct. Stage Spawn is (0, 1.05, 7.7), facing the audience;
+Audience Spawn is (0, 0.05, -3), facing the stage. There are no NPCs.
+
+CAMERA / INPUT UX
+The player prefab camera and AudioListener are disabled by default. Only the input
+owner enables them, after disabling MainMenu's camera/listener. Its own capsule is
+hidden locally; the other peer sees the placeholder avatar and facing marker.
+
+On reaching RallySpeech the player view is active, but the existing menus remain
+available. Click ENTER FPS (hide UI) to clear GUI text focus, hide all interactive
+panels and lock/hide the cursor. Escape or losing window focus releases capture and
+restores menu access. Click ENTER FPS again to resume. When menus are visible or
+focus is lost, OnInput sends no gameplay movement/look and discards mouse deltas.
+The AI scripts themselves are unchanged. An active Commander request retains
+Task 1's existing tab-switch guard.
+
+EXACT HOST + CLIENT MANUAL VERIFICATION
+1. Open the project in Unity 6000.3.9f1, let imports/Fusion weaving finish, then open
+   Assets/Game/Scenes/MainMenu.unity. Confirm the Console has no compilation errors.
+2. Run Tools > Political Mayhem > Task 2 > Run checks. Expect both TASK1 CHECKS PASSED
+   and TASK2 CHECKS PASSED.
+3. Run Tools > Political Mayhem > Task 2 > Build Windows verification player.
+   Launch Builds/Task2/PoliticiansNeverLie.exe. Use the editor Game view as Host and
+   the standalone player as Client. Use at least a 1024 x 768 view for the AI panels.
+4. Give both peers the same fresh room name. CREATE ROOM (HOST) in the editor,
+   then JOIN ROOM (CLIENT) in the standalone. Ready each player. Confirm the
+   original 5-second countdown, identical city data/speaker and 15-second preparation.
+5. During Lobby, StartingCountdown and CityPreparation there must be no player
+   avatars. At RallySpeech, exactly two RallyPlayer(Clone) network objects appear:
+   one with each PlayerRef as Input Authority, both with host State Authority.
+6. Confirm the first-speaker PlayerRef shown in the lobby matches the avatar on
+   the blue stage. The other avatar starts on the green crowd floor. Each view must
+   show the remote orange capsule; there must be exactly one enabled camera and
+   one enabled AudioListener per instance, and one running NetworkRunner.
+7. In each peer, scroll the lobby panel if needed and click ENTER FPS (hide UI).
+   Move using W/A/S/D and look with the mouse. Move one peer at a time: only its
+   avatar should move, and the other instance should see that motion and facing.
+   Switching focus releases mouse capture; click ENTER FPS when returning.
+8. As speaker, walk into every stage rail and the podium: collide without leaving
+   the stage or falling through it. As audience, walk into the front barrier and
+   outer walls: remain in the crowd, never enter the stage or exit the arena.
+   Check diagonal speed and idle stopping. Space/Shift must not jump or sprint.
+9. Press Escape: cursor becomes visible, movement/look stop, and the original
+   lobby controls return. Open AI TOOLS and type in its fields; neither movement
+   nor mouse look may occur. Return to SHOW LOBBY and click ENTER FPS to resume.
+   Confirm there are no duplicate-listener warnings or camera jumps on re-entry.
+10. Leave the Client session while playing. Host must show Cancelled / no winner,
+    both avatars must disappear, and the menu camera/listener/cursor must return.
+    Repeat with Host leaving, and with an abrupt process closure/network interruption
+    (allow Fusion's normal connection timeout). Confirm no auto-respawn occurs.
+11. Leave the cancelled session and create a fresh room. Check that there is one
+    arena and one runner, no leftover avatars, and the complete initialization still
+    works. Both new avatars must spawn only when the new match reaches RallySpeech.
+
+VALIDATION RESULTS
+The completion report and the appended results below distinguish executed checks
+from manual checks. Local logs and isolated test builds are under Logs/Task2 and
+Temp/Task1Validation/Project. Temporary smoke-test instrumentation is confined to
+that ignored copy; it is not part of the main project's Assets.
+
+ACTUAL RESULTS — 27 NOVEMBER 2026
+PASS: Unity 6000.3.9f1 compilation and Photon Fusion 2.1.4 code generation.
+PASS: Task 1 regression checks (256 city orders / 1,280 distributions, populations,
+      registered match prefab, MainMenu build scene, 5s and 15s durations).
+PASS: Task 2 prefab baking/registration, controller setup, spawner references,
+      camera/listener defaults, visible avatars, arena colliders/spawns and bounds.
+PASS: Windows x64 Development build of the isolated verification project.
+PASS: Two independent headless Photon Host/Client player processes:
+      - No avatars before RallySpeech; exactly two afterward, one owner each.
+      - First speaker Player 2 on stage, Player 1 in audience, on both peers.
+      - Host-only and then Client-only movement controlled only the intended avatar;
+        both peers observed it. The idle player's position stayed unchanged.
+      - Walking remained at/below 4 m/s (small physics tolerance in the check).
+      - Speaker stopped at stage z=5.550 and x=-5.450; audience stopped at
+        front z=3.950 and outer wall x=11.400. Both stayed within role bounds.
+      - NaN/infinite movement/look input was rejected. Excessive movement input
+        magnitude was normalized; no speed increase or invalid state occurred.
+      - Both peers observed identical settled look: Player 1 yaw=64/pitch=16,
+        Player 2 yaw=244/pitch=16, after controlled look input.
+      - Client calls to both authoritative role-position methods were rejected.
+      - Exactly one running NetworkRunner, enabled camera and enabled AudioListener
+        per instance. Only the owner's camera was active; remote avatars were visible
+        by Renderer state and local-body renderers were disabled.
+      - Client departure preserved Cancelled/no-winner behavior, removed both avatars
+        on Host, and restored menu camera/audio. Client shutdown removed its arena.
+PASS: Tested script/prefab hashes match the main workspace. MatchController,
+      MatchCityData and both AI client files are byte-for-byte unchanged from Task 1.
+PASS: git diff --check.
+
+LIMITATIONS / REMAINING MANUAL CHECKS
+The two-player test injected deterministic input through Fusion OnInput; it did
+not exercise physical keyboard/mouse devices or render pixels. Actual visual
+appearance, input feel, Escape/cursor capture, typing in AI fields, collision with
+all remaining walls/podium, Host loss/abrupt network failure and rejoining a fresh
+session remain the manual checks listed above. The Computer Use native pipe was
+unavailable after retries/reset. No unexecuted graphical checks are claimed passed.
+No known compile or exercised-network-flow failures remain.
+
+Evidence (ignored local artifacts):
+- Logs/Task2/prepare.log
+- Logs/Task2/build.log
+- Logs/Task2/host-result.txt
+- Logs/Task2/client-result.txt
+- Logs/Task2/comparison-result.txt
+
+No commits or pushes were made. Work stops at Task 2; rally turn rotation, speech
+scoring/timers, microphone systems, NPCs and backend integration are not implemented.
