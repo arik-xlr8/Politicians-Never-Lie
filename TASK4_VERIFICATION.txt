@@ -1,0 +1,294 @@
+TASK 4 - Real microphone capture and Turkish STT
+2026-11-28 (Europe/Istanbul)
+
+USER HARDWARE FOLLOW-UP, received before Task 5: the user manually tested the
+Unity Windows build with real microphone speech and reported that the microphone
+and gameplay flow progressed correctly. The evaluation-not-connected message was
+expected at Task 4. No Unity transcript text or latency measurements accompanied
+that report. This is user-reported hardware verification, separate from the
+automated tests below. Task 5 preserves the microphone/STT implementation.
+
+Implemented Unity capture, local Turkish recognition, per-player segment delivery,
+host validation, development UI, and the final-evaluation transcript boundary.
+No AI scoring, PartyCredits, Overall, NPCs, donations, elections, or backend changes.
+Nothing committed or pushed. Physical Unity microphone testing remains manual;
+the user requested automated checks and manual hardware instructions.
+
+STARTUP - run PowerShell from the repository root on EACH Windows computer
+
+Existing prepared machine:
+  & ./Tools/SpeechToText/Start-Stt.ps1
+
+Fresh machine: install 64-bit Python 3.12, copy/clone the project, then:
+  & ./Tools/SpeechToText/Start-Stt.ps1 -Install
+
+The install command creates Temp/Task4/venv, installs the pinned runtime packages,
+downloads multilingual small to Temp/Task4/models, and starts the service. Internet
+is needed for this initial setup. Wait for STT READY before starting a match.
+Subsequent normal starts use the cached model offline. Leave this console running;
+Ctrl+C stops it. Health check in another PowerShell console:
+  Invoke-RestMethod http://127.0.0.1:8765/health
+
+Launch the clean development player:
+  & ./Builds/Task4/PoliticiansNeverLie.exe
+
+The whole Builds/Task4 folder is needed, not just the exe. The service also needs
+Tools/SpeechToText and its relative Temp/Task4 environment/model on each computer.
+Alternatively use Unity 6000.3.9f1 and the configured gameplay build scene, or
+Tools > Political Mayhem > Task 4 > Build Windows development player.
+
+Default input is the Windows default microphone (FIFINE on this machine). The
+development lobby has a 'Microphone: next device' selector. Select before READY.
+An exact Unity device name can also be passed as:
+  & ./Builds/Task4/PoliticiansNeverLie.exe -rallyMicrophone 'exact Unity device name'
+Device names can differ from PortAudio names; use the Unity selector to verify.
+Windows Settings > Privacy & security > Microphone must allow desktop apps.
+
+Optional alternate port (set the variable in the console that launches Unity/the
+player, including before launching Unity Hub if using it):
+  $env:PNL_STT_URL = 'http://127.0.0.1:8766'
+  & ./Tools/SpeechToText/Start-Stt.ps1 -Port 8766
+Only loopback HTTP endpoints are accepted. No LAN audio server/firewall opening is
+needed. Host and Client each run their own recognizer; only text goes over Photon.
+Two processes can share one local service for development, with serial inference
+and capacity for one active plus one queued request. Use two computers/headsets
+for independent physical inputs; this is not voice chat or acoustic separation.
+
+ENGINE AND DEPENDENCIES
+
+faster-whisper 1.2.1, multilingual small, explicit Turkish, CPU INT8, four threads,
+beam 5, VAD with 300 ms speech padding, word timestamps, no previous-text prompt.
+CPU inference leaves the RTX 3070's VRAM available for existing Ollama use. No API
+keys, paid service, CUDA installation, standalone FFmpeg, or Unity package added.
+Core runtime dependencies: ctranslate2 4.9.1, av 19.0.2, onnxruntime 1.32.0,
+numpy 2.5.5; complete installed versions in Tools/SpeechToText/requirements.txt.
+sounddevice 0.5.6 and its dependencies are only for the optional standalone probe,
+with its separate Tools/Verification/requirements-stt-probe.txt lock file.
+Model cache revision used: 536b0662742c02347bc0e980a01041f333bce120.
+The service uses PyAV resampling directly: the installed PyAV version rejects a
+metadata_errors argument used by faster-whisper's file decoder. This path was
+corrected and tested at 48 kHz; the recognizer receives float32 samples at 16 kHz.
+
+Sources: https://github.com/SYSTRAN/faster-whisper
+         https://huggingface.co/Systran/faster-whisper-small
+         https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/microphone/getposition
+
+CAPTURE, SEGMENTS, AND CLEANUP
+
+One RallyMicrophone component lives on each local FusionLauncher, never on remote
+avatars. Both local roles record during the same authoritative RallySpeech window.
+Lobby permission/service checks do not open the microphone. No recording occurs
+in preparation, pending evaluation, role transition, completion, or cancellation.
+The device stops when the local peer observes closure; captured audio is trimmed
+to the host's exact end time, including an early end. Network notification delay
+cannot make physical closure on separate computers perfectly simultaneous.
+
+Continuous capture starts at sample zero; a MIC LIVE cue appears only after Unity
+reports real samples. The first sample clock is aligned to the observed start to
+account for device startup latency. Do not speak at the earlier 'Opening' message.
+The 60-second gameplay clock never pauses for device/service failure.
+
+Logical intervals are [0,15), [15,30), [30,45), [45,60) seconds, with a shorter last
+interval for early ending. Each segment has session, city, speech, start tick,
+authenticated player identity, role, index, start/end milliseconds, capture start,
+final status, and confirmed text. Approximately one second of audio context is
+included on either side; a live interval starts recognition about one second
+after its end. Word timestamps assign words once, with overlap suppression and
+cross-boundary recovery. Provisional hypotheses are never appended. Silence stays
+empty; errors are explicit statuses, never substitute text.
+
+Actual microphone audio is held only in local memory and sent as bounded PCM16
+WAV over local HTTP. It is never put in Fusion RPCs, input, logs, or disk files.
+Buffers/clips/requests are released on completion, leave, disconnect, cancellation,
+disable, or a new turn. No old-turn result can enter the next turn. Pending audio
+jobs are bounded to four intervals. An already running local inference may finish
+after a cancelled HTTP request; its discarded result cannot enter gameplay.
+
+HOST AUTHORITY AND EVALUATION BOUNDARY
+
+The host owns a per-turn RallyTranscriptLedger. Reliable Fusion RPC source
+identity supplies the player; a sender cannot choose another player's identity.
+Validation covers session GUID, city, speech index/start tick, active roster,
+current role, contiguous segment/fragment order, authoritative time bounds,
+duplicates, sealed streams, and sizes. At most four segments/player/turn, 2048
+UTF-8 bytes per segment, 180 bytes per fragment, and at most 16 fragments. Text
+is not broadcast to peers. Only final recognition is submitted.
+
+After speech ends, a 30-second receipt window accepts the final asynchronous
+flush for already authorized audio ranges ending at/before that speech end.
+It does not authorize additional post-termination segments or another turn.
+Unity HTTP timeout is 25 seconds. A failed stream is MicrophoneFailed or
+RecognitionFailed; an unsealed stream expires as DeliveryTimedOut. Completed
+segments remain accessible alongside the failure status. Late results are rejected.
+
+FinalEvaluationRequested and EvaluationTicket still mark the original Task 3
+pending boundary. FinalTranscriptsReady(ticket, ledger) fires once on the host
+after both streams complete/fail/expire. A late consumer can inspect Transcripts
+and Ready; a consumer retaining the ledger can keep that turn's results. The next
+turn receives a fresh ledger. Task 5 can consume these snapshots and call the
+existing trusted host TryCompleteFinalEvaluation(ticket), now gated on Ready.
+Transcript completion does not call scoring or automatically advance production.
+The old opt-in TEST ONLY acknowledgment remains Editor/development-only and can
+intentionally skip outstanding transcription; that cancels the remaining streams.
+It is disabled in release builds. No endpoint or Ollama invocation was changed.
+
+Local STT is a client trust boundary: ownership/timing/payload validation does not
+prove that a modified client actually used a microphone or reported truthful ASR.
+The protocol makes no such attestation claim.
+
+DEVELOPMENT UI
+
+Locally displays selected microphone, capture/MIC LIVE state, service state,
+segment progress, latest actual confirmed segment, errors, and HTTP recognition
+round-trip latency (including service queue time). It is labeled DEVELOPMENT
+DEBUG and compiled only into Editor/development builds. Release retains only the
+capture cue/status. No gameplay text entry or remote/private transcript display.
+FPS camera, input capture, Escape menu behavior, and existing AI tools remain.
+
+ACTUAL PHYSICAL TEST - standalone Python, NOT Unity
+
+The user-approved default FIFINE test recorded 12 seconds with 16 kHz mono input.
+Actual recognized text:
+  Bugün mikrofonu deniyorum. Şehrimizde eğitim ve ulaşım hizmetlerini
+  geliştirmek istiyoruz.
+Inference after capture: 2.466 seconds. Model load: 1.03 seconds (separate).
+The initial PortAudio -9999 / MME 1 open error was resolved on the authorized
+retry. No raw audio was saved. Evidence:
+  Logs/Task4/microphone-20261127T224753878828Z.json
+
+The requested first word 'Merhaba' was absent. Because raw audio was not saved,
+its cause cannot be established retrospectively. It may have preceded capture or
+been missed by recognition. Unity now retains sample zero, waits for samples
+before MIC LIVE, preserves context, and applies VAD padding. Synthetic timestamp
+tests verify that the code retains a recognized first word; they do not prove
+that physical Unity capture or Whisper always recognizes it. Repeat the hardware
+test below to investigate further. No claim of a passed Unity hardware test.
+
+AUTOMATED VERIFICATION
+
+PASS: Unity Task 1, 2, 3, and 4 checks; Windows development and release compilation
+and builds. Clean development build without test driver: Logs/Task4/build-clean.log.
+New checks cover transcript identity, stale turns, role/owner validation, bounds,
+duplicate/order rejection, early final flush, failures/expiry, Unicode fragments,
+first/boundary words, timestamp drift/repetition, provisional rejection, PCM WAV.
+
+PASS: seven Python HTTP/engine tests, including malformed/oversized WAV rejection,
+browser-origin rejection, bounded busy handling, 48 kHz resampling, and simultaneous
+generated-silence requests. Logs/Task4/service-tests.txt. Silence results were empty;
+0.079/0.084 seconds are silence timings, not Turkish speech inference measurements.
+
+PASS: real two-process Photon six-turn development rally with distinct labeled
+TEST FIXTURE ONLY transcripts, forged/stale/duplicate/oversized submissions,
+four-segment normal timeout and short early endings, three turns per player,
+five-second role swaps, movement authority/bounds, frozen phases, synchronized
+state, evaluation once per speech, one rally completion, disconnect/avatar/camera
+cleanup. These are protocol fixtures, not recognition accuracy evidence.
+  Logs/Task4/fixture-rally/da25b933b2254233be71ad661c5cc097/
+
+PASS: two-process Unity AudioClip/WAV -> real HTTP faster-whisper -> host ledger
+using generated silence; two separate empty complete streams and one final
+boundary, production-style pending guard and disconnect cleanup. No physical mic.
+  Logs/Task4/silence-pipeline/f40d67d954e04029857abac4c0562da3/
+
+PASS: release two-player missing-microphone path (explicit -rallyNoMicrophone),
+both MicrophoneFailed, no paused timer, disabled test acknowledgment, cleanup.
+  Logs/Task4/release-no-mic/31c293f72f0e411ab21e24b6553f9729/
+
+PASS: release two-player unavailable-service rerun: both RecognitionFailed with
+zero invented segments, final boundary once, evaluation stays pending, disconnect
+cleanup succeeds. No physical microphone was opened.
+  Logs/Task4/service-unavailable-retest/9b8b6f49bcc9410a89a4f04fb81fa7c2/
+
+PASS: clean release build, all Task 1-4 checks rerun:
+  Logs/Task4/build-release-clean.log
+Clean release artifacts: Builds/Task4Release/PoliticiansNeverLie.exe and companion
+files. Both clean development/release assemblies were checked to exclude the
+smoke-test driver. The validation clone matches current Assets/Game source and
+metadata. No test driver was added to the main project's Assets.
+The first unavailable-service test checked after 1.5 seconds, too soon for Windows
+connection timeout. The test now waits for completion within the 30-second host
+deadline; it still requires RecognitionFailed, not a timeout or fabricated text.
+Initial test evidence retained in Logs/Task4/service-unavailable/0689492efbc94f19af7f3aea46e1de67/.
+
+PASS: Python syntax compilation, pip check (no broken requirements), git diff
+whitespace check. Temporary verification players/service were stopped after tests;
+start the service explicitly with the command above before manual play.
+
+REPRODUCING AUTOMATED CHECKS
+
+Unity menu: Tools > Political Mayhem > Task 4 > Run checks / Build Windows...
+Python: & ./Temp/Task4/venv/Scripts/python.exe Tools/SpeechToText/test_server.py
+The Python tests load the cached real model and use generated silence only.
+Network smoke tests require an isolated Unity project copy: copy
+Tools/Verification/RallyTurnSmokeProbe.cs into that copy's Assets, build using
+RallySpeechChecks.BuildWindows (or BuildRelease), then run:
+  & ./Tools/Verification/Run-RallyTurnSmoke.ps1 -PlayerPath '<test exe>' -OutputDirectory Logs/Task4/recheck -TranscriptFixtures
+  & ./Tools/Verification/Run-RallyTurnSmoke.ps1 -PlayerPath '<test exe>' -OutputDirectory Logs/Task4/recheck -NoBypass -SilencePipeline
+  & ./Tools/Verification/Run-RallyTurnSmoke.ps1 -PlayerPath '<release test exe>' -OutputDirectory Logs/Task4/recheck -NoBypass
+  & ./Tools/Verification/Run-RallyTurnSmoke.ps1 -PlayerPath '<release test exe>' -OutputDirectory Logs/Task4/recheck -NoBypass -SilencePipeline -ServiceUnavailable
+SilencePipeline success requires the service running. All smoke launches explicitly
+disable physical microphones. Remove the test driver and its .meta before producing
+a distributable player. Builds/Task4 contains the clean development player.
+
+MANUAL HOST + CLIENT HARDWARE VERIFICATION (NOT YET EXECUTED)
+
+1. Use two Windows computers with headsets/independent microphones. Start the local
+   service on both and check STT READY. Use the clean development player on each
+   (or Editor on one and player on the other), with matching project/Photon config.
+2. Before READY select each intended microphone; on this PC choose Windows default
+   with FIFINE set as the Windows input. Create a room on Host; join the same room
+   on Client. Host enables TEST ONLY manual acknowledgment before both press READY.
+3. During countdown/preparation confirm no recording. Wait for each computer's
+   explicit MIC LIVE - speak now cue. Then both speak simultaneously, differently:
+   Host: 'Merhaba, bugün şehrimizde eğitim hizmetlerini geliştirmek istiyoruz.'
+   Client: 'Merhaba, ulaşım sorunlarını çözmek için yeni otobüsler gerekiyor.'
+   These are suggested inputs, not claimed recognized outputs. Check each local
+   DEVELOPMENT DEBUG transcript/latency and compare to the actual spoken words.
+4. Continue beyond 15 seconds with distinct phrases. Confirm first/boundary words,
+   no repeated overlap text, and local transcripts remain independent. In the
+   host debugger inspect match.Transcripts.SegmentsFor(playerId) and TextFor for
+   both players: correct session/city/turn/role/index/ranges and separate text.
+5. Speaker uses Escape > END SPEECH midway through an interval. Both capture
+   indicators must close; final short text must arrive. Wait for both streams to
+   finish before Host uses TEST ONLY ACKNOWLEDGE FINAL EVALUATION. Confirm swap,
+   five-second gap without recording, and a fresh MIC LIVE cue for the next turn.
+6. Leave another turn untouched for the full 60 seconds. Confirm both windows stop,
+   four segments per player, pending evaluation, and no automatic production
+   advancement. Repeat to six speeches/three per player using manual acknowledgments.
+7. In separate runs deny/unplug a mic, stop the STT service, and disconnect a peer
+   during speech and during pending recognition. Verify visible errors, unchanged
+   speech timers, closed capture, no old text in a new session, and normal cleanup.
+8. Record actual recognized words, observed first-word behavior, each segment's
+   latency/error, and host attribution. Do not save raw audio unless separately
+   intended. Test the release build too: debug transcript UI/manual acknowledgment
+   must be absent and the match must remain awaiting a real Task 5 evaluator.
+
+LIMITATIONS / REMAINING EXTERNAL VERIFICATION
+
+No physical Unity capture, microphone unplug/permission hardware exercise, or two
+separate physical-computer rally has been performed. User chose manual hardware
+steps. Actual Photon peer tests used two processes on this Windows computer.
+Real simultaneous speech throughput on two PCs and coexistence under sustained
+Ollama load remain unmeasured. Recognition and word timestamps are approximate;
+context/deduplication reduce boundary loss but cannot guarantee perfect words.
+The service must be started on each PC. Slow/failed recognition can exceed the
+bounded delivery window and is reported as failure, never a fake score/text.
+Development UI shows the latest segment, not a permanent transcript archive.
+Task 5 remains responsible for real final evaluation and progression in production.
+
+FILES CREATED / CHANGED
+
+Assets/Game/Scripts/Speech/RallyMicrophone.cs (+ .meta): local capture and UI.
+Assets/Game/Scripts/Speech/TranscriptAudio.cs (+ .meta): PCM and confirmed words.
+Assets/Game/Scripts/Speech/RallyTranscriptLedger.cs (+ .meta): bounded host inbox.
+Assets/Game/Scripts/Speech.meta: Unity folder identity.
+Assets/Game/Scripts/Networking/FusionLauncher.cs: local recorder lifecycle/UI.
+Assets/Game/Scripts/Networking/MatchController.cs: validation and evaluation bridge.
+Assets/Game/Editor/RallySpeechChecks.cs (+ .meta): regressions and build commands.
+Tools/SpeechToText/server.py, Start-Stt.ps1, requirements.txt, test_server.py.
+Tools/Verification/RallyTurnSmokeProbe.cs, Run-RallyTurnSmoke.ps1: isolated tests.
+Tools/Verification/TurkishMicrophoneProbe.py, requirements-stt-probe.txt: preflight.
+TASK4_MICROPHONE_PREFLIGHT.txt: historical hardware evidence.
+TASK4_VERIFICATION.txt: this completion/setup/test report.
+
+Builds, Logs, Temp environments/model caches are local ignored artifacts.

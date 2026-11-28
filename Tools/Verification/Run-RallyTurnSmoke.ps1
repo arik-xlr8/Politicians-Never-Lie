@@ -1,7 +1,10 @@
 param(
     [string]$PlayerPath = 'Temp/Task1Validation/Project/Builds/Task3/PoliticiansNeverLie.exe',
     [string]$OutputDirectory = 'Logs/Task3/network',
-    [switch]$NoBypass
+    [switch]$NoBypass,
+    [switch]$TranscriptFixtures,
+    [switch]$SilencePipeline,
+    [switch]$ServiceUnavailable
 )
 $ErrorActionPreference = 'Stop'
 $player = (Resolve-Path -LiteralPath $PlayerPath).Path
@@ -11,11 +14,16 @@ $runRoot = Join-Path $logRoot ([Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runRoot | Out-Null
 $room = 'Task3-' + [Guid]::NewGuid().ToString('N').Substring(0, 12)
 $processes = @()
+$previousEndpoint = $env:PNL_STT_URL
+if ($ServiceUnavailable) { $env:PNL_STT_URL = 'http://127.0.0.1:1' }
 function Start-Peer([string]$role) {
-    $arguments = @('-batchmode', '-nographics', '-task3Role', $role,
+    $arguments = @('-batchmode', '-nographics', '-rallyNoMicrophone', '-task3Role', $role,
         '-task3Session', $room, '-task3Output', ('"' + (Join-Path $runRoot "$role-results.txt") + '"'),
         '-task3Signals', ('"' + $runRoot + '"'), '-logFile', ('"' + (Join-Path $runRoot "$role-player.log") + '"'))
     if ($NoBypass) { $arguments += '-task3NoBypass' }
+    if ($TranscriptFixtures) { $arguments += '-task4Transcripts' }
+    if ($SilencePipeline) { $arguments += '-task4Pipeline' }
+    if ($ServiceUnavailable) { $arguments += '-task4ServiceFailure' }
     Start-Process -FilePath $player -ArgumentList $arguments -WindowStyle Hidden -PassThru
 }
 try {
@@ -45,6 +53,7 @@ try {
         if (-not ($result -match '^PASS ') -or ($result -match '^FAIL ')) { throw "$role verification failed." }
     }
 } finally {
+    $env:PNL_STT_URL = $previousEndpoint
     foreach ($peer in $processes) {
         if (-not $peer.HasExited) { Stop-Process -Id $peer.Id }
     }

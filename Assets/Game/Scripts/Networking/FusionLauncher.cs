@@ -35,10 +35,14 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private CommanderClient commanderPanel;
     private bool speechWasEnabled;
     private bool commanderWasEnabled;
+    private RallyMicrophone rallyMicrophone;
+    public MatchController ActiveMatch => !locallyCancelled && runner != null && runner.IsRunning ? match : null;
 
     private void Start()
     {
         Application.runInBackground = true;
+        rallyMicrophone = GetComponent<RallyMicrophone>();
+        if (rallyMicrophone == null) rallyMicrophone = gameObject.AddComponent<RallyMicrophone>();
         if (menuCamera == null) menuCamera = Camera.main;
         if (menuCamera != null)
         {
@@ -133,6 +137,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (runner == null || stopping) return;
         stopping = true;
+        rallyMicrophone?.StopCaptureAndDiscard();
         ReleaseGameplayInput();
         var departing = runner;
         locallyCancelled = sessionConnected;
@@ -224,6 +229,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void CleanupRallyPresentation()
     {
+        rallyMicrophone?.StopCaptureAndDiscard();
         ReleaseGameplayInput();
         if (localPlayer != null)
         {
@@ -242,6 +248,16 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             GUILayout.BeginArea(new Rect(20, 50, 450, 180), GUI.skin.box);
             DrawRallyStatus(false);
             GUILayout.EndArea();
+            GUILayout.BeginArea(new Rect(20, 240, 450, Mathf.Max(100, Screen.height - 260)), GUI.skin.box);
+            rallyMicrophone?.DrawStatus(false);
+            match?.DrawEvaluationStatus(false);
+            GUILayout.EndArea();
+            if (match != null && match.IsUsable)
+            {
+                GUILayout.BeginArea(new Rect(Mathf.Max(480, Screen.width - 390), 20, 370, Screen.height - 40), GUI.skin.box);
+                match.DrawAudienceStatus();
+                GUILayout.EndArea();
+            }
             GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
             return;
         }
@@ -297,12 +313,15 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private void DrawLobby()
     {
         GUILayout.Label("LOBBY / MATCH INITIALIZATION");
+        rallyMicrophone?.DrawStatus(true);
         if (locallyCancelled) { GUILayout.Label("Cancelled - no winner. Create or join a new session."); return; }
         if (match == null || !match.IsUsable)
         {
             GUILayout.Label(runner != null ? "Waiting for the host's match state..." : "Create or join a two-player room.");
             return;
         }
+        match.DrawEvaluationStatus(true);
+        match.DrawAudienceStatus();
         GUILayout.Label(PlayerLabel(match.PlayerOne) + ": " + (match.PlayerOneReady ? "READY" : "Not ready"));
         GUILayout.Label(PlayerLabel(match.PlayerTwo) + ": " + (match.PlayerTwoReady ? "READY" : "Not ready"));
         bool previousEnabled = GUI.enabled;
@@ -379,7 +398,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             case MatchPhase.AwaitingFinalEvaluation:
                 GUILayout.Label("Speech and counterpropaganda closed. Awaiting final evaluation.");
                 GUILayout.Label(match.SpeechEndedEarly ? "Speaker ended early." : "60-second limit reached.");
-                if (!match.TestEvaluationEnabled) GUILayout.Label("Evaluator not connected in this prototype.");
+                if (!match.TestEvaluationEnabled) GUILayout.Label("Waiting for validated transcripts and real final AI evaluations.");
                 if (controls && match.HasStateAuthority && match.TestEvaluationEnabled &&
                     GUILayout.Button("TEST ONLY: ACKNOWLEDGE FINAL EVALUATION")) match.TestOnlyCompleteFinalEvaluation();
                 break;

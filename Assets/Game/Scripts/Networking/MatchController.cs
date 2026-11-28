@@ -6,7 +6,7 @@ using UnityEngine;
 public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete }
 
 // Correlates an asynchronous final result with one speech on one match object.
-// A future evaluator must return this ticket on Unity's main thread; no scores are implemented here.
+// The host evaluator returns this ticket on Unity's main thread.
 public readonly struct RallyEvaluationTicket
 {
     public readonly NetworkId MatchId;
@@ -18,7 +18,7 @@ public readonly struct RallyEvaluationTicket
 }
 
 [RequireComponent(typeof(NetworkObject))]
-public sealed class MatchController : NetworkBehaviour
+public sealed partial class MatchController : NetworkBehaviour
 {
     public const float LobbyCountdownSeconds = 5;
     public const float PreparationSeconds = 15;
@@ -41,6 +41,8 @@ public sealed class MatchController : NetworkBehaviour
     [Networked] public PlayerRef CurrentSpeaker { get; private set; }
     [Networked] public PlayerRef Counterpropagandist { get; private set; }
     [Networked] public int SpeechStartTick { get; private set; }
+    [Networked] public int SpeechEndTick { get; private set; }
+    [Networked] public NetworkString<_32> TranscriptSession { get; private set; }
     [Networked] public TickTimer SpeechDeadline { get; private set; }
     [Networked] public NetworkBool SpeechEndedEarly { get; private set; }
     [Networked] public NetworkBool FinalEvaluationPending { get; private set; }
@@ -52,6 +54,12 @@ public sealed class MatchController : NetworkBehaviour
     // Host only, once per speech. Subscribe before speech end, or inspect the
     // pending ticket when attaching later. This event does not evaluate anything.
     public event Action<RallyEvaluationTicket> FinalEvaluationRequested;
+    // Task 5 consumes this host-only snapshot after both streams complete or fail.
+    // Failure is explicit and is never converted into fabricated recognized words.
+    public event Action<RallyEvaluationTicket, RallyTranscriptLedger> FinalTranscriptsReady;
+    public RallyTranscriptLedger Transcripts { get; private set; }
+    private bool transcriptsPublished;
+    private TickTimer transcriptDeliveryTimer;
     private MatchPhase? lastObservedPhase;
     private bool endRequested;
     private bool evaluationAcknowledged;
@@ -63,12 +71,15 @@ public sealed class MatchController : NetworkBehaviour
 
     public override void Spawned()
     {
-        if (!HasStateAuthority) return;
+        if (!HasStateAuthority) { AttachAudience(); return; }
         Phase = MatchPhase.Lobby;
         CurrentCityIndex = -1;
         CurrentSpeechIndex = -1;
+        TranscriptSession = Guid.NewGuid().ToString("N");
         PhaseTimer = TickTimer.None;
         RefreshRoster();
+        Evaluator = gameObject.AddComponent<AIManager>();
+        AttachAudience();
     }
 
     public override void FixedUpdateNetwork()
@@ -77,11 +88,14 @@ public sealed class MatchController : NetworkBehaviour
         RefreshRoster();
         if (Phase == MatchPhase.Cancelled) return;
 
+        CaptureCounterEndpoints();
+
         switch (Phase)
         {
             case MatchPhase.Lobby:
                 if (PlayerOne != PlayerRef.None && PlayerTwo != PlayerRef.None &&
-                    PlayerOneReady && PlayerTwoReady && Runner.ActivePlayers.Count() == 2)
+                    PlayerOneReady && PlayerTwoReady && Runner.ActivePlayers.Count() == 2 &&
+                    (TestEvaluationEnabled || AIReady))
                 {
                     // Lock readiness and admission once the countdown starts.
                     Runner.SessionInfo.IsOpen = false;
@@ -105,6 +119,8 @@ public sealed class MatchController : NetworkBehaviour
                 if (SpeechDeadline.Expired(Runner) || endRequested) FinishSpeech();
                 break;
             case MatchPhase.AwaitingFinalEvaluation:
+                if (transcriptDeliveryTimer.Expired(Runner)) Transcripts?.Expire(TranscriptStatus.DeliveryTimedOut);
+                PublishTranscripts();
                 if (evaluationAcknowledged) AdvanceAfterEvaluation();
                 break;
             case MatchPhase.RoleTransition:
@@ -167,6 +183,7 @@ public sealed class MatchController : NetworkBehaviour
         for (int i = 0; i < cities.Length; i++) Cities.Set(i, cities[i]);
         CitiesGenerated = true;
         CurrentCityIndex = 0;
+        CreateAudience();
         FirstSpeaker = random.Next(2) == 0 ? PlayerOne : PlayerTwo;
         PhaseTimer = TickTimer.CreateFromSeconds(Runner, PreparationSeconds);
         Phase = MatchPhase.CityPreparation;
@@ -179,6 +196,11 @@ public sealed class MatchController : NetworkBehaviour
         endRequested = evaluationAcknowledged = false;
         SpeechEndedEarly = FinalEvaluationPending = false;
         SpeechStartTick = Runner.Tick.Raw;
+        SpeechEndTick = 0;
+        transcriptsPublished = false;
+        transcriptDeliveryTimer = TickTimer.None;
+        Transcripts = new RallyTranscriptLedger(TranscriptSession.ToString(), CurrentCityIndex, CurrentSpeechIndex,
+            SpeechStartTick, CurrentSpeaker.PlayerId, Counterpropagandist.PlayerId);
         SpeechDeadline = TickTimer.CreateFromSeconds(Runner, SpeechSeconds);
         PhaseTimer = SpeechDeadline;
         Phase = MatchPhase.RallySpeech;
@@ -203,11 +225,15 @@ public sealed class MatchController : NetworkBehaviour
 
     private void FinishSpeech()
     {
+        CaptureCounterEndpoints(true);
         SpeechEndedEarly = !SpeechDeadline.Expired(Runner);
         endRequested = false;
         FinalEvaluationPending = true;
         PhaseTimer = TickTimer.None;
         Phase = MatchPhase.AwaitingFinalEvaluation;
+        SpeechEndTick = Math.Min(Runner.Tick.Raw, SpeechDeadline.TargetTick ?? Runner.Tick.Raw);
+        Transcripts?.Close(SpeechDurationMs);
+        transcriptDeliveryTimer = TickTimer.CreateFromSeconds(Runner, 30);
         // Retain the original start/deadline as public history. Neither role has
         // an active window in this phase, regardless of how the speech ended.
         FinalEvaluationRequested?.Invoke(EvaluationTicket);
@@ -216,11 +242,16 @@ public sealed class MatchController : NetworkBehaviour
     // Integration boundary for a trusted host-side evaluator, not a player RPC.
     // An acknowledgment contains no invented AI result and cannot target another turn.
     public bool TryCompleteFinalEvaluation(RallyEvaluationTicket ticket)
+        => AcknowledgeEvaluation(ticket, false);
+
+    private bool AcknowledgeEvaluation(RallyEvaluationTicket ticket, bool testOnly)
     {
         if (!IsUsable || !HasStateAuthority || Phase != MatchPhase.AwaitingFinalEvaluation ||
             !FinalEvaluationPending || evaluationAcknowledged || ticket.MatchId != Object.Id ||
             ticket.CityIndex != CurrentCityIndex || ticket.SpeechIndex != CurrentSpeechIndex ||
             ticket.StartTick != SpeechStartTick) return false;
+        if (!testOnly && (Transcripts == null || !Transcripts.Ready || Evaluator == null ||
+            !Evaluator.FinalsSucceeded(ticket))) return false;
         evaluationAcknowledged = true;
         return true;
     }
@@ -239,7 +270,7 @@ public sealed class MatchController : NetworkBehaviour
     public bool TestOnlyCompleteFinalEvaluation()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        return IsUsable && HasStateAuthority && TestEvaluationEnabled && TryCompleteFinalEvaluation(EvaluationTicket);
+        return IsUsable && HasStateAuthority && TestEvaluationEnabled && AcknowledgeEvaluation(EvaluationTicket, true);
 #else
         return false;
 #endif
@@ -249,8 +280,10 @@ public sealed class MatchController : NetworkBehaviour
     {
         evaluationAcknowledged = false;
         FinalEvaluationPending = false;
+        Transcripts?.Expire(TranscriptStatus.Cancelled);
         if (CurrentSpeechIndex == SpeechesPerCity - 1)
         {
+            LockAudienceVotes();
             PhaseTimer = TickTimer.None;
             Phase = MatchPhase.RallyComplete;
             return;
@@ -269,6 +302,7 @@ public sealed class MatchController : NetworkBehaviour
     {
         if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled) return;
         CancellationReason = reason;
+        Transcripts?.Expire(TranscriptStatus.Cancelled);
         PhaseTimer = TickTimer.None;
         FinalEvaluationPending = false;
         endRequested = evaluationAcknowledged = false;
@@ -283,5 +317,49 @@ public sealed class MatchController : NetworkBehaviour
         if (lastObservedPhase == Phase) return;
         lastObservedPhase = Phase;
         PhaseObserved?.Invoke(Phase);
+    }
+
+    public int SpeechDurationMs => SpeechEndTick == 0 ? 0 :
+        (int)Math.Round((SpeechEndTick - SpeechStartTick) * 1000.0 / Runner.TickRate);
+
+    private void PublishTranscripts()
+    {
+        if (transcriptsPublished || Transcripts == null || !Transcripts.Ready) return;
+        transcriptsPublished = true;
+        FinalTranscriptsReady?.Invoke(EvaluationTicket, Transcripts);
+    }
+
+    public void SubmitLocalTranscript(RallyEvaluationTicket ticket, string session, TranscriptRole role,
+        int index, int endMs, int captureStartMs, string text)
+    {
+        var parts = RallyTranscriptLedger.Split(text).ToArray();
+        for (int i = 0; i < parts.Length; i++)
+            RPC_TranscriptPart(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick,
+                (int)role, index, endMs, captureStartMs, i, parts.Length, parts[i]);
+    }
+
+    public void SealLocalTranscript(RallyEvaluationTicket ticket, string session, int count, TranscriptStatus status) =>
+        RPC_TranscriptSeal(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick, count, (int)status);
+
+    private bool AcceptsTranscript(string session, int city, int speech, int tick, PlayerRef source) =>
+        HasStateAuthority && Transcripts != null && Transcripts.Matches(session, city, speech, tick) &&
+        Runner.ActivePlayers.Contains(source) && (source == PlayerOne || source == PlayerTwo) &&
+        (Phase == MatchPhase.RallySpeech || (Phase == MatchPhase.AwaitingFinalEvaluation && !transcriptDeliveryTimer.Expired(Runner)));
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private void RPC_TranscriptPart(string session, int city, int speech, int tick, int role,
+        int index, int endMs, int captureStartMs, int part, int parts, string text, RpcInfo info = default)
+    {
+        if (!AcceptsTranscript(session, city, speech, tick, info.Source)) return;
+        int elapsed = Transcripts.Closed ? Transcripts.EndMs :
+            (int)Math.Floor((Runner.Tick.Raw - SpeechStartTick) * 1000.0 / Runner.TickRate);
+        Transcripts.AcceptPart(info.Source.PlayerId, (TranscriptRole)role, index, endMs, captureStartMs, part, parts, text, elapsed);
+    }
+
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
+    private void RPC_TranscriptSeal(string session, int city, int speech, int tick, int count, int status, RpcInfo info = default)
+    {
+        if (!AcceptsTranscript(session, city, speech, tick, info.Source)) return;
+        Transcripts.Seal(info.Source.PlayerId, count, (TranscriptStatus)status);
     }
 }

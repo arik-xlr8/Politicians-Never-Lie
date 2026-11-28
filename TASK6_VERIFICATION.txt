@@ -1,0 +1,216 @@
+TASK 6 - NPC audience, Overall, counterpropaganda and private donations
+2026-11-28, Europe/Istanbul
+
+SCOPE AND INTEGRATION
+
+Read Political_Mayhem_Final_Gameplay_Spec.md in full. Task 6 explicitly authorizes
+implementation and supersedes that file's old pre-implementation status note.
+The existing MatchController, MatchCityData, RallyArena bounds/geometry, RallyPlayer
+objects and six-turn sequence are retained. AIManager.SegmentEvaluated and
+FinalEvaluated are the ONLY gameplay result inputs. No STT, backend, rubric,
+Ollama request, critical 20-second deadline, or speech-timing change was made.
+No election night, phone spending, new city advancement, voice chat, ending scene,
+third-party asset, automatic commit, or push is included.
+
+FILES ADDED FOR TASK 6
+
+  Assets/Game/Scripts/Networking/RallyAudienceState.cs (+ .meta)
+  Assets/Game/Scripts/Networking/MatchController.Audience.cs (+ .meta)
+  Assets/Game/Scripts/Networking/RallyCrowdRenderer.cs (+ .meta)
+  Assets/Game/Editor/RallyAudienceChecks.cs (+ .meta)
+  Assets/Resources/RallyCrowd.shader and RallyCrowd.mat (+ .meta)
+  Tools/Verification/RallyAudienceSmokeProbe.cs
+  TASK6_VERIFICATION.txt
+Changed for Task 6:
+  MatchController.cs: audience attach/create, endpoint sampling, private vote lock
+  FusionLauncher.cs: public Overall and own-money/receipt display
+  Run-RallyEvaluationSmoke.ps1: optional rendered launch; default tests unchanged
+Earlier Task 4/5 uncommitted changes remain intact and are not Task 6 rewrites.
+
+NPC DATA AND PRESENTATION
+
+Exactly 100 logical, individually profiled spectators per city. One host-only
+RallyAudienceState owns all six-axis profiles, political support, exposure history,
+balances, deterministic tie decisions, and locked votes. Its seed is never sent.
+
+Generation starts with exactly cityPercent[axis] NPCs primarily identifying with
+that axis (100 NPCs make integer percentages exact). Seeded shuffle assigns seats.
+Seeded equal two-person transfers introduce mixed opinions. Every profile sums to
+100, every primary ideology remains >=75, every primary headcount matches the
+city percentages, AND the mean of each profile axis equals that public percentage
+exactly. Zero-percentage axes stay zero. Profiles are affinity weights, not
+six mutually exclusive political rules applied to the player's Overall.
+
+Public stationary seats: ten columns x ten rows, x=-9.9+2.2*column,
+z=-10.5+1.4*row, floor y=0, within the existing audience arena. NPCs have no
+colliders/pathfinding and do not move; players retain their existing movement.
+
+One RallyCrowdRenderer handles all spectators, using preallocated matrix arrays
+and four Graphics.RenderMeshInstanced calls: 100 bodies, 100 heads, 200 arms,
+400 legs/eyes (800 low-poly cubes, 9,600 triangles total per view). Three shared
+runtime materials use one small URP shader. The instancing-enabled resource
+material preserves its shader variant in player builds without changing global
+stripping settings. There are no per-NPC GameObjects, Update loops, network
+objects, physics simulation, LLM calls, or animation controllers.
+Neutral arms rest, applause moves hands together, and protest raises arms/shakes
+heads. Rotations smoothly follow the stage or an evaluated nearby counter speaker.
+This is procedural visual applause/protest; no new crowd audio recordings added.
+Animation continues during STT/AI waits and transitions. The first speaker's
+intermission uses neutral body language, as specified; this is presentation only.
+
+Only public animation codes replicate: neutral=0, boo=1, cheer=2, look-at-counter
+flag=4. They are not allegiance. A reaction update writes only changed entries,
+not profiles/support/positions each frame. A 100-element byte NetworkArray is the
+single crowd state, with Fusion's own storage/transport overhead. CPU/GPU/network
+measurements below describe the actual runs, not hypothetical estimates.
+
+CALCULATIONS (UNSPECIFIED DETAILS MADE EXPLICIT)
+
+For NPC n, affinity = sum(profile[n,axis] * realIdeology[axis]) / 100.
+Reaction = 0.5 * affinity + 0.5 * real quality.
+Below 40 = boo, [40,60) = neutral, >=60 = applause. No rounding before thresholds.
+Only accepted real segment events change these reactions; empty/failed segments
+do not create scores. While an evaluation is pending, retain the last reaction.
+
+Each player's provisional support strength at an NPC is replaced by:
+  stageStrength = 0.50 * quality + 0.25 * current-speech affinity
+                  + 0.25 * affinity to that player's established Overall.
+Before the first scored final, current-speech affinity supplies the last term.
+Both players start with unscored neutral support strength 50 (NOT Overall=50).
+Strength replacement avoids compounding a speech once per segment. Each real
+stage final updates Overall once, then replaces the strength with its full-speech
+assessment and newly updated Overall. Persistent bounded counter strength is
+added and support strength is clamped to 100. Final allegiance compares the two
+strengths. There is no later Overall, speech, or counter vote bonus.
+
+Counterpropaganda:
+- The Host samples the actual authoritative RallyPlayer position at 15/30/45/60s
+  boundaries, plus the real early-close endpoint. Evaluation arrival position is
+  never used. Missing authoritative position yields no counter influence.
+- Only seats within Euclidean 6m of that stored endpoint receive the assessment.
+  Visuals may react throughout that radius. Looking also checks the player's
+  current radius, and ceases immediately when the speech window closes.
+- Positive persuasion increment = max(0, reaction-50)/5 * 0.5^exposureIndex.
+  ExposureIndex counts preceding valid in-radius segments from that same player
+  in this city, including zero-benefit segments. Thus 1, .5, .25, .125... decay.
+- Each player can add persistent counter strength to at most ten distinct NPCs
+  across ALL three counter turns in this city. Eligible seats are considered in
+  stable seat-index order; previously influenced seats keep their diminishing
+  eligibility. Both players may influence the same seats independently.
+  This deliberately conservative recipient cap guarantees +10pp of binary votes:
+  removing either player's entire counter history can change at most ten of the
+  100 final choices. A numeric strength cap alone could flip arbitrarily many
+  near-tied voters and would not enforce the approved rule.
+- Late results for already recorded speech segments may settle while awaiting
+  final evaluation. They use historical endpoints, not new activity after close.
+  Counter finals do not apply another contribution or grant money/Overall.
+
+Overall:
+First completed nonempty real stage final copies all six scores directly.
+Later real stage finals apply 0.8*previous + 0.2*current per axis, without premature
+integer rounding. Values stay [0,100]. Counter speech never initializes/updates it.
+Empty completed stage speech is explicitly unscored and leaves Overall unchanged.
+The approved consistency mechanism is already the evaluator's politicalConsistency
+quality component (20% of quality). No new ideology-distance penalty, city mismatch
+penalty, opposite-axis subtraction, or second hidden vote penalty is applied.
+
+Donations:
+Audience support for this formula means mean personal support STRENGTH (0..100),
+not the private binary vote percentage. This avoids disclosing exact city votes
+through the public quality and owner's receipt. Donation = roundAwayFromZero(
+1000 * (0.5*quality/100 + 0.5*meanSupportStrength/100)), clamped [0,1000].
+Each completed stage speech has a unique award key and pays at most once.
+Silence pays zero with quality shown as Unscored. Nonvalidated, failed, stale,
+duplicate, wrong-role, or counter evaluations cannot pay. No spending API exists.
+Balances remain in the host model at RallyComplete for later election integration.
+
+PRIVACY AND AUTHORITY
+
+Event handlers require StateAuthority, current session/city/speech/start tick,
+correct player/role, successful status, and reference membership in the existing
+AIManager's accepted records. No new player-to-host score/money RPC is introduced.
+Networked values added are public Overall/last stage quality/completion count and
+animation codes only. NPC profiles, seed, support, allegiance, credits and private
+vote snapshots are ordinary private host fields, never Networked properties.
+
+Donation receipts use StateAuthority-only RPCs with [RpcTarget] owner. The receiver
+checks local owner, session/city, authoritative speaker parity, range, duplicate
+speech and cumulative balance. Host-local receipts bypass transport but go through
+the same receipt validation. UI contains only own receipts/balance; public Overall
+is shown for both players. No support percentage, individual profile, allegiance,
+opponent money or vote count is shown. Quality/own donations can imply average
+approval by the documented formula, but not exact binary votes.
+
+At RallyComplete every NPC chooses exactly player 0 or 1. Exact ties use the private
+seeded per-NPC choice. The immutable snapshot holds 100 choices, two NPC counts,
+fixed city population, and integer scaled votes summing to that population. It is
+stored by city index on the Host and never broadcast. RallyComplete remains the
+checkpoint. Later election code must consume the snapshot without adding another
+speech/Overall/counter bonus. A disconnected match remains cancelled, no winner.
+As with ordinary Fusion Host Mode, the host process is trusted: these secrets are
+hidden from normal player UI/network delivery, not from a malicious host debugger.
+
+AUTOMATED / REAL-INTEGRATION EVIDENCE
+
+Initial Unity compile and Task 1-6 editor checks passed:
+  Logs/Task6/first-checks.log
+Focused tests cover 256 deterministic cities, exact means/primary counts, 100
+single-allegiance choices, radius boundary, geometric decay, simultaneous targeting,
+city cap, first and subsequent Overall, consistency once, empty input, duplicate
+awards, private network schema and owner-targeted receipt sources, vote immutability.
+Further build, real two-player and performance results are recorded on completion.
+
+EXACT UNITY / WINDOWS VERIFICATION INSTRUCTIONS
+
+1. Unity Hub: open this project with Unity 6000.3.9f1. Wait for imports to finish.
+   Open Assets/Game/Scenes/MainMenu.unity. Run menu Tools > Political Mayhem >
+   Task 6 > Run checks. Build with that menu's Windows Development/Release commands.
+2. Host computer: start Ollama with llama3.1:8b available. From repo root:
+     dotnet run --project Backend/PoliticalAI/PoliticalAI.csproj --launch-profile http
+   Backend is loopback 127.0.0.1:5166; Ollama is localhost:11434.
+3. On EACH player's computer start its existing local STT service:
+     & ./Tools/SpeechToText/Start-Stt.ps1
+   Use -Install on a newly prepared Windows computer (Python 3.12 required).
+   See TASK4_VERIFICATION.txt and TASK5_VERIFICATION.txt for existing setup.
+   The remote client needs STT and Photon, not Ollama or the Host backend URL.
+4. Launch matching complete build folders, or Editor + Windows player. Create/join
+   the same room. Keep TEST ONLY manual acknowledgment OFF. Wait for AI ready.
+5. READY both. Confirm public city percentages, then exactly 100 stationary people.
+   During the 60-second stage speech, enter FPS as before. Wait for MIC LIVE.
+   Speak genuine Turkish for more than 15 seconds; nearby counter player speaks
+   simultaneously. Verify independently recognized text and real evaluations.
+6. Watch applause/protest/neutral animations continue during inference. Walk the
+   counter player across the 6m boundary. NPCs may turn, never move their seats.
+   End stage speech early; both capture windows and counter-facing close together.
+7. After each validated stage final, inspect public quality and both Overalls. The
+   first real stage final establishes Overall; later finals use 80/20. Only the
+   relevant speaker receives a donation. Switch roles through all six speeches.
+8. At RallyComplete each player has three own speech receipts; opponent money and
+   city totals remain hidden. No new city, election, spending or winner starts.
+9. Repeat in Release (private money UI remains, Task 5 detailed debug UI does not).
+   Disconnect during speech or inference and confirm cancellation/no winner.
+
+For repeatable automation, use an ISOLATED project and temporarily copy the three
+Tools/Verification/*SmokeProbe.cs drivers into its Assets. Build via
+RallyAudienceChecks.BuildVerification, then:
+  & ./Tools/Verification/Run-RallyEvaluationSmoke.ps1 -Mode real -Rendered `
+      -PlayerPath '<instrumented executable>' -OutputDirectory Logs/Task6/recheck
+The probes explicitly disable microphone capture and inject labeled Turkish text
+through the validated transcript path. Check BOTH *results.txt and
+*results.txt.audience.txt. Remove all probe assets/metas before distributable builds.
+Verification-only logs can include private host vote/balance evidence; do not expose
+those developer artifacts to players in a competitive session.
+
+MANUAL / PHYSICAL LIMITATIONS
+
+No new physical microphone test is claimed. The user previously verified Task 4's
+real Unity microphone flow; Task 6 uses that same unchanged implementation.
+Two separate physical Windows PCs, rendered play with two real STT services plus
+Ollama under sustained load, and subjective animation/readability quality require
+manual verification. Automated text fixtures are not recognized live speech.
+Ollama semantic scoring remains subject to the Task 5 limitations; no fabricated
+scores or changed timeout conceal a performance failure.
+
+Rendering references used:
+https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/graphics/rendermeshinstanced
+https://docs.unity3d.com/ja/6000.0/Manual/class-GraphicsSettings.html

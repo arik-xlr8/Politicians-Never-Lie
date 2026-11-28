@@ -1,0 +1,370 @@
+TASK 5 - Real Ollama gameplay evaluation
+2026-11-28, Europe/Istanbul
+
+Implementation connects the existing Turkish STT transcript ledger to the existing
+ASP.NET /api/speech/evaluate endpoint and local Ollama llama3.1:8b. The Host alone
+requests, validates, stores, and acknowledges evaluation results. No NPC support,
+Overall, donations, city votes, elections, voice chat, or PartyCredits added.
+Nothing committed or pushed.
+
+The user reported manually testing the Task 4 Unity Windows build with real
+microphone speech and correct microphone/gameplay progression. The old evaluation
+not-connected message was expected at that stage. Task 5 does not recreate or
+modify RallyMicrophone, TranscriptAudio, RallyTranscriptLedger, or the STT service.
+Combined physical microphone + real Ollama gameplay verification is still manual.
+
+STARTUP
+
+Host Windows computer, PowerShell from the repository root:
+1. Start the installed Ollama application. Ensure the model exists:
+     ollama list
+   If setting up a fresh machine:
+     ollama pull llama3.1:8b
+2. Start the EXISTING backend in its own console (.NET SDK 9 required):
+     dotnet run --project Backend/PoliticalAI/PoliticalAI.csproj --launch-profile http
+   Its existing Commander:LocalServerUrl setting controls the bind address;
+   default http://127.0.0.1:5166. Ollama stays on localhost:11434.
+3. Start the existing local STT service in another console:
+     & ./Tools/SpeechToText/Start-Stt.ps1
+4. Launch the clean development player:
+     & ./Builds/Task5/PoliticiansNeverLie.exe
+
+Client Windows computer:
+1. Start its OWN existing STT service, using -Install once with Python 3.12 on a
+   fresh computer, as documented in TASK4_VERIFICATION.txt.
+2. Run the same Windows player build and join the Host's Photon room.
+   The Client does NOT need Ollama, the ASP.NET backend, or the Host's backend URL.
+
+Distribute the entire player build folder with its companion files. Development:
+Builds/Task5. Release: Builds/Task5Release. The service/model/venv are separate
+local dependencies and are not embedded in the Unity player.
+
+The Host automatically warms the model and benchmarks two independent requests
+in Lobby. Both players may press READY, but the 5-second countdown cannot begin
+until AI readiness passes. Failures leave the room in Lobby with a visible error
+and a Host 'Retry AI readiness' button. Model load has a separate lobby timeout;
+this never extends the competitive AI timeout. Keep TEST ONLY manual evaluation
+OFF for actual gameplay. It remains explicitly opt-in and development-only.
+
+Optional Host backend port, without opening the backend to the LAN:
+  $env:Commander__LocalServerUrl = 'http://127.0.0.1:5167'
+  dotnet run --project Backend/PoliticalAI/PoliticalAI.csproj --launch-profile http
+In the separate console that launches the Host player/Unity Editor:
+  $env:PNL_AI_URL = 'http://127.0.0.1:5167'
+  & ./Builds/Task5/PoliticiansNeverLie.exe
+Only loopback HTTP URLs are accepted by the gameplay bridge. Do not configure a
+remote Client to point at the Host's loopback address. No new Windows firewall
+rule, API key, credential sharing, or public Ollama listener is required. Existing
+Photon connectivity is still required. Commander/MCP retain their loopback rules.
+
+REUSED EVALUATOR AND SCHEMA
+
+The former inline Program.cs evaluator was extracted into Speech/SpeechEvaluator.cs
+and SpeechRubric.cs, with the same endpoint, ideology definitions, evidence rules,
+and quality weighting. There was no existing AIManager gameplay implementation;
+the new Unity AIManager is the Host coordinator, not another AI backend.
+SpeechEvaluationClient remains the independent diagnostic panel, using the same
+endpoint. Its old 120-second diagnostic allowance is separate from gameplay.
+Commander/MCP/RAG services and endpoints are not replaced.
+
+All five quality criteria and all six ideology values are real Ollama integers in
+0..100. Quality remains the existing weighted aggregate:
+  argumentQuality 25%, persuasiveness 25%, concretePromises 20%,
+  politicalConsistency 20%, clarity 10%, rounded away from zero.
+Ideologies map unchanged:
+  communism -> Communist; capitalism -> Capitalist; liberalism -> Liberal;
+  socialism -> Socialist; democrat -> Democrat; fascist -> Fascist.
+They are independent scores, not percentages summing to 100.
+Turkish ideologyReasons, summary, model, isMock=false, inference time, and total
+backend time are retained. Unity also records elapsed time including its own queue.
+
+Gameplay POST additions:
+  gameplay: true
+  previousContext: bounded same-player context, at most 3000 characters
+  identity: requestId, match/session GUID, city, speech, startTick, player, role,
+            segment (0..3, or -1 for final summary), final
+The backend echoes this identity; the Host requires an exact match. Original
+diagnostic {text: ...} requests remain supported. Model schema still includes
+qualityScores, ideologyScores, ideologyReasons, and summary. Gameplay requests
+ask for shorter explanations, use num_ctx=8192, num_predict=640, temperature=.1,
+and keep_alive=30m. Literal Turkish characters are preserved inside the quoted
+JSON prompt; no escaped-character text is shown to the model as speech content.
+
+Backend and Host reject missing fields, wrong types, non-integer/out-of-range
+scores, duplicate JSON fields, missing explanations, incomplete/truncated model
+generations, wrong identity/finality/model, mock results, and inconsistent quality
+aggregates. They never repair scores, clamp invalid values, retry a contribution,
+or substitute random/positive/zero results. Empty speech is explicitly Empty with
+no result and no score. A non-empty failed final result cancels the match.
+
+Political consistency sees prior same-player speech plus earlier current segments
+for interval requests; final requests see the entire current speech plus prior
+same-player speech. Context is limited to the last 3000 characters, including
+bounded previous-turn memory. This is not an Overall or lifelong memory system.
+The model can still misinterpret evidence: structural validation cannot prove the
+semantic accuracy of an ideological judgment. Some observed reasons over-inferred
+evidence; those real responses are retained in test logs, not silently rewritten.
+
+HOST FLOW, BOUNDS, AND 20-SECOND RULE
+
+The existing Task 4 host ledger remains the source of confirmed, attributed text.
+During RallySpeech, newly accepted segments are evaluated once, independently for
+Speaker and Counterpropagandist, with no movement/timer changes. Four segments per
+player remain the limit. No raw microphone audio is sent to Ollama or through
+Fusion. Only the Host sends recognized text to its local ASP.NET service.
+
+At most two requests are in flight from a match. The backend admits at most two
+speech requests total, with one inference active and one waiting; excess requests
+receive 503. The Host tracks at most eight contributions plus two final summaries
+per turn. Every queued contribution's 20-second clock starts when it becomes
+eligible, INCLUDING Host queue time. The backend's linked cancellation deadline
+also includes its queue wait. Unity rejects a result at >=20 seconds even if an
+HTTP callback races the timer. No result after cancellation or from an old turn,
+city, role, session, player, or request can mutate gameplay.
+
+Missing service, invalid output, saturated queue, failed final transcription, or a
+critical AI timeout cancels the match without a winner. The cancellation state is
+replicated to both peers; outstanding HTTP requests are aborted and cancellation
+is passed through ASP.NET to Ollama. An already dispatched response is discarded.
+No budget/vote/score is invented on failure. There is no hidden timeout extension.
+
+The pre-existing 30-second Task 4 final STT receipt window is unchanged. It is not
+an AI timeout: the AI clock starts when confirmed text is available for a request.
+Final pending time may include STT flushing, outstanding segment evaluations, and
+final assessment; every individual critical evaluation still has its 20-second
+deadline. A slow frame cannot permit a late result through the acceptance check.
+
+When capture closes, both streams must finish successfully. All contributions
+must complete before the two final assessments are resolved. If a one-segment
+speech was already evaluated with identical text/context, that actual result is
+reused for completion. Otherwise the accumulated full speech gets a distinct
+final summary. A final summary is NOT emitted as another gameplay contribution.
+Only after both finals are Complete (or explicitly unscored Empty) can AIManager
+call the existing TryCompleteFinalEvaluation(ticket) boundary. MatchController
+independently checks the successful finals before acknowledging. The original
+5-second transition and six-turn/three-per-player rally then continue normally.
+
+Task 6 integration surfaces:
+  match.Evaluator.Records: host-only attributed text/context/status/result/latency
+  AIManager.SegmentEvaluated: at most one completion per accepted contribution
+  AIManager.FinalEvaluated: separate final summary/completion, including reuse flag
+Consumers must check Status/Result; Empty has no numerical result. No NPC reaction
+or support calculation is implemented. Latest valid results remain available
+while another request is delayed, for Task 6 to retain prior reactions.
+
+UI AND PRIVACY
+
+The lobby shows AI readiness/error and retry controls. The existing pending label
+now describes waiting for real transcripts/final evaluations. DEVELOPMENT DEBUG
+shows only the local player's submitted transcript, identity/role/segment, status,
+quality, all six ideologies, consistency, latency, errors, and final completion.
+Host results reach a remote owner via bounded StateAuthority-only targeted debug
+RPCs; these display messages cannot apply a gameplay score. They tolerate the
+just-finished final display arriving with a RoleTransition snapshot, while still
+rejecting another session or obsolete start tick. No opponent transcript, budget,
+or city vote total is broadcast. Detailed transcript/score UI and debug transport
+are disabled in release; status/error/cancellation remain visible.
+
+DEPENDENCIES / FILES
+
+Added official Unity package com.unity.nuget.newtonsoft-json 3.2.2 for strict field,
+type, duplicate-property, and identity validation. It is pinned in manifest and
+packages-lock. No new .NET or Python package/model was required for Task 5.
+
+Created:
+  Assets/Game/Scripts/AI/AIManager.cs
+  Assets/Game/Scripts/AI/RallyEvaluationData.cs
+  Assets/Game/Scripts/Networking/MatchController.AI.cs
+  Assets/Game/Editor/RallyEvaluationChecks.cs
+  Unity .meta files for those scripts
+  Backend/PoliticalAI/Speech/SpeechEvaluator.cs
+  Backend/PoliticalAI/Speech/SpeechRubric.cs
+  Backend/PoliticalAI/Speech/SpeechEndpoints.cs
+  Backend/PoliticalAI/Tests/SpeechTests.cs
+  Tools/Verification/BenchmarkSpeechEvaluation.py
+  Tools/Verification/DelayedEvaluationServer.py
+  Tools/Verification/RallyEvaluationSmokeProbe.cs
+  Tools/Verification/Run-RallyEvaluationSmoke.ps1
+  TASK5_VERIFICATION.txt
+Changed:
+  MatchController.cs: Host coordinator, readiness and final-success gates
+  FusionLauncher.cs: evaluation debug/status display and updated pending label
+  Program.cs: registers/maps the extracted existing evaluator
+  Packages/manifest.json, Packages/packages-lock.json
+  RallyTurnSmokeProbe.cs: isolated Task 1-4 regression owns its test boundary
+  TASK4_VERIFICATION.txt: records the user's manual hardware follow-up
+Task 4's pre-existing uncommitted changes remain in the workspace. No automatic
+commit/push and no test driver is shipped in the main Assets or clean builds.
+
+MEASUREMENTS (seconds, actual local Ollama, RTX 3070 / Ryzen 5 5600X)
+
+Existing endpoint baseline, model absent from /api/ps before the first request:
+  Cold evaluation: 14.101
+  Warm single: 5.882
+  Simultaneous pair: 6.490 and 12.917
+  Logs/Task5/baseline-benchmark.json
+The earlier user-reported ~51-second cold run was not reproduced for this sample.
+It is not erased or treated as impossible; cold loads remain outside match start.
+
+Final gameplay request format, actual Turkish text and concise explanations:
+  Lobby warm-up + pair: 10.445 total; slower probe 8.257
+  Warm singles: 4.127 and 3.997
+  Simultaneous pair: 3.805 and 8.171 (includes serialization/queue/HTTP)
+  Logs/Task5/gameplay-benchmark.json
+These are sample timings, not a guarantee for arbitrary text/hardware/load.
+
+Actual sample input (automated TEXT fixture, not a new microphone recording):
+  Merhaba. Şehrimizde eğitim ve ulaşımı geliştireceğiz. Belediye bütçesini halka
+  açık yayınlayacağız. Mahalle meclisleri yatırımları oylayacak; özgür basın
+  kararları denetleyecek.
+Actual returned quality: 58. Ideologies in the listed order: 0, 0, 0, 40, 80, 0.
+Quality criteria: 50, 60, 40, 70, 80. Backend 4.097 s; inference 4.034 s;
+end-to-end 4.127 s. Actual summary:
+  Halka açık yayın ve mahalle meclisleri ile demokratik ilkeler.
+Full output/reasons are preserved in the JSON evidence. These are model judgments,
+not manually assigned values or a claim that every explanation is correct.
+
+VERIFICATION RESULTS
+
+PASS: all 77 backend tests, including existing Commander/MCP/RAG regressions,
+strict score parsing, actual response mapping, identity separation, bounded
+admission, caller cancellation, incomplete generation rejection, literal Turkish
+prompt text, and a test waiting the actual 20-second critical deadline.
+  Logs/Task5/BackendTests/task5-final.trx
+PASS: Unity compilation/Fusion weaving and Task 1-5 checks, including Turkish
+locale readiness, six score fields, invalid/missing scores, stale/cross-player
+identity, duplicate results, exact 20-second acceptance boundary, and empty speech.
+  Logs/Task5/checks.log; subsequent build logs also rerun the complete checks.
+PASS: Task 1-4 six-turn Photon regression with explicitly synthetic transcript
+fixtures, malformed/duplicate/stale submissions, movement authority, role swaps,
+normal timeout, early endings, one completion, and disconnect cleanup.
+  Logs/Task5/legacy-regression/9c1fb9e2ddaf4b90863392a07b2475f9/
+PASS: release readiness failure with both players ready stays in Lobby.
+  Logs/Task5/release-readiness/4deef712c7c54e4d80c6e271a07e9bac/
+PASS: release delayed-response fault injection cancels both players at about
+20.01/20.04 seconds with no winner/final result. The injector has no scoring values;
+this tests the deadline, not Ollama quality or microphone capture.
+  Logs/Task5/release-timeout/8311161c08ef44ea944109ca7d0a2fd1/
+
+PASS: full real-Ollama six-turn Photon rally, both peers, normal 60-second timeout,
+20-second and short early endings, live interval requests, separate roles/players,
+final-success-only progression, duplicate/old-result rejection, and disconnect.
+20 segment contributions + 12 final completions; 8 identical final results reused,
+24 actual model requests. Request latency including Host queue: min 2.962 s,
+max 13.810 s, mean 6.811 s. No request exceeded 20 seconds. Headless Unity builds
+were also running during part of this test. Every scored result came from the
+actual local llama3.1:8b endpoint; full responses/contexts were logged as test data.
+  Logs/Task5/real-rally/552277555f9249b0ba483aaab1dcdcdd/
+  Logs/Task5/real-rally-summary.json
+PASS: corrected Development private-display regression, both Photon peers.
+Both players received their own complete FINAL display across RoleTransition;
+the remote client shut down cleanly. Host progression required both real finals,
+manual acknowledgment remained disabled, and duplicate results were rejected.
+The two real requests took 4.382 s and 8.455 s, including Host queue time.
+The resumed lobby paired readiness check took 12.18 s, below the same 20-second
+limit while a Unity build was running. No timeout setting was changed.
+  Logs/Task5/private-display-final/196c38c9d0484986b76903b35d5384b2/
+The earlier private-display run passed its display assertions but failed in the
+temporary driver after LeaveSession synchronously despawned the match. Returning
+immediately after that checkpoint fixed the driver; the rerun above passed.
+
+PASS: Release real-Ollama short rally, both Photon peers, including clean client
+shutdown and the two-final-result progression gate. Requests took 4.104 s and
+8.148 s. Release intentionally has no detailed private evaluation debug UI;
+the shared driver's checkpoint name includes PRIVATE_DISPLAY, but its display
+assertions run only in Development. This Release result verifies gameplay.
+  Logs/Task5/release-real-final/fe79841163b94ddfa0fef386e918c1ec/
+
+PASS: clean Windows x64 Development and Release builds, each into a fresh output
+folder after removing RallyTurnSmokeProbe.cs and RallyEvaluationSmokeProbe.cs
+and their .meta files from the isolated validation project's Assets. Production
+Assets/Game files matched the working project's files before building. Each build
+ran and passed all Task 1-5 editor regression checks and exited with code 0.
+  Logs/Task5/build-clean-development.log
+  Logs/Task5/build-clean-release.log
+Delivered complete player folders:
+  Builds/Task5/PoliticiansNeverLie.exe
+  Builds/Task5Release/PoliticiansNeverLie.exe
+Binary inspection confirms neither smoke-driver type is present in either
+Assembly-CSharp.dll. The private development evaluation UI is compiled into the
+Development assembly and excluded from Release. File sizes and SHA-256 hashes:
+  Logs/Task5/clean-build-artifacts.json
+Test sources remain under Tools/Verification for reproducibility; instrumented
+players are archived only under Temp/Task1Validation/Project/Builds, not in the
+delivered Build folders. No gameplay rule or microphone implementation changed
+during this final verification pass. git diff --check passed.
+
+Both clean players also remained running during an eight-second headless startup
+smoke check with microphone capture disabled; no managed exception was logged.
+This checked engine/scene startup, not a further rally or rendered UI layout.
+The logs contain a two-second Curl connection timeout while the local STT service
+was stopped, consistent with the existing local STT health probe. Start STT as
+documented above for microphone gameplay. Null graphics/video notices are from
+the explicit headless launch.
+  Logs/Task5/clean-Task5-startup.log
+  Logs/Task5/clean-Task5Release-startup.log
+The Task 5 verification backend, delayed-response fault server, and test players
+were stopped after checks. The user's Ollama service was left running. Start the
+normal backend and each computer's STT service using the instructions above.
+During development, an initial real-rally run remained in Lobby because readiness
+parsed decimal text using the wrong culture. Numeric parsing and a tr-TR test
+fixed it. A final debug display could also be dropped at transition; the receiver
+now accepts that just-finished display without accepting an old gameplay result.
+Initial evidence is retained, not represented as a passing run.
+
+REPRODUCING CHECKS
+
+  dotnet test Backend/PoliticalAI/Tests/PoliticalAI.Tests.csproj
+Unity menu: Tools > Political Mayhem > Task 5 > Run checks / Build Windows...
+  python Tools/Verification/BenchmarkSpeechEvaluation.py --gameplay --output Logs/Task5/recheck.json
+Photon automation requires an ISOLATED project copy: copy the two smoke-probe .cs
+files into that copy's Assets and build there. Run Run-RallyEvaluationSmoke.ps1
+with -PlayerPath '<instrumented exe>' -Mode real. 'short' checks one real final
+pair and private debug delivery; 'readiness' uses an unavailable BackendUrl;
+'timeout' uses the explicitly test-only DelayedEvaluationServer.py on port 5169.
+All launchers explicitly disable microphone hardware. Remove probe assets/.meta
+files before creating distributable players. Never enable test fixtures in normal
+gameplay. Logs/Temp/Builds are local ignored evidence/artifacts.
+
+MANUAL PHYSICAL HOST + CLIENT CHECK (NOT EXECUTED FOR TASK 5)
+
+1. Use two computers/headsets, each with its STT service. Only Host runs the backend
+   and Ollama. Launch matching clean development builds, create/join the same room.
+2. Keep TEST ONLY manual acknowledgment OFF. Confirm AI ready before countdown.
+   Select each real microphone before READY, preserving the Task 4 procedure.
+3. Wait for each explicit MIC LIVE cue. Speak different Turkish sentences at the
+   same time, for more than 15 seconds. Confirm local STT text, then real evaluation
+   status, identity/role, quality, six ideology scores, latency, and no opponent text.
+4. Speaker ends early. Both microphones must close; final STT/AI must finish for
+   both players. Transition occurs automatically only after success, then a fresh
+   MIC LIVE cue follows the normal 5-second gap. No manual acknowledgment needed.
+5. Allow another speech to reach 60 seconds. Complete six turns, confirming three
+   per player and no mixing across swaps. Compare model explanations to what was
+   actually spoken; record words, latency, errors, and any missing first word.
+6. Separately stop/unplug STT or a microphone and disconnect a peer during a
+   request. Confirm visible failure/cancellation and cleanup. Use the automated
+   delayed server for an exact 20-second no-response check; stopping a backend can
+   instead fail immediately, which is also a valid cancellation condition.
+7. Repeat with release builds: readiness, real progression and cancellation remain;
+   detailed debug UI and TEST ONLY acknowledgment are absent.
+
+LIMITATIONS
+
+No combined physical Unity microphone -> STT -> real Ollama two-computer run was
+performed by the agent. User-reported Task 4 microphone success is recorded
+separately. Automated real-Ollama tests inject explicit Turkish text through the
+validated transcript path and never pretend it was recognized live audio.
+Two-process tests share this PC; separate physical-PC/firewall/audio-device
+verification remains manual. Headless test latency is not a rendered game + STT
+load guarantee. Other Ollama consumers (including diagnostic AI tools), long
+transcripts, thermal load, or slower CPUs/GPUs can trigger the enforced deadline.
+The current sample warm/pair measurements do not show a consistent >20-second
+performance blocker, but the earlier cold result and untested hardware/load mean
+this is not a blanket production-readiness claim. Semantic score calibration and
+full hardware validation remain necessary; no approved rule was weakened.
+
+Reference API documentation:
+https://docs.ollama.com/api/generate
+https://docs.ollama.com/faq
+https://docs.unity3d.com/Packages/com.unity.nuget.newtonsoft-json@3.2/manual/index.html
+https://doc.photonengine.com/fusion/current/manual/data-transfer/rpcs

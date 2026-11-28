@@ -19,6 +19,9 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
     private float deadline, enteredAt;
     private bool ready, complete, leaving, noBypass, reachedCheckpoint;
     private int evaluationEvents, completions, transitionDeadline;
+    private bool transcriptFixtures, silencePipeline;
+    private bool serviceFailure;
+    private int transcriptEvents;
     private readonly HashSet<string> steps = new HashSet<string>();
     private readonly Dictionary<int, PlayerRef> speeches = new Dictionary<int, PlayerRef>();
     private readonly Dictionary<int, RallyEvaluationTicket> tickets = new Dictionary<int, RallyEvaluationTicket>();
@@ -42,6 +45,9 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
     {
         role = Arg("-task3Role"); output = Arg("-task3Output"); signals = Arg("-task3Signals");
         noBypass = Environment.GetCommandLineArgs().Contains("-task3NoBypass");
+        transcriptFixtures = Environment.GetCommandLineArgs().Contains("-task4Transcripts");
+        silencePipeline = Environment.GetCommandLineArgs().Contains("-task4Pipeline");
+        serviceFailure = Environment.GetCommandLineArgs().Contains("-task4ServiceFailure");
         deadline = Time.realtimeSinceStartup + 300;
         launcher = FindFirstObjectByType<FusionLauncher>();
         typeof(FusionLauncher).GetField("roomName", Private).SetValue(launcher, Arg("-task3Session"));
@@ -63,6 +69,8 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
     {
         Require(Time.realtimeSinceStartup < deadline, "Timeout: " + typeof(FusionLauncher).GetField("error", Private).GetValue(launcher));
         var currentRunner = (NetworkRunner)typeof(FusionLauncher).GetField("runner", Private).GetValue(launcher);
+        if (transcriptFixtures && launcher.GetComponent<RallyMicrophone>() != null)
+            launcher.GetComponent<RallyMicrophone>().enabled = false;
         if (runner == null && currentRunner != null) { runner = currentRunner; runner.AddCallbacks(this); }
         if (leaving && currentRunner == null)
         {
@@ -76,8 +84,21 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
             match = runner.GetAllBehaviours<MatchController>().FirstOrDefault();
             if (match == null) return;
             match.FinalEvaluationRequested += ticket => { evaluationEvents++; Write("EVALUATION_REQUEST " + ticket.SpeechIndex); };
+            match.FinalTranscriptsReady += (ticket, ledger) =>
+            {
+                transcriptEvents++;
+                Write("TRANSCRIPTS_READY " + ticket.SpeechIndex + " player1=" + ledger.StatusFor(match.PlayerOne.PlayerId) +
+                    " player2=" + ledger.StatusFor(match.PlayerTwo.PlayerId));
+            };
         }
         if (!match.IsUsable) return;
+        // Task 1-4 regression isolation: this copied test driver deliberately owns
+        // the evaluation boundary. No production launch flag bypasses Task 5.
+        if (role == "host" && match.Evaluator != null)
+        {
+            match.Evaluator.enabled = false;
+            typeof(MatchController).GetMethod("ReportAIReadiness", Private).Invoke(match, new object[] { true, "TEST ONLY: Task 1-4 isolation" });
+        }
         string key = match.Phase + "-" + match.CurrentSpeechIndex;
         if (key != phaseKey)
         {
@@ -149,6 +170,7 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
         switch (match.Phase)
         {
             case MatchPhase.RallySpeech:
+                if (silencePipeline && Age > 0.2f && Once("inject-silence")) InjectGeneratedSilence();
                 if (!speeches.ContainsKey(match.CurrentSpeechIndex))
                 {
                     Require(match.CurrentSpeechIndex == speeches.Count, "A speech was skipped or repeated.");
@@ -190,13 +212,25 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
                 }
                 break;
             case MatchPhase.AwaitingFinalEvaluation:
+                if (transcriptFixtures && Age > 0.2f && Once("fixture-send")) SendTranscriptFixtures();
+                if ((transcriptFixtures || silencePipeline) && role == "host" && Age > 1.5f)
+                {
+                    // A refused Windows connection can take the full HTTP timeout.
+                    // Wait for delivery, bounded below the host's 30-second deadline.
+                    if (match.Transcripts.Ready && transcriptEvents == match.CurrentSpeechIndex + 1) CheckTranscripts();
+                    else Require(Age < 29, "Final transcript delivery did not complete within its deadline.");
+                }
                 Require(match.FinalEvaluationPending && !match.CounterpropagandaWindowOpen && !match.PhaseTimer.IsRunning,
                     "Evaluation did not stop both windows.");
                 if (match.CurrentSpeechIndex == 1) Require(!match.SpeechEndedEarly, "Natural expiry reported early.");
                 if (match.CurrentSpeechIndex != 1 && match.CurrentSpeechIndex != 4) Require(match.SpeechEndedEarly, "Manual end not early.");
                 if (Age > 0.2f && Once("pending-attacks")) EndRpc(match.CurrentSpeechIndex, match.SpeechStartTick);
-                if (noBypass && Age > 2)
+                if (noBypass && Age > 2 && (!silencePipeline || role != "host" ||
+                    (match.Transcripts.Ready && transcriptEvents == match.CurrentSpeechIndex + 1)))
                 {
+                    if (role == "host" && !silencePipeline)
+                        Require(match.Transcripts.Ready && match.Transcripts.StatusFor(match.PlayerOne.PlayerId) == TranscriptStatus.MicrophoneFailed &&
+                            match.Transcripts.StatusFor(match.PlayerTwo.PlayerId) == TranscriptStatus.MicrophoneFailed, "Missing microphone handling failed.");
                     Require(!match.TestEvaluationEnabled && !match.TestOnlyCompleteFinalEvaluation(), "Disabled bypass advanced evaluation.");
                     reachedCheckpoint = true;
                     if (Once("guard-pass")) { Write("DISABLED_BYPASS_PENDING_GUARD_PASSED"); File.WriteAllText(Signal(role + "-checkpoint"), "ok"); }
@@ -240,6 +274,71 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (role == "client" && !leaving && File.Exists(Signal("host-checkpoint")))
         { leaving = true; typeof(FusionLauncher).GetMethod("LeaveSession", Private).Invoke(launcher, null); }
+    }
+
+    private static string Fixture(int player, int index) => "TEST FIXTURE ONLY player=" + player + " segment=" + index + " " +
+        string.Concat(Enumerable.Repeat("Türkçe aktarım doğrulaması. ", 20));
+
+    private void SendTranscriptFixtures()
+    {
+        int own = runner.LocalPlayer.PlayerId;
+        int roleValue = runner.LocalPlayer == match.CurrentSpeaker ? 0 : 1;
+        var method = typeof(MatchController).GetMethod("RPC_TranscriptPart", Private);
+        string session = match.TranscriptSession.ToString();
+        int end = Math.Min(15000, match.SpeechDurationMs);
+        Action<string, int, int, int, string> attack = (nonce, speech, claimedRole, endMs, text) => method.Invoke(match,
+            new object[] { nonce, 0, speech, match.SpeechStartTick, claimedRole, 0, endMs, 0, 0, 1, text, default(RpcInfo) });
+        attack("wrong-session", match.CurrentSpeechIndex, roleValue, end, "REJECT");
+        attack(session, match.CurrentSpeechIndex - 1, roleValue, end, "REJECT");
+        attack(session, match.CurrentSpeechIndex, 1 - roleValue, end, "REJECT");
+        attack(session, match.CurrentSpeechIndex, roleValue, end + 1, "REJECT");
+        attack(session, match.CurrentSpeechIndex, roleValue, end, new string('x', 181));
+        int count = (match.SpeechDurationMs + 14999) / 15000;
+        for (int i = 0; i < count; i++)
+        {
+            string text = Fixture(own, i);
+            match.SubmitLocalTranscript(match.EvaluationTicket, session, (TranscriptRole)roleValue, i,
+                Math.Min((i + 1) * 15000, match.SpeechDurationMs), 0, text);
+            match.SubmitLocalTranscript(match.EvaluationTicket, session, (TranscriptRole)roleValue, i,
+                Math.Min((i + 1) * 15000, match.SpeechDurationMs), 0, text); // duplicate must not append
+        }
+        match.SealLocalTranscript(match.EvaluationTicket, session, count, TranscriptStatus.Complete);
+        match.SealLocalTranscript(match.EvaluationTicket, session, count, TranscriptStatus.Complete);
+        Write("TEST_FIXTURE_TRANSCRIPT_SUBMITTED " + count);
+    }
+
+    private void CheckTranscripts()
+    {
+        var ledger = match.Transcripts;
+        Require(ledger != null && ledger.Ready, "Final transcript delivery did not complete.");
+        foreach (var player in new[] { match.PlayerOne, match.PlayerTwo })
+        {
+            int id = player.PlayerId;
+            Require(ledger.StatusFor(id) == (serviceFailure ? TranscriptStatus.RecognitionFailed : TranscriptStatus.Complete), "Transcript failed: " + ledger.StatusFor(id));
+            var segments = ledger.SegmentsFor(id);
+            Require(segments.Count == (serviceFailure ? 0 : (match.SpeechDurationMs + 14999) / 15000), "Wrong transcript segment count.");
+            for (int i = 0; i < segments.Count; i++)
+                Require(segments[i].Text == (transcriptFixtures ? Fixture(id, i).Trim() : "") &&
+                    segments[i].Player == id && segments[i].Speech == match.CurrentSpeechIndex &&
+                    segments[i].Role == (player == match.CurrentSpeaker ? TranscriptRole.Speaker : TranscriptRole.Counterpropagandist),
+                    "Transcript mixed, duplicated, forged, or misattributed.");
+        }
+        Require(transcriptEvents == match.CurrentSpeechIndex + 1, "Transcript boundary emitted wrong number of times.");
+        if (Once("transcript-check")) Write("TRANSCRIPT_VALIDATION_PASSED " + match.CurrentSpeechIndex);
+    }
+
+    private void InjectGeneratedSilence()
+    {
+        // Isolated test only. No hardware is opened. Exercise the real Unity WAV,
+        // HTTP, recognizer, segmentation, RPC, and final delivery paths with zeros.
+        var recorder = launcher.GetComponent<RallyMicrophone>();
+        Require(recorder != null && !recorder.IsCapturing, "Test unexpectedly opened a microphone.");
+        Action<string, object> set = (name, value) => typeof(RallyMicrophone).GetField(name, Private).SetValue(recorder, value);
+        set("clip", AudioClip.Create("TEST GENERATED SILENCE", 61 * 16000, 1, 16000, false));
+        set("samples", new float[61 * 16000]); set("rate", 16000); set("channels", 1);
+        set("captureStartMs", 0); set("lastPosition", 60 * 16000);
+        set("failure", TranscriptStatus.Pending); set("captureStopped", true); set("sealedStream", false);
+        Write("GENERATED_SILENCE_INJECTED_NOT_PHYSICAL_MICROPHONE");
     }
 
     private string Cities() => string.Join(";", Enumerable.Range(0, 5).Select(i =>

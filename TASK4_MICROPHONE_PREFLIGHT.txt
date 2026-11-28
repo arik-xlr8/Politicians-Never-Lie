@@ -1,0 +1,157 @@
+TASK 4 — Microphone/STT qualification preparation
+Date: 2026-11-28
+Status: LIVE FIFINE RECORDING AND TURKISH TRANSCRIPTION EXECUTED.
+Historical preflight record. Gameplay integration is now implemented; see
+TASK4_VERIFICATION.txt for current setup, builds, tests, and remaining hardware
+verification. Statements below describe the earlier preflight stage only.
+
+After preparation, the user requested a live test using the default FIFINE
+microphone and a clear recording cue. That test has now been executed; see the
+measured result below. Any additional capture still requires a coordinated cue.
+
+Inspection
+
+Read Political_Mayhem_Final_Gameplay_Spec.md and the Task 4 request in full.
+The existing ASP.NET /api/speech/evaluate endpoint accepts Text and calls Ollama;
+it is a scoring API, not audio transcription. SpeechEvaluationClient remains an
+independent text-based diagnostic panel. No existing STT implementation or Python
+recognizer dependency was found. Task 3's host-authoritative state machine,
+FinalEvaluationRequested / EvaluationTicket / TryCompleteFinalEvaluation boundary,
+and development-only manual acknowledgment remain unchanged.
+
+Candidate recognizer — first real-audio result obtained
+
+faster-whisper 1.2.1, multilingual small model, explicitly Turkish transcription,
+CPU INT8, four threads, beam size 5, VAD enabled, word timestamps enabled, previous
+text conditioning disabled. The suggested test sentence is never supplied to the
+recognizer as a prompt. Empty results stay empty.
+
+CPU is the first candidate configuration to leave the RTX 3070's 8 GB VRAM for
+Ollama. This machine reports an AMD Ryzen 5 5600X. The first live result took
+2.466 seconds to transcribe a 12-second recording. This single sample does not
+establish sustained two-player performance or accuracy across different speakers.
+No paid API, API key, CUDA package, global Python package, or standalone FFmpeg
+installation was added. Inference runs locally. Initial package/model downloads
+require internet access; the record command uses the cached model offline.
+
+Sources:
+https://github.com/SYSTRAN/faster-whisper
+https://huggingface.co/Systran/faster-whisper-small
+https://python-sounddevice.readthedocs.io/en/0.5.3/api/convenience-functions.html
+
+Files and local dependencies
+
+Created:
+- Tools/Verification/TurkishMicrophoneProbe.py
+- Tools/Verification/requirements-stt-probe.txt (all installed versions pinned)
+- TASK4_MICROPHONE_PREFLIGHT.txt
+
+Local environment: Temp/Task4/venv (ignored by Git).
+Model/cache: Temp/Task4/models and Temp/Task4/huggingface (ignored by Git).
+Downloaded model revision: 536b0662742c02347bc0e980a01041f333bce120.
+Core packages: faster-whisper 1.2.1, ctranslate2 4.9.1, av 19.0.2,
+onnxruntime 1.32.0, numpy 2.5.5. sounddevice 0.5.6 is a standalone hardware-test
+helper, not a Unity runtime dependency. See the requirements file for transitives.
+
+Unity scripts, networking, prefabs, scenes, backend endpoints, Commander,
+SpeechEvaluationClient, and project packages have not been modified.
+Nothing has been committed or pushed.
+
+Preparation checks executed before live recording
+
+PASS: Python compilation of the probe.
+PASS: pip check — no broken dependencies.
+PASS: Model download and CPU INT8 load. Initial download/load: 28.82 seconds;
+      subsequent cached load: 1.25 seconds. These are NOT transcription latencies.
+PASS: One second of generated zeros returned empty text with VAD (0.11 seconds;
+      repeated during cancelled dry run: 0.07 seconds). This does NOT verify
+      physical audio input, Turkish accuracy, or real speech inference speed.
+PASS: Input device enumeration. Default index 1 is Mikrofon (fifine Microphone),
+      MME. AERO ULTRA_2.4G and virtual/streaming inputs are also listed.
+PASS: Default FIFINE device reports support for 16 kHz float32 mono capture.
+      Format support is not proof that permission or actual capture works.
+PASS: Cached --record setup followed by CANCEL exits without opening a stream.
+
+Live hardware test — 2026-11-28, Europe/Istanbul
+
+Input: default device 1, Mikrofon (fifine Microphone), MME, 16 kHz float32 mono.
+The first attempt failed to open the microphone in the restricted execution
+environment: PortAudio -9999 / Unanticipated host error, MME error 1,
+"Undefined external error." No audio was captured during that attempt.
+The retry ran with expanded Windows audio-device access after a new recording
+cue. It recorded 12 seconds, closed the microphone, and completed successfully
+with no capture overflow/error reported. No raw audio was saved or uploaded.
+
+Actual recognized Turkish text:
+  Bugün mikrofonu deniyorum. Şehrimizde eğitim ve ulaşım hizmetlerini
+  geliştirmek istiyoruz.
+
+Measured inference latency after capture: 2.466 seconds, including result
+materialization and word timestamps, excluding the 12-second capture and model
+load. Model load on this attempt: 1.03 seconds. Audio peak: 0.27444; RMS: 0.02226.
+Model: faster-whisper small, CPU INT8, four threads.
+
+The suggested opening word "Merhaba" is absent. The remaining words match the
+suggested sentence. It is unknown whether that word was spoken before capture,
+not spoken, or missed by the recognizer. Do not claim perfect recognition or a
+confirmed cause. This was real physical microphone input, not prerecorded or
+synthesized speech. It verifies the standalone path, not Unity capture.
+
+Evidence: Logs/Task4/microphone-20261127T224753878828Z.json
+(filename timestamp is UTC; local test date is 2026-11-28).
+
+NOT RUN: Unity microphone capture, gameplay segmentation, host transcript
+validation, two-peer capture, Unity compilation/build, or Task 1–3 regression
+reruns. Task 4 gameplay integration remains pending.
+
+Exact commands — run in PowerShell from the repository root
+
+The environment/model are already prepared on this machine. To recreate them:
+
+  python -m venv Temp/Task4/venv
+  & ./Temp/Task4/venv/Scripts/python.exe -m pip install -r Tools/Verification/requirements-stt-probe.txt
+  & ./Temp/Task4/venv/Scripts/python.exe Tools/Verification/TurkishMicrophoneProbe.py --prepare
+
+List inputs without recording:
+
+  & ./Temp/Task4/venv/Scripts/python.exe Tools/Verification/TurkishMicrophoneProbe.py --list-devices
+
+When ready for a live test, launch this in an interactive terminal:
+
+  & ./Temp/Task4/venv/Scripts/python.exe Tools/Verification/TurkishMicrophoneProbe.py --record --device 1
+
+Device indices may change after reconnecting hardware; enumerate first. Omitting
+--device uses the current default input. The probe loads the model first, shows the
+selected microphone, and waits for the literal word RECORD followed by Enter.
+Anything else cancels. Only after confirmation and a three-second countdown does
+the microphone open. Say the following after the RECORDING NOW cue:
+
+  Merhaba, bugün mikrofonu deniyorum. Şehrimizde eğitim ve ulaşım
+  hizmetlerini geliştirmek istiyoruz.
+
+This is the suggested input sentence, NOT a recognized transcription.
+
+The capture lasts 12 seconds by default (configurable --seconds 3..20). Ctrl+C
+cancels and stops capture. Audio is kept in memory only, never uploaded or written
+to disk. The microphone closes before inference. The test writes recognized text,
+word timestamps, device, signal levels, and measured inference time to a unique
+Logs/Task4/microphone-*.json file. Those files are ignored by Git.
+
+Human review must compare recognized text with what was actually spoken. A file
+containing some text alone does not establish accuracy. Device/capture errors
+exit with an error instead of substituting a transcript. Empty recognition remains
+empty. No sample playback, synthetic speech, or prerecorded speech is used.
+
+Remaining Task 4 work
+
+1. Resolve the missing opening word if needed with a coordinated capture cue;
+   retain the actual measured result above without claiming perfect recognition.
+2. Only after that gate passes, implement the local STT service and Unity capture,
+   approximately 15-second segments, bounded authenticated host submissions, and
+   the transcript bridge to Task 3's pending evaluation state. No scoring yet.
+3. Run relevant automated tests, Unity builds, existing multiplayer regression
+   tests, and separately documented interactive Host + Client microphone tests.
+
+No STT HTTP service is running yet; this preparation is an offline qualification
+tool. Separate-computer deployment and final capture/transport design remain
+pending. No gameplay transcript input was added.
