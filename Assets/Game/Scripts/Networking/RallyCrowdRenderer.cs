@@ -10,6 +10,7 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
     private Material clothes, skin, dark;
     private readonly Matrix4x4[] bodies = new Matrix4x4[100], heads = new Matrix4x4[100], arms = new Matrix4x4[200], feetEyes = new Matrix4x4[400];
     private readonly float[] facing = new float[100];
+    private int displayedCity = -1;
     public int VisibleSpectators { get; private set; }
     public double LastRenderCpuMs { get; private set; }
     private void Awake()
@@ -28,7 +29,10 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
     { var material = new Material(template) { enableInstancing = true }; material.SetColor("_BaseColor", color); return material; }
     private void LateUpdate()
     {
-        VisibleSpectators = match != null && match.IsUsable && match.CitiesGenerated && match.Phase != MatchPhase.Cancelled ? 100 : 0;
+        VisibleSpectators = match != null && match.IsUsable && match.CitiesGenerated &&
+            match.Phase != MatchPhase.Cancelled && match.Phase != MatchPhase.ElectionNightPending ? 100 : 0;
+        if (VisibleSpectators > 0 && displayedCity != match.CurrentCityIndex)
+        { System.Array.Clear(facing, 0, facing.Length); displayedCity = match.CurrentCityIndex; }
         if (VisibleSpectators == 0 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         Vector3 target = new Vector3(0, 0, 8); bool counterActive = match.CounterpropagandaWindowOpen;

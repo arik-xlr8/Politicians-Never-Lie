@@ -1,0 +1,354 @@
+TASK 7 - FULL FIVE-CITY CAMPAIGN PROGRESSION
+2026-11-28, Europe/Istanbul
+
+SCOPE
+
+Read Political_Mayhem_Final_Gameplay_Spec.md completely. Task 7 authorizes this
+implementation, superseding the design document's historical authorization note.
+The existing Fusion Host Mode MatchController, NPC arithmetic, microphone/STT,
+AI evaluation, player objects and scene are retained. No backend rewrite, new
+scoring pipeline, election counting, spending, voice chat, winner, balcony or
+ending scene is included. No commit or push was performed.
+
+FILES
+
+New production/editor files (+ Unity .meta):
+  Assets/Game/Scripts/Networking/MatchController.Campaign.cs
+  Assets/Game/Editor/RallyCampaignChecks.cs
+Modified production files:
+  Assets/Game/Scripts/Networking/MatchController.cs
+    Dispatch the existing RallyComplete phase as a timed city summary, append
+    ElectionNightPending without renumbering previous phases, clear old display.
+  Assets/Game/Scripts/Networking/MatchController.Audience.cs
+    Replace city-local audience, retain progression, reset public reactions and
+    endpoint history, city-key private receipt validation and display.
+  Assets/Game/Scripts/Networking/RallyAudienceState.cs
+    Share RallyPoliticalProgress between city models; keep existing arithmetic;
+    preserve host receipt history and campaign-wide duplicate-award keys.
+  Assets/Game/Scripts/Networking/RallyCrowdRenderer.cs
+    Reuse one presenter/instance buffers, reset facing on city changes, retire
+    visible crowd at ElectionNightPending. Rendering geometry is unchanged.
+  Assets/Game/Scripts/Networking/RallyPlayerSpawner.cs
+    Allow existing authoritative role positioning during city preparation.
+  Assets/Game/Scripts/Networking/FusionLauncher.cs
+    Centered scrollable private city/campaign summaries and public Overall;
+    retain normal FPS/input and provide leave-session control.
+  Assets/Game/Scripts/AI/AIManager.cs
+    Retire request identities/coroutines at a city boundary while retaining
+    previous speech context; recognize the new final checkpoint as inactive.
+  Assets/Game/Scripts/Speech/RallyMicrophone.cs
+    Add explicit city identity to existing capture-discard guard. Capture, STT,
+    segmentation, service setup and transport are otherwise unchanged.
+Verification-only sources (outside Assets):
+  Tools/Verification/RallyCampaignSmokeProbe.cs
+  Tools/Verification/Run-RallyCampaignSmoke.ps1
+Modified verification-only sources:
+  Tools/Verification/RallyTurnSmokeProbe.cs
+  Tools/Verification/Run-RallyTurnSmoke.ps1
+    Update the legacy checkpoint assertion for Task 7's timed city summary;
+    add an explicit Development-only quick early-ending follow-up option.
+  TASK7_VERIFICATION.txt
+Existing Task 6 final check/report edits and unrelated Assets/_Recovery content
+were present at Task 7 start and are preserved.
+
+HOST CAMPAIGN STATE MACHINE
+
+Lobby -> StartingCountdown (5 seconds) -> CityPreparation (15 seconds)
+ -> six alternating RallySpeech windows (maximum 60 seconds each)
+ -> AwaitingFinalEvaluation after each speech
+ -> RoleTransition (5 seconds) between speeches 1-6
+ -> RallyComplete (synchronized city summary, 10 seconds)
+ -> next CityPreparation, or ElectionNightPending after the fifth summary.
+
+Ten seconds is the modest fixed summary duration selected because the approved
+specification does not prescribe one. The Host owns its TickTimer; neither player
+can skip/advance it. The six-turn final-evaluation gate, early endings, 15-second
+segments, 60-second limit and 20-second critical AI deadline are unchanged.
+Counterpropaganda closes with the corresponding stage speech as before.
+
+Generate the five city records ONCE using the existing MatchCityGenerator. Their
+order and six-axis percentages are never regenerated at a transition. CurrentCityIndex
+advances from 0 through 4; CompletedCities must match the next expected index.
+The independent first-speaker draw uses the host's per-match PRNG on every city;
+it is not forced to alternate or carried over from the preceding rally. Repeated
+first speakers in adjacent cities are valid. CityFirstSpeakers is public role
+history used to validate delayed owner receipts against their original city.
+
+Sixth-speech completion locks the current 100-voter result before incrementing
+CompletedCities exactly once. Later callbacks cannot complete that city again.
+After summary five, ElectionNightPending is an inert host-authoritative boundary:
+five private snapshots are present, no winner is computed, no votes are revealed,
+and there is no election-roleplay or spending interface. Disconnect still cancels.
+The existing explicitly opted-in Development manual-ack mode is labeled TEST ONLY
+and creates no evaluated votes/donations. It is unavailable in Release.
+
+PERSISTENT PROGRESSION AND PRIVATE ELECTION DATA
+
+RallyPoliticalProgress is ordinary host memory shared by successive audience
+models. It retains the six double-precision Overall values and established flags
+for each player, total credits, city/speech award keys, and all stage receipts.
+The first valid stage result initializes Overall only once per player per match;
+all later results use the same 80/20 rule across city boundaries. Counter results
+never update Overall or pay money. Task 6 reaction, donation, consistency and
+counterpropaganda formulas are unchanged; see TASK6_VERIFICATION.txt for details.
+
+Awards deduplicate using actual city ID + speech index, including protection if a
+city audience were accidentally reconstructed. Each player's lifetime total is
+bounded by 15 speeches x 1,000 credits = 15,000. Empty finalized speech remains
+unscored with zero credits. Every receipt includes its city-order index and speech.
+
+Private receipts still travel only through a StateAuthority-only, owner-targeted
+Fusion RPC. Each receiving client validates the session, original city speaker,
+score/credit bounds, city/speech duplicate key and cumulative balance. A delayed
+receipt from a completed city may be displayed; this does not permit a stale
+gameplay evaluation to change state. The owner keeps all 15 receipts for the final
+scrollable campaign summary; each city summary filters to that city's three.
+
+Secret budgets, NPC profiles, support and vote snapshots are NOT Networked values.
+Only completed-city count and public first-speaker history were added to network
+state. Public Overall and crowd animation codes retain their existing visibility.
+The private host cityVoteSnapshots dictionary stores immutable 100-choice snapshots,
+with the fixed populations 150000/120000/90000/75000/60000 (495000 total). Later
+Overall and speeches cannot mutate them. No second election bonus is introduced.
+The Host process is trusted, as in the existing architecture; this is not protection
+against a malicious host debugger. State is retained in match memory, not a new
+disk-save/reconnect system. No winner is awarded on disconnect.
+
+CITY / NPC / REQUEST LIFECYCLE
+
+Each city constructs a fresh host audience from that city's original distribution
+and a private host-controlled seed. City support, geometric exposure counts,
+ten-recipient/+10pp caps, ties, segment deduplication and reaction history reset.
+Both players can influence the same seats as before. Historical vote snapshots
+remain in their separate immutable storage.
+
+There is one RallyCrowdRenderer and the same preallocated 100-body/head, 200-arm,
+400-leg/eye instance buffers throughout the campaign. New city instances replace
+old city representations at the same prototype arena positions. No per-NPC
+GameObjects, old avatars, new arena scenes or extra NetworkRunners accumulate.
+Facing and public animation codes reset; ElectionNightPending draws zero NPCs.
+The same two avatar NetworkIds are reused and the Host teleports them to the new
+stage/audience roles during preparation. Movement remains closed until speech.
+
+At each boundary, outstanding AI work is aborted, prior accepted request identities
+are discarded, transcript ledger/window state is retired, and counter endpoint
+history is cleared. The existing political previous-speech context is deliberately
+retained for consistency evaluation. STT discard now explicitly compares city as
+well as speech/start tick. Existing authenticated transcript and evaluation guards
+still compare match/session, city, speech, role, actor and start tick. A previous-city
+response cannot enter the new city's result membership or mutate its state.
+
+TESTS ACTUALLY PERFORMED
+
+PASS: Unity compilation/Fusion weaving and Task 1-7 editor checks.
+  Logs/Task7/build-verification-2.log
+  Logs/Task7/build-verification-3.log
+  Logs/Task7/build-verification-final.log
+New pure-model checks simulate 64 complete five-city campaigns: 30 stage awards,
+precise first/80-20 Overall, both persistent balances, per-city reaction/cap reset,
+city-key duplicates, immutable historical choices, and all 495000 voters conserved.
+They invoke the entire existing Task 1-6 check chain, including exact 19.99-second
+acceptance versus 20-second rejection, identity/duplicate/mock result rejection,
+STT boundary/PCM checks, movement bounds, city populations and Task 6 cap edges.
+
+PASS: accelerated five-city Photon campaign, BOTH peers.
+  Logs/Task7/campaign-rerun/25bf1dd587204aaba75445209dce246a/
+30 speeches, six per city and three per player per city; identical stable order/
+percentages on both peers; independently drawn first speakers; 100 logical active
+NPCs, one presenter and the same two avatar IDs; city cap/reaction reset; precise
+persistent Overall; 15 private own receipts each; no duplicate awards; stale-city
+evaluation/completion/transcript rejection; five immutable private snapshots;
+zero visible crowd at ElectionNightPending; disconnect cancellation at the end.
+Expected first-speaker draws were checked against a fixed TEST seed, not an
+incorrect requirement that five independent random outcomes must all differ.
+
+This exhaustive run is SIMULATED DEVELOPMENT FIXTURE evidence, NOT Ollama or
+microphone recognition. Only the isolated temporary driver disables the evaluator,
+injects explicitly labeled assessment records through its existing publication
+boundary, and accelerates phase timers to about one second. Production constants
+and acceptance guards are unchanged. No fixture is copied into deliverable builds.
+
+PASS: focused REAL Ollama integration across city 0 -> city 1, BOTH peers.
+  Logs/Task7/real-boundary/9d3ac3e17dc7431fac65b134cb7a55c9/
+This is a HYBRID test: five simulated setup speeches, then actual local llama3.1:8b
+evaluation for city 0 speech 6 and city 1 speech 1. Both roles' required finals gate
+progression. The logged real stage-final latencies, including Host queue, are
+7.010212 and 7.0633316 seconds. City 1's real evaluation context contains the prior
+city's real Turkish text. The 10-second summary and next 15-second preparation
+were not accelerated. Persistent Overall and private donation history passed at
+the boundary, as did old-city result rejection. This is explicit Turkish TEXT
+input to the STT ledger, not captured speech. No 30-speech real-model run was done.
+Backend/Ollama HTTP evidence: Logs/Task7/backend.log. No timeout was extended.
+
+PASS: critical delayed-response fault injection on BOTH Task 7 peers.
+  Logs/Task7/timeout/13d452fd143143488d2b1f0936cc2a9e/
+First observed cancellations approximately 20.00858 / 20.03038 seconds; no final
+result or winner. The existing loopback delayed server supplies no scoring values.
+
+PASS: disconnect during next-city preparation, both peers.
+  Logs/Task7/disconnect-preparation/fe2cac8f3a324e25bd33952bce8190aa/
+PASS: disconnect during first-city summary, both peers, corrected handshake.
+  Logs/Task7/disconnect-summary-corrected/71271c7ef7474fde80ac6fb1c27de7fc/
+The saved city result remains private and the match cancels without a winner.
+
+Verification-driver issues retained honestly in logs:
+- Initial compile used a private LeaveSession method directly; corrected to the
+  same reflection access used by existing removable test drivers.
+- First campaign run checked VisibleSpectators during first-frame initialization;
+  the corrected assertion waits for renderer frames. The rerun above passed.
+- The initial summary-disconnect driver checked the peer handshake only once,
+  missed its intended summary and continued to the campaign end. Its generic PASS
+  is NOT counted as summary-disconnect evidence. The corrected driver retries the
+  handshake and asserts the actual cancellation phase; its rerun above passed.
+These fixes changed verification code, not approved gameplay rules.
+
+PASS: corrected multiplayer movement/transcript follow-up, BOTH peers.
+  Logs/Task7/legacy-focused/73742d7e197849ce8ce06198f82c0d44/
+  Instrumented build: Logs/Task7/build-legacy-followup.log (exit 0).
+Six speeches, three each; six stale-input rejections and authority/movement checks
+on each peer; six host transcript validation passes and exactly-once acknowledgments;
+five role swaps/freeze checks per peer; matching replicated state; speech/counter
+windows closed during summary; one completed city and its 10-second timer; client
+shutdown, host disconnect cancellation, avatar cleanup and menu camera/audio checks.
+At 64 ticks/second the host summary began at tick 5218 with deadline 5858, exactly
+640 ticks / 10 seconds. All six follow-up speeches were explicitly ended early
+after approximately 3.2 seconds, using the existing End Speech path. Production
+timers were not changed. This run uses text fixtures/manual evaluation acknowledgment,
+not microphone capture or Ollama, and creates no evaluated city votes.
+
+The earlier legacy run is retained at:
+  Logs/Task7/legacy-regression/6bb1eb68229f4648b6411ee9078085d3/
+It completed movement/transcript checks through six speeches, including natural
+60-second expiry (speech index 1: start tick 2239, deadline 6079) and the end-at-
+deadline race (index 4: start 7839, deadline 11679). It then FAILED an obsolete
+test assertion that RallyComplete must have no timer. Task 7 intentionally uses
+that timer for its city summary. This run is partial timing evidence, not an
+overall pass. The assertion was corrected in the removable verification driver;
+the focused successful follow-up avoided repeating those full-duration windows.
+No production code or approved gameplay rule changed during this final follow-up.
+
+CLEAN BUILDS AND DELIVERY
+
+PASS: clean Development build, completed 2026-11-28 15:59:05 local time, exit 0.
+  Logs/Task7/build-clean-development.log
+  Builds/Task7/PoliticiansNeverLie.exe
+PASS: clean Release build, completed 2026-11-28 16:01:42 local time, exit 0.
+  Logs/Task7/build-clean-release.log
+  Builds/Task7Release/PoliticiansNeverLie.exe
+The Release process had completed before the interruption; its successful final
+log was verified on resume. Both clean builds ran the complete Task 1-7 checks.
+The final isolated verification build changed only removable test instrumentation;
+the clean deliverables did not need another rebuild.
+
+Source parity: Logs/Task7/source-parity.json records 80 matching Game/Resources
+files between the working project and isolated build project. ProjectSettings,
+GraphicsSettings and both relevant render-pipeline settings also matched on resume.
+Temporary probe sources/metas were removed from the isolated project's Assets
+after the follow-up build. No smoke-test driver is present in production Assets.
+
+Binary inspection: Logs/Task7/clean-build-artifacts.json contains executable and
+Assembly-CSharp SHA-256 hashes, sizes and marker checks for both delivered builds.
+No RallyTurnSmokeProbe, RallyEvaluationSmokeProbe, RallyAudienceSmokeProbe or
+RallyCampaignSmokeProbe type, or SIMULATED DEVELOPMENT FIXTURE string, occurs in
+either gameplay assembly. Campaign production types are present in both. The
+development evaluation-debug UI string occurs only in Development, not Release.
+Assembly-CSharp.dll SHA-256:
+  Development: 8926027CD05A4C66FE0A92ED37CF327FC328E799646C338C3C9D4EDE76A01777
+  Release:     8C9FEC7D23448AF64EA29366FD52BAF4DF3611BAE17906FEA93DEBC9070E0167
+Burst DoNotShip symbol folders were moved to Logs/Task7/Symbols, outside the
+deliverable folders. Distribute each entire build folder, not just its executable.
+An existing user build was preserved before installing the verified Development:
+  Logs/Task7/PreviousBuild-Task7-20261128-204635/
+The existing PNL_Task7.zip was not modified; it is not the newly verified package.
+
+PASS: both delivered executables stayed alive for separate 8-second headless
+startup checks with microphone capture explicitly disabled. No managed exception
+or error appeared in those logs; Null graphics/video decoding notices are expected.
+  Logs/Task7/clean-startup.json
+  Logs/Task7/startup-Task7.log
+  Logs/Task7/startup-Task7Release.log
+These are startup checks, not a Release multiplayer or rendered-UI campaign pass.
+Owned test players were closed and the verified Task 7 backend/fault server were
+stopped after testing: Logs/Task7/service-cleanup.json. Restart normal services
+using the instructions below. The user's Unity editor and Ollama were left alone.
+
+FINAL PRIVACY / IMMUTABILITY REVIEW
+
+The passed full campaign asserts snapshot count equals CompletedCities on the
+host, serializes every saved snapshot repeatedly to detect later mutation, and
+requires five locked snapshots totaling 495000 voters at the final boundary.
+The remote peer asserts its private audience is null and its snapshot dictionary
+is empty. Each peer validates its own receipt ownership, city keys and balances.
+Source review reconfirmed that LockAudienceVotes is host-only and add-once;
+RallyCityVoteSnapshot clones its input array, exposes only a per-seat read accessor,
+and has readonly totals. None of these secret values are Networked or included
+in an RPC. Owner receipt delivery retains StateAuthority and RpcTarget checks.
+This confirms five private immutable city results within the trusted-host model.
+
+No unresolved implementation/regression failure remains in the checks above.
+Remaining physical, graphical and cross-computer validation limits are explicitly
+listed below. Successful full campaign and real-Ollama tests were not repeated
+on resume. No Task 8 work, commit or push was performed.
+
+DEPENDENCIES AND MANUAL MULTIPLAYER STEPS
+
+1. Use Unity 6000.3.9f1, existing Photon app configuration and matching complete
+   player build folders on both PCs. Start with Assets/Game/Scenes/MainMenu.unity.
+   Editor menu: Tools > Political Mayhem > Task 7 > Run checks / build commands.
+2. On the Host, run Ollama with llama3.1:8b installed, then from the repository:
+     dotnet run --project Backend/PoliticalAI/PoliticalAI.csproj --launch-profile http
+   The unchanged backend uses loopback 127.0.0.1:5166 and Ollama localhost:11434.
+3. Start the existing STT service on EACH computer:
+     & ./Tools/SpeechToText/Start-Stt.ps1
+   Use -Install for a new Python 3.12 setup; see TASK4_VERIFICATION.txt. The remote
+   client needs its own microphone/STT and Photon connection, not the Host's
+   loopback backend URL. Both computers need working Windows microphone permission.
+4. Host/join the same room, keep TEST ONLY manual acknowledgment OFF, wait for AI
+   ready, then READY both. Confirm the public city order and ideological data.
+5. Each city starts with 15 seconds of preparation and a freshly selected first
+   speaker. Enter FPS as before and wait for MIC LIVE before speaking Turkish.
+   Exercise concurrent stage/counter speech, 15-second segments, one normal
+   60-second window, early endings and movement/role restrictions.
+6. Complete six speeches. During the centered 10-second summary, confirm your
+   own three quality/donation entries, total credits and both public Overalls.
+   The opponent's money and all city vote percentages/allegiances must remain hidden.
+7. Confirm automatic next-city preparation without returning to Lobby, new neutral
+   crowd, correct role positioning, preserved credits/Overall and no old transcript
+   display. Repeat until all five unique cities have completed six speeches each.
+8. After the fifth summary, verify ElectionNightPending, 15 own receipt entries,
+   no NPC crowd, no winner/counting/purchases, and private city outcomes.
+9. Repeat with Release and different window sizes; scroll the campaign summary.
+   Disconnect during speech, summary, preparation or final checkpoint and verify
+   cancellation without a winner. AI failures retain the enforced 20-second rule.
+
+REPRODUCING AUTOMATION
+
+Use an isolated Unity copy. Temporarily copy Tools/Verification/RallyCampaignSmokeProbe.cs
+into its Assets and build RallyCampaignChecks.BuildVerification. Never put this
+driver in production Assets. Run:
+  & ./Tools/Verification/Run-RallyCampaignSmoke.ps1 -PlayerPath '<instrumented exe>' -Mode campaign
+Modes boundary, disconnect-summary and disconnect-preparation run the focused
+tests described above. boundary requires the real backend/Ollama. Existing Task 5
+and Task 3 drivers/launchers reproduce timeout and movement/transcript regressions.
+All automation disables physical capture. Remove driver sources and .meta files
+before Development and Release delivery. Test logs can include host-private
+election data; do not distribute the validation project/logs as a player build.
+
+LIMITATIONS / PHYSICAL AND GRAPHICAL VALIDATION
+
+Task 7 network runs use two local Windows processes and headless graphics. They
+verify NPC instance counts/lifecycle and private display data, not rendered summary
+layout, animation transitions, physical microphones or two distinct PCs. Task 6's
+two actual FPS render captures and CPU/GPU/network measurements remain prior
+evidence for the unchanged renderer; they are not a Task 7 five-city visual test.
+No new GPU/FPS measurements or live hardware pass is claimed. Manually review
+summary readability and crowd replacement with visible windows on both computers.
+
+The user's earlier physical Unity microphone success remains Task 4 evidence.
+Sustained microphone/STT + rendering + Ollama across 30 speeches on two physical
+PCs, varying network latency, different resolutions and slower hardware remain
+manual verification. The two observed real stage-final requests stayed below the
+20-second deadline; this is not a guarantee under every hardware/load combination.
+All service/model dependencies remain external to the player build. Campaign data
+is in host memory only. Save/load, reconnection, election-night consumers and
+semantic scoring calibration are outside Task 7.

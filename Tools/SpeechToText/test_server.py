@@ -19,7 +19,7 @@ def wav(seconds=1, rate=16000, width=2):
     stream = io.BytesIO()
     with wave.open(stream, "wb") as output:
         output.setnchannels(1); output.setsampwidth(width); output.setframerate(rate)
-        output.writeframes(bytes(seconds * rate * width))
+        output.writeframes(bytes(int(seconds * rate) * width))
     return stream.getvalue()
 
 
@@ -58,6 +58,10 @@ class ServiceTests(unittest.TestCase):
 
     def test_resample(self):
         self.assertEqual(len(decode_wav(wav(rate=48000))), 16000)
+
+    def test_short_and_full_context_silence(self):
+        for seconds in (.05, 17):
+            self.assertEqual(self.send(wav(seconds))["words"], [])
 
     def test_reject_malformed(self):
         for data in (b"x" * 100, wav(width=1), wav(seconds=19)):

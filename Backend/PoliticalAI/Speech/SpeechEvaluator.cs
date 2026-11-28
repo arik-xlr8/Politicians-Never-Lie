@@ -87,7 +87,17 @@ public sealed class SpeechEvaluator(IHttpClientFactory factory)
 
     public static SpeechResult Parse(string json, EvaluationIdentity? identity, double latency, double inferenceSeconds)
     {
-        using var document = JsonDocument.Parse(json);
+        // Normalize only harmless presentation syntax, never scores or missing data.
+        // Do not extract an object from prose or repair truncated/ambiguous output.
+        string payload = json.Trim();
+        if (payload.StartsWith("```json\n", StringComparison.OrdinalIgnoreCase) ||
+            payload.StartsWith("```json\r\n", StringComparison.OrdinalIgnoreCase) ||
+            payload.StartsWith("```\n", StringComparison.Ordinal) || payload.StartsWith("```\r\n", StringComparison.Ordinal))
+        {
+            if (!payload.EndsWith("```", StringComparison.Ordinal)) throw new JsonException("Incomplete JSON fence.");
+            payload = payload[(payload.IndexOf('\n') + 1)..^3].Trim();
+        }
+        using var document = JsonDocument.Parse(payload, new JsonDocumentOptions { AllowTrailingCommas = true });
         var root = document.RootElement;
         RejectDuplicates(root);
         var q = root.GetProperty("qualityScores"); var i = root.GetProperty("ideologyScores");

@@ -24,7 +24,9 @@ def decode_wav(body):
             raise ValueError("Expected PCM16 mono/stereo WAV at 8-48 kHz")
         if frames <= 0 or frames > rate * 18:
             raise ValueError("Audio must contain at most 18 seconds")
-        data = wav.readframes(frames)
+        # Read one extra frame to detect an incomplete trailing PCM frame, which
+        # wave.getnframes() otherwise silently rounds down.
+        data = wav.readframes(frames + 1)
         if len(data) != frames * channels * 2:
             raise ValueError("Truncated WAV")
         samples = np.frombuffer(data, dtype="<i2").astype(np.float32).reshape(-1, channels).mean(axis=1) / 32768
@@ -98,13 +100,13 @@ def handler_for(recognizer):
                 return self.reply(413, {"error": "Audio body size out of bounds"})
             if not recognizer.capacity.acquire(blocking=False):
                 return self.reply(503, {"error": "Recognizer busy; retry later"})
+            samples = None
             try:
                 body = self.rfile.read(size)
                 if len(body) != size:
                     raise ValueError("Truncated request")
                 samples = decode_wav(body)
                 result = recognizer.transcribe(samples)
-                samples.fill(0)
                 self.reply(200, result)
             except (ValueError, wave.Error, EOFError):
                 self.reply(400, {"error": "Invalid WAV or oversized result"})
@@ -114,6 +116,8 @@ def handler_for(recognizer):
                 print("STT failed: " + type(error).__name__, flush=True)
                 self.reply(500, {"error": "Transcription failed; no result substituted"})
             finally:
+                if samples is not None:
+                    samples.fill(0)
                 recognizer.capacity.release()
     return Handler
 

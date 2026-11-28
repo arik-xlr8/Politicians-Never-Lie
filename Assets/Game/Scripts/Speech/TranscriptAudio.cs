@@ -3,6 +3,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Globalization;
 using UnityEngine;
 
 [Serializable] public sealed class SttWord { public float start, end; public string text; }
@@ -25,6 +26,8 @@ public static class TranscriptAudio
         if (response == null || !response.confirmed || response.language != "tr" || response.words == null || response.words.Length > 512)
             throw new InvalidDataException("Unconfirmed or invalid STT response.");
         var text = new StringBuilder(); float previousStart = -1;
+        var accepted = new List<ConfirmedWord>();
+        var matched = new HashSet<ConfirmedWord>();
         foreach (var word in response.words)
         {
             if (word == null || word.text == null || float.IsNaN(word.start) || float.IsNaN(word.end) ||
@@ -40,15 +43,27 @@ public static class TranscriptAudio
             // never an intentional repetition at a later time.
             if ((middle >= startMs || (history != null && absoluteEnd > startMs)) && middle < endMs)
             {
-                string key = word.text.Trim().Trim('.', ',', '!', '?', ':', ';').ToLowerInvariant();
-                if (history != null && history.Any(w => w.Text == key && w.StartMs < absoluteEnd && w.EndMs > absoluteStart)) continue;
-                text.Append(word.text);
-                history?.Add(new ConfirmedWord { StartMs = absoluteStart, EndMs = absoluteEnd, Text = key });
+                string token = word.text.Trim();
+                if (token.Length == 0) continue;
+                string key = token.Trim('.', ',', '!', '?', ':', ';').ToLower(CultureInfo.GetCultureInfo("tr-TR"));
+                var duplicate = history?.FirstOrDefault(w => !matched.Contains(w) && w.Text == key &&
+                    w.StartMs < absoluteEnd && w.EndMs > absoluteStart);
+                if (duplicate != null) { matched.Add(duplicate); continue; }
+                // Word timestamps are estimates: overlapping repeated words within
+                // this decode are speech, not another interval's duplicate.
+                // Whisper normally includes leading spaces, but the word contract
+                // also permits separate unspaced words and punctuation tokens.
+                if (text.Length > 0 && ".,!?;:…)]}".IndexOf(token[0]) < 0 &&
+                    "([{".IndexOf(text[text.Length - 1]) < 0) text.Append(' ');
+                text.Append(token);
+                accepted.Add(new ConfirmedWord { StartMs = absoluteStart, EndMs = absoluteEnd, Text = key });
             }
         }
         string clean = string.Join(" ", text.ToString().Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
         if (Encoding.UTF8.GetByteCount(clean) > RallyTranscriptLedger.MaxTextBytes)
             throw new InvalidDataException("STT transcript exceeds the segment limit.");
+        // Commit only after the entire response passes validation.
+        history?.AddRange(accepted);
         history?.RemoveAll(w => w.EndMs < endMs - 2000);
         return clean;
     }

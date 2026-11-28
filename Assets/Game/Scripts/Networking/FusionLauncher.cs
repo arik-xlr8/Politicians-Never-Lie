@@ -31,6 +31,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool locallyCancelled;
     private bool showAITools;
     private Vector2 lobbyScroll;
+    private Vector2 campaignScroll, audienceScroll;
     private SpeechEvaluationClient speechPanel;
     private CommanderClient commanderPanel;
     private bool speechWasEnabled;
@@ -242,6 +243,48 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void OnGUI()
     {
+        if (match != null && match.IsUsable &&
+            (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.ElectionNightPending ||
+             match.Phase == MatchPhase.WaitingForBothPlayersReady || match.Phase == MatchPhase.CityReadyCountdown))
+        {
+            float summaryWidth = Mathf.Min(660, Screen.width - 40);
+            GUILayout.BeginArea(new Rect((Screen.width - summaryWidth) / 2, 20, summaryWidth, Screen.height - 40), GUI.skin.box);
+            campaignScroll = GUILayout.BeginScrollView(campaignScroll);
+            if (match.TestEvaluationEnabled) GUILayout.Label("TEST ONLY: manual progression; no evaluated city votes or donations.");
+            if (match.Phase == MatchPhase.ElectionNightPending)
+            {
+                GUILayout.Label("CAMPAIGN COMPLETE - ALL FIVE CITIES COMPLETED");
+                GUILayout.Label("Election night pending. Results remain private; no winner has been decided.");
+            }
+            else
+            {
+                GUILayout.Label("CITY COMPLETE: " + MatchCityGenerator.CityName(match.Cities[match.CurrentCityIndex].CityId));
+                GUILayout.Label("Completed " + match.CompletedCities + "/5 cities.");
+                if (match.Phase == MatchPhase.RallyComplete)
+                    GUILayout.Label((match.CompletedCities < 5 ? "Ready screen" : "Election-night checkpoint") + " in " +
+                        Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
+                else
+                {
+                    GUILayout.Label(PlayerLabel(match.PlayerOne) + ": " + (match.CityPlayerOneReady ? "READY" : "Not ready"));
+                    GUILayout.Label(PlayerLabel(match.PlayerTwo) + ": " + (match.CityPlayerTwoReady ? "READY" : "Not ready"));
+                    if (match.Phase == MatchPhase.WaitingForBothPlayersReady)
+                    {
+                        GUILayout.Label("Waiting for both players to press Ready for the next city.");
+                        bool enabled = GUI.enabled;
+                        GUI.enabled = enabled && match.CanReadyForNextCity(runner.LocalPlayer);
+                        if (GUILayout.Button(match.CityReadyFor(runner.LocalPlayer) ? "READY - waiting for other player" : "READY FOR NEXT CITY", GUILayout.Height(35)))
+                            match.ReadyForNextCity();
+                        GUI.enabled = enabled;
+                    }
+                    else GUILayout.Label("Next city preparation in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
+                }
+            }
+            match.DrawAudienceStatus();
+            GUILayout.EndScrollView();
+            if (GUILayout.Button("LEAVE SESSION")) LeaveSession();
+            GUILayout.EndArea();
+            return;
+        }
         if (gameplayCaptured)
         {
             GUI.Label(new Rect(20, 20, 450, 25), "WASD: walk | Mouse: look | Esc: lobby / AI tools");
@@ -255,7 +298,9 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             if (match != null && match.IsUsable)
             {
                 GUILayout.BeginArea(new Rect(Mathf.Max(480, Screen.width - 390), 20, 370, Screen.height - 40), GUI.skin.box);
+                audienceScroll = GUILayout.BeginScrollView(audienceScroll);
                 match.DrawAudienceStatus();
+                GUILayout.EndScrollView();
                 GUILayout.EndArea();
             }
             GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
@@ -406,7 +451,10 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 GUILayout.Label("Moving to next roles. Speech starts in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
                 break;
             case MatchPhase.RallyComplete:
-                GUILayout.Label("Rally complete — all six speeches acknowledged. No election results yet.");
+                GUILayout.Label("City summary - six speeches complete. Next phase in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
+                break;
+            case MatchPhase.ElectionNightPending:
+                GUILayout.Label("Campaign complete: all five cities. Election night pending; results private.");
                 break;
         }
     }

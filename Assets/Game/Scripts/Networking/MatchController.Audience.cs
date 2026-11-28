@@ -36,9 +36,11 @@ public sealed partial class MatchController
     }
     private void CreateAudience()
     {
-        if (!HasStateAuthority || audienceState != null) return;
+        if (!HasStateAuthority) return;
         // Kept solely in host memory, not derived from the public city percentages.
-        audienceState = new RallyAudienceState(Cities[CurrentCityIndex], Guid.NewGuid().GetHashCode());
+        audienceState = new RallyAudienceState(Cities[CurrentCityIndex], Guid.NewGuid().GetHashCode(), politicalProgress, CurrentCityIndex);
+        Array.Clear(counterEndpoints, 0, counterEndpoints.Length); endpointTurn = -1;
+        for (int i = 0; i < RallyAudienceState.Count; i++) AudienceVisuals.Set(i, 0);
     }
     private void CaptureCounterEndpoints(bool closing = false)
     {
@@ -102,18 +104,20 @@ public sealed partial class MatchController
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_OwnDonation([RpcTarget] PlayerRef owner, string session, int city, int speech, int quality, int earned, int balance)
     {
-        if (owner != Runner.LocalPlayer || session != TranscriptSession.ToString() || city != CurrentCityIndex ||
+        if (owner != Runner.LocalPlayer || session != TranscriptSession.ToString() || city < 0 || city > CurrentCityIndex ||
             speech < 0 || speech >= SpeechesPerCity || quality < -1 || quality > 100 || earned < 0 || earned > 1000 ||
             balance < 0 || balance > 15000) return;
         // Alternating speakers are authoritative public data; reject a receipt for
         // the wrong owner even if a malformed display message is ever delivered.
-        PlayerRef speaker = speech % 2 == 0 ? FirstSpeaker : OtherPlayer(FirstSpeaker);
+        PlayerRef first = CityFirstSpeakers[city];
+        if (first != PlayerOne && first != PlayerTwo) return;
+        PlayerRef speaker = speech % 2 == 0 ? first : OtherPlayer(first);
         if (speaker != owner) return;
-        ReceiveDonation(new RallyDonationReceipt { Speech = speech, Quality = quality, Earned = earned, Balance = balance });
+        ReceiveDonation(new RallyDonationReceipt { City = city, Speech = speech, Quality = quality, Earned = earned, Balance = balance });
     }
     private void ReceiveDonation(RallyDonationReceipt receipt)
     {
-        foreach (var existing in ownReceipts) if (existing.Speech == receipt.Speech) return;
+        foreach (var existing in ownReceipts) if (existing.City == receipt.City && existing.Speech == receipt.Speech) return;
         if (receipt.Balance != ownBalance + receipt.Earned) return;
         ownReceipts.Add(receipt); ownBalance = receipt.Balance;
     }
@@ -129,10 +133,13 @@ public sealed partial class MatchController
         DrawOverall(PlayerOne, FirstOverall); DrawOverall(PlayerTwo, SecondOverall);
         GUILayout.Label("Your PartyCredits: " + ownBalance + " | Spending opens on election night");
         foreach (var receipt in ownReceipts)
-            GUILayout.Label("Your speech " + (receipt.Speech + 1) + ": " + (receipt.Quality < 0 ? "Unscored silence" : "Quality " + receipt.Quality + "/100") +
+        {
+            if (Phase != MatchPhase.ElectionNightPending && receipt.City != CurrentCityIndex) continue;
+            GUILayout.Label(MatchCityGenerator.CityName(Cities[receipt.City].CityId) + " / your speech " + (receipt.Speech + 1) + ": " + (receipt.Quality < 0 ? "Unscored silence" : "Quality " + receipt.Quality + "/100") +
                 " | +" + receipt.Earned + " PC");
+        }
         if (Phase == MatchPhase.RallyComplete) GUILayout.Label(TestEvaluationEnabled ?
-            "TEST ONLY checkpoint: no evaluated votes saved." : "City votes saved privately. Awaiting the next game phase.");
+            "TEST ONLY summary: no evaluated votes saved." : "City votes saved privately.");
     }
     private static void DrawOverall(PlayerRef player, RallyPublicOverall value)
     {

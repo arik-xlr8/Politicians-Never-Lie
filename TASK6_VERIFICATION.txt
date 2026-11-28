@@ -158,7 +158,160 @@ Focused tests cover 256 deterministic cities, exact means/primary counts, 100
 single-allegiance choices, radius boundary, geometric decay, simultaneous targeting,
 city cap, first and subsequent Overall, consistency once, empty input, duplicate
 awards, private network schema and owner-targeted receipt sources, vote immutability.
-Further build, real two-player and performance results are recorded on completion.
+Full six-turn Task 6 real-Ollama Photon rally: PASS on BOTH peers.
+  Logs/Task6/real-rendered/7dff4e04e34146ea91d50980315b5554/
+  host-results.txt, client-results.txt, and their .audience.txt companions
+The recorded run includes the normal 60-second speech, early endings, all six
+turns/role swaps, final-result gates, duplicate/stale-result rejection, private
+final displays, three own donation receipts per player, both public Overalls with
+three completed stage speeches, and a host-only locked 100-voter snapshot scaled
+to the fixed city population. The client has no RallyAudienceState model.
+Disconnect cancels the host match without a winner. Test-only private snapshot
+details remain in the evidence logs and are not exposed in player UI.
+
+There were 20 accepted segment contributions and 12 completed role finals.
+Eight finals reused their identical already-scored segment: 24 ACTUAL model
+requests, not one request per NPC. Maximum request latency (including Host queue)
+11.5371552 seconds; mean 6.1185583 seconds. All were below the unchanged 20-second
+critical deadline. These are real llama3.1:8b responses to explicit Turkish test
+transcripts, NOT a new live microphone/STT test. See real-rally-summary.json.
+The successful full rally was retained and NOT repeated during the final pass.
+
+Task 1-4 six-turn multiplayer regression on the Task 6 verification build: PASS.
+  Logs/Task6/legacy-regression/e849561e3f8a476ab7be3f862e5d2b03/
+Both results cover lobby synchronization, movement/role authority, forged/stale
+input and transcript rejection, attributed transcript fixtures, normal timeout,
+early endings, six speeches/three each, one completion, disconnect cancellation,
+avatar cleanup and menu camera/audio restoration. This legacy test explicitly
+uses its test-only evaluation boundary; real AI evidence is the separate run above.
+
+The Task 5 20-second runtime fault and readiness regressions remain applicable;
+Task 6 did not change the AI manager, backend, speech pipeline or their deadlines.
+Previous Release delayed-response evidence:
+  Logs/Task5/release-timeout/8311161c08ef44ea944109ca7d0a2fd1/
+Both peers cancelled at approximately 20.01/20.04 seconds, with no winner/result.
+The final Task 6 editor checks also rerun exact 19.99-second acceptance versus
+20-second rejection, strict identity, duplicate and mock-result rejection.
+The delayed-server runtime test was NOT repeated for Task 6. The 77 backend test
+passes are retained Task 5 evidence; backend code is unchanged, not retested here.
+
+VISUAL EVIDENCE (SEPARATE FROM PHYSICAL TESTING)
+
+PASS: actual 1280x720 offscreen renders from BOTH local FPS cameras, inspected.
+  Logs/Task6/offscreen-explicit/32baaf6ba3014926b93aad951af098f9/
+  host-results.txt.audience.txt.png
+  client-results.txt.audience.txt.png
+The audience-side host view shows nearby stationary NPC backs/raised protest arms
+facing the stage. The stage-side client view shows rows of faces and protest poses
+across the arena. Materials render correctly, without missing/pink shaders.
+Both peers independently assert 100 spectators and pass private owner-receipt
+checks. Camera FOV/occlusion naturally prevents every NPC being individually
+counted in one FPS image. 734 host and 699 client offscreen frames were submitted.
+This short run also used two REAL evaluations (4.596981 and 8.778286 seconds).
+
+Hidden player windows skipped the ordinary render loop. The earlier full-run
+screenshots were black; the first render-target-only attempt produced no image.
+Those are NOT visual passing evidence. The corrected verification-only probe uses
+URP SingleCameraRequest/SubmitRenderRequest to render each actual FPS camera and
+captures after endCameraRendering. No offscreen/test driver is part of delivery.
+The captures prove crowd visibility and reaction poses on both peers. They do not
+capture the IMGUI overlay or prove interactive UI readability, all animation
+states' visual polish, audible reactions, or physical two-computer play.
+
+MEASURED PERFORMANCE
+
+Full six-turn run, two local Windows players, 100 spectators each:
+- Host audience update mean 0.059875 ms, maximum 0.7138 ms (20 accepted segments).
+- Crowd animation + instanced submission CPU mean: Host 0.165656 ms, client
+  0.166407 ms; maxima 2.5419 / 1.5976 ms; 9,337 / 9,340 samples.
+  These CPU measurements include animation/matrix preparation/submission, not
+  actual GPU frame timing; the ordinary hidden-window render loop was skipped.
+- Fusion whole-match rates: Host outgoing 646.710 B/s, incoming 1837.885 B/s;
+  client outgoing 1837.963 B/s, incoming 646.644 B/s, approximately 196 seconds.
+  These include gameplay/input and development transport, not NPC-only bandwidth
+  or a packet-capture measure of transport overhead. 592 public visual entries
+  changed on the host across the full run; no per-NPC network objects were used.
+
+Actual explicitly rendered short run, Direct3D12 / NVIDIA GeForce RTX 3070:
+- Crowd animation/submission CPU: Host mean 0.161647 ms, max 0.454 ms;
+  client mean 0.162026 ms, max 0.3768 ms.
+- Whole offscreen render-request CPU wall time: Host mean 1.319096 ms, max
+  416.5457 ms; client mean 1.348142 ms, max 437.1163 ms. These include first-use
+  work and screenshot readback. The startup/capture spikes are NOT steady FPS.
+- FrameTimingManager returned NO GPU/frame timing samples. Its zero-filled fields
+  mean unavailable, NOT 0 ms GPU time. No isolated NPC GPU time is claimed.
+- 41 nvidia-smi samples: machine GPU utilization 7-98%, mean 51.63%; VRAM
+  7067-7511 MiB, mean 7395.54 MiB; power 21.89-210.37 W, mean 89.88 W.
+  These are combined system load (two Unity clients, Ollama and other applications),
+  not an isolated crowd benchmark. GPU memory/controller utilization was 2-98%,
+  mean 42.85%. Source: gpu-explicit-samples.csv; summary: gpu-summary.json.
+High VRAM use and brief near-full utilization leave limited headroom on this GPU.
+No >20-second AI failure occurred in these recorded runs, but simultaneous real
+STT/Ollama/rendering load or a slower PC can still exceed the enforced deadline.
+Sustained visible-window FPS and isolated GPU timings require a manual profiler
+session; do not interpret these measurements as a 60 FPS hardware guarantee.
+
+FINAL CLEAN BUILDS AND FOCUSED CHECKS
+
+PASS: clean Windows x64 Development and Release builds, both with Task 1-6
+checks and Fusion weaving; each reports Build Finished, Result: Success and
+application return code 0.
+  Logs/Task6/build-clean-development.log
+  Logs/Task6/build-clean-release.log
+Deliver the ENTIRE corresponding folder, not just its executable:
+  Builds/Task6/PoliticiansNeverLie.exe
+  Builds/Task6Release/PoliticiansNeverLie.exe
+The isolated validation project is Logs/Task6/CleanProject, outside Unity's
+automatically cleared Temp directory. The user's open editor was left running.
+The prior Development output was preserved in Logs/Task6/PreviousDevelopmentBuild.
+
+Added final edge regressions pass in BOTH builds:
+- A neutral in-radius segment followed by a positive segment gives half strength;
+  duplicates, missing positions and out-of-radius segments consume no extra decay.
+- A subsequent protest exposure consumes the next decay step without adding
+  positive support. The following positive segment receives the 1/8 coefficient.
+- 64 seeded audiences, both actors targeting all 100 seats, and subsequent stage
+  replacements at scores 0,49,50,51,99,100: removing either actor's counter history
+  changes at most ten final choices, even with shared recipients/ties/clamping.
+- The geometric sum remains bounded by 20 strength per recipient, total support
+  remains <=100, and post-lock segments cannot change the immutable snapshot.
+These extend the 256-population, 6m, Overall, donation and privacy checks already
+described. No approved gameplay arithmetic was changed in this final pass.
+
+All 76 Assets/Game and Assets/Resources source/metadata files compared equal in
+the main and isolated projects: Logs/Task6/source-parity.json. Neither Assets tree
+contains a temporary smoke probe. Both delivered Assembly-CSharp.dll files were
+inspected: RallyTurnSmokeProbe, RallyEvaluationSmokeProbe and RallyAudienceSmokeProbe
+are absent; RallyCrowdRenderer and RPC_OwnDonation are present. Development's
+detailed evaluation UI is present only in Development, absent in Release; public
+Overall and own-donation functionality remain in both. Non-shipping Burst symbol
+folders were moved to Logs/Task6/Symbols. Test sources remain only under Tools for
+reproducibility. No driver or test-fixture gameplay input is delivered.
+Artifact byte counts and SHA-256 hashes: Logs/Task6/clean-build-artifacts.json.
+Assembly-CSharp.dll SHA-256:
+  Development: 9BC47BD5BED20DF7CA19A501A29277AB2678E6DA06DC099B658882E985AC7D84
+  Release:     AF7EBD7502A5B83F2475F69A9F8E51D30DB2B1DF5C0F0D72C53EB2639A91D88A
+
+The initial fresh-library import logged two Photon editor initialization errors
+attempting to create already-existing PhotonAppSettings/NetworkProjectConfig
+assets. Import subsequently resolved them, both asset hashes remained identical
+to the main project, all checks passed, and the build succeeded. The subsequent
+Release run had no such exceptions. No Photon configuration/code was changed.
+
+Both clean players remained alive through an eight-second headless startup check,
+loaded the scene/assemblies and produced no managed exceptions:
+  Logs/Task6/clean-Task6-startup.log
+  Logs/Task6/clean-Task6Release-startup.log
+  Logs/Task6/clean-startup-summary.json
+Both logs contain the existing local-STT health probe's two-second Curl timeout
+with STT unavailable, plus expected Null-graphics/video notices. Start STT for
+microphone gameplay. This startup check is not a new rally, rendered UI test or
+live capture test. The recorded full Task 6 rally used an instrumented Development
+build; a full Task 6 Release rally was not repeated. No unexplained test assertion
+failure remains. git diff --check passed. No commit or push was performed.
+The owned verification players and backend were stopped after checks. The user's
+Unity editor and Ollama service were left running. Restart the backend and each
+computer's STT service using the instructions below before manual gameplay.
 
 EXACT UNITY / WINDOWS VERIFICATION INSTRUCTIONS
 
@@ -214,3 +367,4 @@ scores or changed timeout conceal a performance failure.
 Rendering references used:
 https://docs.unity.com/en-us/engine/6000.6/script-reference/unityengine/graphics/rendermeshinstanced
 https://docs.unity3d.com/ja/6000.0/Manual/class-GraphicsSettings.html
+https://docs.unity3d.com/cn/6000.0/Manual/urp/User-Render-Requests.html

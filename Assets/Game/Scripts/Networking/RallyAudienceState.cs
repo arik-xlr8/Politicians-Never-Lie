@@ -12,18 +12,23 @@ public sealed class RallyAudienceState
     private readonly int[,] exposures = new int[2, Count];
     private readonly bool[,] counterRecipients = new bool[2, Count];
     private readonly int[] recipients = new int[2], ties = new int[Count];
-    private readonly double[,] overall = new double[2, 6];
-    private readonly bool[] established = new bool[2];
-    private readonly int[] balances = new int[2];
+    private readonly RallyPoliticalProgress progress;
+    private double[,] overall => progress.Overall;
+    private bool[] established => progress.Established;
+    private int[] balances => progress.Balances;
+    private readonly int cityIndex;
     private readonly HashSet<string> applied = new HashSet<string>();
     private readonly HashSet<int> paidSpeeches = new HashSet<int>();
     private readonly byte[] visuals = new byte[Count];
     public readonly MatchCityData City;
     public RallyCityVoteSnapshot LockedVotes { get; private set; }
 
-    public RallyAudienceState(MatchCityData city, int seed)
+    public RallyAudienceState(MatchCityData city, int seed, RallyPoliticalProgress progress = null, int cityIndex = 0)
     {
         if (city.TotalPercent != 100 || city.Voters != MatchCityGenerator.Population(city.CityId)) throw new ArgumentException("Invalid city.");
+        if (cityIndex < 0 || cityIndex >= MatchCityGenerator.CityCount) throw new ArgumentOutOfRangeException(nameof(cityIndex));
+        this.progress = progress ?? new RallyPoliticalProgress();
+        this.cityIndex = cityIndex;
         City = city;
         int[] distribution = { city.Communism, city.Capitalism, city.Liberalism, city.Socialism, city.Democrat, city.Fascist };
         var random = new System.Random(seed);
@@ -110,10 +115,11 @@ public sealed class RallyAudienceState
     // cannot initialize Overall or pay money. Empty finalized speeches earn zero.
     public RallyDonationReceipt CompleteStage(int speech, int player, RallyAIResult result)
     {
-        if (LockedVotes != null || paidSpeeches.Contains(speech)) return null;
+        if (LockedVotes != null || paidSpeeches.Contains(speech) || progress.Paid.Contains(City.CityId + "/" + speech)) return null;
         if (player < 0 || player > 1 || speech < 0 || speech >= 6) throw new ArgumentException("Invalid speech.");
         if (result != null) Validate(player, result);
         paidSpeeches.Add(speech);
+        progress.Paid.Add(City.CityId + "/" + speech);
         int award = 0;
         if (result != null)
         {
@@ -132,7 +138,9 @@ public sealed class RallyAudienceState
             award = Math.Max(0, Math.Min(1000, (int)Math.Round(5 * (result.Quality + approval / Count), MidpointRounding.AwayFromZero)));
             balances[player] += award;
         }
-        return new RallyDonationReceipt { Speech = speech, Quality = result?.Quality ?? -1, Earned = award, Balance = balances[player] };
+        var receipt = new RallyDonationReceipt { City = cityIndex, Speech = speech, Quality = result?.Quality ?? -1, Earned = award, Balance = balances[player] };
+        progress.History[player].Add(receipt);
+        return receipt;
     }
 
     public int Choice(int npc, int omitCounterPlayer = -1)
@@ -164,5 +172,16 @@ public sealed class RallyCityVoteSnapshot
 [Serializable]
 public sealed class RallyDonationReceipt
 {
-    public int Speech, Quality, Earned, Balance;
+    public int City, Speech, Quality, Earned, Balance;
+}
+
+// Ordinary host memory, shared by successive city audiences. Never replicated.
+// Political arithmetic remains in RallyAudienceState; only its lifetime changes.
+public sealed class RallyPoliticalProgress
+{
+    internal readonly double[,] Overall = new double[2, 6];
+    internal readonly bool[] Established = new bool[2];
+    internal readonly int[] Balances = new int[2];
+    internal readonly HashSet<string> Paid = new HashSet<string>();
+    internal readonly List<RallyDonationReceipt>[] History = { new List<RallyDonationReceipt>(), new List<RallyDonationReceipt>() };
 }

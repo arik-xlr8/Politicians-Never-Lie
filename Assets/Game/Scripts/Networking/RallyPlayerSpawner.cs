@@ -77,7 +77,8 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
     }
 
     private bool IsValidTurnPositioning() => Object != null && Object.IsValid && HasStateAuthority &&
-        spawnedPlayers && match != null && match.IsUsable && match.Phase == MatchPhase.RoleTransition;
+        spawnedPlayers && match != null && match.IsUsable &&
+        (match.Phase == MatchPhase.RoleTransition || match.Phase == MatchPhase.CityPreparation);
 
     private void CleanupPlayers()
     {

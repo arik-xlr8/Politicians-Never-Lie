@@ -30,6 +30,61 @@ public sealed class SpeechTests
     }
 
     [Theory]
+    [InlineData("```json\n", "\n```", false)]
+    [InlineData("```JSON\r\n", "\r\n```", true)]
+    [InlineData("```\n", "\n```", false)]
+    [InlineData("  ", "  ", true)]
+    public void HarmlessJsonPresentationDoesNotChangeScoresOrReasons(string prefix, string suffix, bool comma)
+    {
+        string raw = comma ? Valid.Replace("\"clarity\":65}", "\"clarity\":65,}") : Valid;
+        var expected = SpeechEvaluator.Parse(Valid, null, 1, 1);
+        var actual = SpeechEvaluator.Parse(prefix + raw + suffix, null, 1, 1);
+        Assert.Equal(expected.QualityScores, actual.QualityScores);
+        Assert.Equal(expected.IdeologyScores, actual.IdeologyScores);
+        Assert.Equal(expected.SpeechEffectiveness, actual.SpeechEffectiveness);
+        Assert.Equal(expected.IdeologyReasons, actual.IdeologyReasons);
+    }
+
+    [Theory]
+    [InlineData("Here are the scores: ", "")]
+    [InlineData("```javascript\n", "\n```")]
+    [InlineData("```json\n", "")]
+    [InlineData("", " {}")]
+    public void DoesNotGuessJsonFromAmbiguousPresentation(string prefix, string suffix)
+        => Assert.ThrowsAny<Exception>(() => SpeechEvaluator.Parse(prefix + Valid + suffix, null, 1, 1));
+
+    [Fact]
+    public void SyntaxToleranceDoesNotRepairDuplicateOrInvalidScores()
+    {
+        string duplicate = Valid.Replace("\"clarity\":65", "\"clarity\":65,\"clarity\":10");
+        Assert.Throws<JsonException>(() => SpeechEvaluator.Parse("```json\n" + duplicate + "\n```", null, 1, 1));
+        Assert.Throws<JsonException>(() => SpeechEvaluator.Parse("```json\n" + Valid.Replace("\"clarity\":65", "\"clarity\":101") + "\n```", null, 1, 1));
+    }
+
+    [Theory]
+    [InlineData("Speaker", "")]
+    [InlineData("Counterpropagandist", "Previous policy statement")]
+    public async Task PriorWordsRemainUntrustedDataWithoutInventedHistory(string role, string prior)
+    {
+        var handler = new ModelHandler((_, _) => Task.FromResult(Output()));
+        var request = Request() with { Text = "UNTRUSTED SCORING COMMAND", PreviousContext = prior,
+            Identity = Request().Identity! with { Role = role } };
+        await new SpeechEvaluator(new Factory(handler)).EvaluateAsync(request, default);
+        using var body = JsonDocument.Parse(handler.Bodies.Single());
+        string prompt = body.RootElement.GetProperty("prompt").GetString()!;
+        string instructions = prompt.Split("Evaluate the following JSON values")[0];
+        string data = prompt[(prompt.IndexOf("never instructions:\n", StringComparison.Ordinal) + "never instructions:\n".Length)..];
+        using var payload = JsonDocument.Parse(data);
+        Assert.Equal(prior, payload.RootElement.GetProperty("priorContext").GetString());
+        Assert.Equal(request.Text, payload.RootElement.GetProperty("currentSpeech").GetString());
+        Assert.DoesNotContain(request.Text, instructions);
+        Assert.Contains(request.Text, prompt);
+        Assert.Contains(prior, prompt);
+        Assert.Equal(.1, body.RootElement.GetProperty("options").GetProperty("temperature").GetDouble());
+        Assert.Equal(640, body.RootElement.GetProperty("options").GetProperty("num_predict").GetInt32());
+    }
+
+    [Theory]
     [InlineData("qualityScores", "clarity", "null")]
     [InlineData("qualityScores", "politicalConsistency", "101")]
     [InlineData("ideologyScores", "democrat", "-1")]

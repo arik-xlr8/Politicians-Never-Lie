@@ -3,7 +3,7 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete }
+public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown }
 
 // Correlates an asynchronous final result with one speech on one match object.
 // The host evaluator returns this ticket on Unity's main thread.
@@ -126,6 +126,15 @@ public sealed partial class MatchController : NetworkBehaviour
             case MatchPhase.RoleTransition:
                 if (PhaseTimer.Expired(Runner)) BeginSpeech();
                 break;
+            case MatchPhase.RallyComplete:
+                if (PhaseTimer.Expired(Runner)) AdvanceCampaign();
+                break;
+            case MatchPhase.WaitingForBothPlayersReady:
+                StartCityReadyCountdown();
+                break;
+            case MatchPhase.CityReadyCountdown:
+                if (PhaseTimer.Expired(Runner)) BeginCity(CurrentCityIndex + 1);
+                break;
         }
     }
 
@@ -182,11 +191,7 @@ public sealed partial class MatchController : NetworkBehaviour
         var cities = MatchCityGenerator.Generate(random);
         for (int i = 0; i < cities.Length; i++) Cities.Set(i, cities[i]);
         CitiesGenerated = true;
-        CurrentCityIndex = 0;
-        CreateAudience();
-        FirstSpeaker = random.Next(2) == 0 ? PlayerOne : PlayerTwo;
-        PhaseTimer = TickTimer.CreateFromSeconds(Runner, PreparationSeconds);
-        Phase = MatchPhase.CityPreparation;
+        BeginCity(0);
     }
 
     private PlayerRef OtherPlayer(PlayerRef player) => player == PlayerOne ? PlayerTwo : PlayerOne;
@@ -283,9 +288,7 @@ public sealed partial class MatchController : NetworkBehaviour
         Transcripts?.Expire(TranscriptStatus.Cancelled);
         if (CurrentSpeechIndex == SpeechesPerCity - 1)
         {
-            LockAudienceVotes();
-            PhaseTimer = TickTimer.None;
-            Phase = MatchPhase.RallyComplete;
+            CompleteCampaignCity();
             return;
         }
         CurrentSpeechIndex++;
@@ -308,12 +311,14 @@ public sealed partial class MatchController : NetworkBehaviour
         endRequested = evaluationAcknowledged = false;
         PlayerOneReady = false;
         PlayerTwoReady = false;
+        ResetCityReady();
         Phase = MatchPhase.Cancelled;
         Runner.SessionInfo.IsOpen = false;
     }
 
     public override void Render()
     {
+        if (LocalEvaluation != null && LocalEvaluation.city != CurrentCityIndex) LocalEvaluation = null;
         if (lastObservedPhase == Phase) return;
         lastObservedPhase = Phase;
         PhaseObserved?.Invoke(Phase);

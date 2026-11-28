@@ -20,7 +20,7 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
     private bool ready, complete, leaving, noBypass, reachedCheckpoint;
     private int evaluationEvents, completions, transitionDeadline;
     private bool transcriptFixtures, silencePipeline;
-    private bool serviceFailure;
+    private bool serviceFailure, quickSpeeches;
     private int transcriptEvents;
     private readonly HashSet<string> steps = new HashSet<string>();
     private readonly Dictionary<int, PlayerRef> speeches = new Dictionary<int, PlayerRef>();
@@ -48,6 +48,12 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
         transcriptFixtures = Environment.GetCommandLineArgs().Contains("-task4Transcripts");
         silencePipeline = Environment.GetCommandLineArgs().Contains("-task4Pipeline");
         serviceFailure = Environment.GetCommandLineArgs().Contains("-task4ServiceFailure");
+        quickSpeeches = Environment.GetCommandLineArgs().Contains("-task7QuickSpeeches");
+        if (quickSpeeches)
+        {
+            Require(Debug.isDebugBuild, "Quick fixture requires a Development build.");
+            Write("TEST ONLY focused follow-up: all six speeches end early; prior full-duration evidence is retained separately.");
+        }
         deadline = Time.realtimeSinceStartup + 300;
         launcher = FindFirstObjectByType<FusionLauncher>();
         typeof(FusionLauncher).GetField("roomName", Private).SetValue(launcher, Arg("-task3Session"));
@@ -203,7 +209,7 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
                     Write("AUTH_ATTACKS_REJECTED_AND_MOVEMENT_RESUMED " + match.CurrentSpeechIndex);
                 }
                 float remaining = match.SpeechDeadline.RemainingTime(runner) ?? 0;
-                bool shouldEnd = noBypass || (match.CurrentSpeechIndex != 1 && match.CurrentSpeechIndex != 4);
+                bool shouldEnd = quickSpeeches || noBypass || (match.CurrentSpeechIndex != 1 && match.CurrentSpeechIndex != 4);
                 if (runner.LocalPlayer == match.CurrentSpeaker &&
                     ((shouldEnd && Age > 3.2f) || (match.CurrentSpeechIndex == 4 && remaining <= 0.02f)) && Once("end"))
                 {
@@ -222,7 +228,8 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
                 }
                 Require(match.FinalEvaluationPending && !match.CounterpropagandaWindowOpen && !match.PhaseTimer.IsRunning,
                     "Evaluation did not stop both windows.");
-                if (match.CurrentSpeechIndex == 1) Require(!match.SpeechEndedEarly, "Natural expiry reported early.");
+                if (match.CurrentSpeechIndex == 1 && !quickSpeeches) Require(!match.SpeechEndedEarly, "Natural expiry reported early.");
+                if (quickSpeeches) Require(match.SpeechEndedEarly, "Focused fixture did not end early.");
                 if (match.CurrentSpeechIndex != 1 && match.CurrentSpeechIndex != 4) Require(match.SpeechEndedEarly, "Manual end not early.");
                 if (Age > 0.2f && Once("pending-attacks")) EndRpc(match.CurrentSpeechIndex, match.SpeechStartTick);
                 if (noBypass && Age > 2 && (!silencePipeline || role != "host" ||
@@ -257,8 +264,12 @@ public sealed class RallyTurnSmokeProbe : MonoBehaviour, INetworkRunnerCallbacks
             case MatchPhase.RallyComplete:
                 Require(speeches.Count == 6 && speeches.Values.Count(p => p == match.PlayerOne) == 3 &&
                     speeches.Values.Count(p => p == match.PlayerTwo) == 3 && completions == 1, "Wrong speech counts/completion count.");
-                Require(!match.FinalEvaluationPending && !match.PhaseTimer.IsRunning && !match.CounterpropagandaWindowOpen,
-                    "Rally complete retains active window.");
+                Require(!match.FinalEvaluationPending && !match.SpeechWindowOpen && !match.CounterpropagandaWindowOpen,
+                    "City summary retains an active speech window.");
+                Require(match.CompletedCities == 1 && match.PhaseTimer.IsRunning &&
+                    (match.PhaseTimer.RemainingTime(runner) ?? -1) >= 0 &&
+                    (match.PhaseTimer.RemainingTime(runner) ?? float.MaxValue) <= MatchController.CitySummarySeconds,
+                    "City summary timer/completion incorrect.");
                 Require(evaluationEvents == (role == "host" ? 6 : 0), "Wrong evaluation request count.");
                 if (Age > 2)
                 {

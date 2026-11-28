@@ -4,7 +4,8 @@ param(
     [switch]$NoBypass,
     [switch]$TranscriptFixtures,
     [switch]$SilencePipeline,
-    [switch]$ServiceUnavailable
+    [switch]$ServiceUnavailable,
+    [switch]$QuickSpeeches
 )
 $ErrorActionPreference = 'Stop'
 $player = (Resolve-Path -LiteralPath $PlayerPath).Path
@@ -24,6 +25,7 @@ function Start-Peer([string]$role) {
     if ($TranscriptFixtures) { $arguments += '-task4Transcripts' }
     if ($SilencePipeline) { $arguments += '-task4Pipeline' }
     if ($ServiceUnavailable) { $arguments += '-task4ServiceFailure' }
+    if ($QuickSpeeches) { $arguments += '-task7QuickSpeeches' }
     Start-Process -FilePath $player -ArgumentList $arguments -WindowStyle Hidden -PassThru
 }
 try {

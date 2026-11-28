@@ -21,6 +21,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     private TranscriptRole role;
     private TranscriptStatus failure;
     private UnityWebRequest activeRequest;
+    private byte[] activeWav;
     private readonly Queue<Job> jobs = new Queue<Job>();
     private readonly List<TranscriptAudio.ConfirmedWord> wordHistory = new List<TranscriptAudio.ConfirmedWord>();
     private sealed class Job { public byte[] Wav; public int Index, EndMs, AudioStartMs; }
@@ -60,7 +61,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         }
         if (match == null || !match.IsUsable || match.Phase == MatchPhase.Cancelled)
         { if (windowStarted) StopCaptureAndDiscard(); CheckHealth(); return; }
-        if (windowStarted && (match.CurrentSpeechIndex != ticket.SpeechIndex || match.SpeechStartTick != ticket.StartTick ||
+        if (windowStarted && (match.CurrentCityIndex != ticket.CityIndex || match.CurrentSpeechIndex != ticket.SpeechIndex || match.SpeechStartTick != ticket.StartTick ||
             (match.Phase != MatchPhase.RallySpeech && match.Phase != MatchPhase.AwaitingFinalEvaluation)))
             StopCaptureAndDiscard();
         if (match.SpeechWindowOpen && !windowStarted) BeginCapture();
@@ -155,6 +156,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         string text = "";
         if (job.Wav != null)
         {
+            activeWav = job.Wav;
             float began = Time.realtimeSinceStartup;
             using (var request = new UnityWebRequest(endpoint + "/transcribe", "POST"))
             {
@@ -177,6 +179,7 @@ public sealed class RallyMicrophone : MonoBehaviour
                 catch (Exception error) { Fail(TranscriptStatus.RecognitionFailed, error.Message); }
             }
             Array.Clear(job.Wav, 0, job.Wav.Length);
+            activeWav = null;
         }
         if (failure == TranscriptStatus.Pending && match != null && match.IsUsable &&
             match.SpeechStartTick == ticket.StartTick && job.Index == submitted)
@@ -235,6 +238,10 @@ public sealed class RallyMicrophone : MonoBehaviour
         StopHardware();
         activeRequest?.Abort(); activeRequest?.Dispose(); activeRequest = null;
         StopAllCoroutines(); requestRunning = false;
+        // A stopped coroutine may never resume after SendWebRequest. Own its
+        // managed upload buffer here as well as clearing it on normal completion.
+        if (activeWav != null) Array.Clear(activeWav, 0, activeWav.Length);
+        activeWav = null;
         foreach (var job in jobs) if (job.Wav != null) Array.Clear(job.Wav, 0, job.Wav.Length);
         jobs.Clear(); ReleaseClip(); windowStarted = false;
         wordHistory.Clear();

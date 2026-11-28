@@ -39,7 +39,7 @@ public sealed class AIManager : MonoBehaviour
     private void Update()
     {
         if (match == null || !match.IsUsable || !match.HasStateAuthority) return;
-        if (match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.RallyComplete)
+        if (match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.ElectionNightPending)
         { if (requests.Count > 0) StopRequests(); return; }
         if (match.TestEvaluationEnabled)
         {
@@ -196,6 +196,13 @@ public sealed class AIManager : MonoBehaviour
 
     public void RetryReadiness()
     { if (match != null && match.IsUsable && match.HasStateAuthority && match.Phase == MatchPhase.Lobby && !warming) warmAttempted = false; }
+
+    // Retire request identities at a city boundary, retaining political speech
+    // context for subsequent rallies. Only the host campaign controller calls this.
+    internal void RetireCity()
+    {
+        StopRequests(); records.Clear(); turnTick = -1; acknowledged = false;
+    }
 
     private void Fail(RallyEvaluationRecord record, string error)
     {

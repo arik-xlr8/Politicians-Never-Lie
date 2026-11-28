@@ -85,6 +85,46 @@ public static class RallyAudienceChecks
         noPosition.ApplySegment("missing", 0, true, Fixture(100, 100), null);
         Require(noPosition.Recipients(0) == 0 && noPosition.Visual(0) == 0, "Missing endpoint fabricated influence.");
 
+        // A valid neutral/protest exposure consumes decay; duplicates, missing
+        // positions and out-of-radius segments must not consume it for this NPC.
+        var decay = new RallyAudienceState(sampleCity, 33);
+        Vector3 edge = RallyAudienceState.Position(0) + Vector3.left * 6;
+        decay.ApplySegment("neutral", 0, true, Fixture(50, 50), edge);
+        Require(decay.Recipients(0) == 0 && decay.CounterStrength(0, 0) == 0, "Neutral exposure reserved a recipient.");
+        Require(!decay.ApplySegment("neutral", 0, true, Fixture(100, 100), edge), "Duplicate counter accepted.");
+        decay.ApplySegment("absent", 0, true, Fixture(100, 100), null);
+        decay.ApplySegment("far", 0, true, Fixture(100, 100), edge + Vector3.left);
+        decay.ApplySegment("positive", 0, true, Fixture(100, 100), edge);
+        Require(Math.Abs(decay.CounterStrength(0, 0) - 5) < .00001, "Neutral/missing/outside/duplicate decay accounting.");
+        decay.ApplySegment("protest", 0, true, Fixture(0, 0), edge);
+        decay.ApplySegment("positiveAgain", 0, true, Fixture(100, 100), edge);
+        Require(Math.Abs(decay.CounterStrength(0, 0) - 6.25) < .00001, "Protest exposure did not consume decay.");
+
+        // Exercise the binary cap after stage strength changes, near ties,
+        // saturation and overlapping actors; final recipient history cannot reset.
+        for (int seed = 0; seed < 64; seed++)
+        {
+            var capped = new RallyAudienceState(sampleCity, seed);
+            for (int n = 0; n < 100; n++)
+                for (int p = 0; p < 2; p++)
+                    capped.ApplySegment("counter/" + p + "/" + n, p, true, Fixture(100, 100), RallyAudienceState.Position(n));
+            foreach (int quality in new[] { 0, 49, 50, 51, 99, 100 })
+            {
+                capped.ApplySegment("stageA/" + quality, 0, false, Fixture(quality, quality), null);
+                capped.ApplySegment("stageB/" + quality, 1, false, Fixture(quality, quality), null);
+                for (int p = 0; p < 2; p++)
+                {
+                    int flips = Enumerable.Range(0, 100).Count(n => capped.Choice(n) != capped.Choice(n, p));
+                    Require(flips <= 10 && capped.Recipients(p) == 10, "Counter cap failed after stage replacement/tie/clamp.");
+                    Require(Enumerable.Range(0, 100).All(n => capped.CounterStrength(p, n) <= 20.000001 && capped.Support(p, n) <= 100),
+                        "Geometric series or support became unbounded.");
+                }
+            }
+            var locked = capped.Lock();
+            Require(!capped.ApplySegment("afterLock", 0, true, Fixture(100, 100), edge) && ReferenceEquals(locked, capped.Lock()),
+                "Post-lock segment changed votes.");
+        }
+
         var secret = typeof(MatchController).GetField("audienceState", BindingFlags.Instance | BindingFlags.NonPublic);
         Require(secret != null && secret.IsPrivate, "Secret audience exposed as public field.");
         foreach (var member in typeof(MatchController).GetProperties())
