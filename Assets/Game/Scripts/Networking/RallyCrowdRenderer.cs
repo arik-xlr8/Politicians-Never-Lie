@@ -1,11 +1,14 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// One presenter, four instanced draws, no per-NPC GameObjects, Update callbacks,
+// One presenter with shared instanced imported meshes (four-draw primitive fallback). No per-NPC GameObjects, Update callbacks,
 // network objects, colliders or language-model calls. No secret data is available here.
 public sealed class RallyCrowdRenderer : MonoBehaviour
 {
     private MatchController match;
+    private RallyImportedCrowd imported;
+    public bool UsesImportedModels => imported != null;
+    public int ImportedDrawCalls => imported?.DrawCalls ?? 0;
     private Mesh cube;
     private Material clothes, skin, dark;
     private readonly Matrix4x4[] bodies = new Matrix4x4[100], heads = new Matrix4x4[100], arms = new Matrix4x4[200], feetEyes = new Matrix4x4[400];
@@ -16,6 +19,8 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
     private void Awake()
     {
         match = GetComponent<MatchController>();
+        var models=Resources.Load<RallyCrowdModels>("RallyCrowdModels");
+        if(models!=null && models.Valid)imported=new RallyImportedCrowd(models);
         // Unity's shared built-in cube is read once, and the temporary source is removed.
         var source = GameObject.CreatePrimitive(PrimitiveType.Cube);
         cube = source.GetComponent<MeshFilter>().sharedMesh;
@@ -41,6 +46,7 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
             counterPosition = avatar.transform.position;
         else counterActive = false;
         float time = Time.time;
+        imported?.Begin();
         for (int i = 0; i < 100; i++)
         {
             Vector3 at = RallyAudienceState.Position(i);
@@ -54,6 +60,7 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
             facing[i] = Mathf.MoveTowardsAngle(facing[i], desired, Time.deltaTime * 150);
             float wave = Mathf.Sin(time * (reaction == 2 ? 10 : 5) + i * .73f);
             Quaternion turn = Quaternion.Euler(0, facing[i], 0);
+            if(imported!=null){imported.Add(i,at,turn,reaction,time);continue;}
             bodies[i] = Pose(at, turn, new Vector3(0, 1.04f, 0), Quaternion.Euler(reaction == 1 ? 5 * wave : 0, 0, reaction == 2 ? 2 * wave : 0), new Vector3(.46f, .65f, .28f));
             Quaternion headTurn = Quaternion.Euler(reaction == 2 ? 4 * wave : 0, reaction == 1 ? 12 * wave : 0, 0);
             heads[i] = Pose(at, turn, new Vector3(0, 1.57f, 0), headTurn, new Vector3(.33f, .35f, .32f));
@@ -67,7 +74,8 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
                 feetEyes[i * 4 + 2 + side] = Pose(at, turn, new Vector3(0, 1.57f, 0) + headTurn * new Vector3(sign * .08f, .04f, .166f), headTurn, new Vector3(.045f, .055f, .025f));
             }
         }
-        Draw(clothes, bodies); Draw(skin, heads); Draw(clothes, arms); Draw(dark, feetEyes);
+        if(imported!=null)imported.Draw(time);
+        else { Draw(clothes, bodies); Draw(skin, heads); Draw(clothes, arms); Draw(dark, feetEyes); }
         LastRenderCpuMs = (System.Diagnostics.Stopwatch.GetTimestamp() - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     }
     private static Matrix4x4 Pose(Vector3 root, Quaternion turn, Vector3 offset, Quaternion rotation, Vector3 scale) => Matrix4x4.TRS(root + turn * offset, turn * rotation, scale);

@@ -1620,6 +1620,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3567049309224451974}
   - component: {fileID: 6960871595475219348}
+  - component: {fileID: 4463158761309861637}
   m_Layer: 0
   m_Name: PrototypeRallyArena
   m_TagString: Untagged
@@ -1677,6 +1678,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RallyArena
   stageSpawn: {fileID: 6322946134419013133}
   audienceSpawn: {fileID: 5546580877417938799}
+--- !u!114 &4463158761309861637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6995140070738043632}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87bf4d58f21a48e2a5fefc4d9e2af838, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RallyVisualDressing
+  dressing: {fileID: 879316624511122219, guid: b3951e2ad7525434aa31b29cd6b2a11d, type: 3}
 --- !u!1 &7411697000782705339
 GameObject:
   m_ObjectHideFlags: 0
