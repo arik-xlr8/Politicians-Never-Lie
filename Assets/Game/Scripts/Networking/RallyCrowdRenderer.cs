@@ -30,7 +30,7 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
     private void LateUpdate()
     {
         VisibleSpectators = match != null && match.IsUsable && match.CitiesGenerated &&
-            match.Phase != MatchPhase.Cancelled && match.Phase != MatchPhase.ElectionNightPending && !match.InElectionRoom ? 100 : 0;
+            match.Phase != MatchPhase.Cancelled && match.Phase != MatchPhase.ElectionNightPending && !match.InElectionRoom && !match.InBalcony && !match.InWarehouse && match.Phase != MatchPhase.MatchComplete ? 100 : 0;
         if (VisibleSpectators > 0 && displayedCity != match.CurrentCityIndex)
         { System.Array.Clear(facing, 0, facing.Length); displayedCity = match.CurrentCityIndex; }
         if (VisibleSpectators == 0 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;

@@ -3,7 +3,7 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown, ElectionCounting, PhoneSpendingPending, PhoneSpending, CityResultPending, RunoffSpeech, RunoffEvaluation, CityResultDisplay, ElectionNightComplete }
+public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown, ElectionCounting, PhoneSpendingPending, PhoneSpending, CityResultPending, RunoffSpeech, RunoffEvaluation, CityResultDisplay, ElectionNightComplete, VictoryAnnouncement, BalconySpeech, WarehouseFinalPending, WarehouseInteraction, WarehouseAction, MatchComplete }
 public enum RallySlotOutcome : byte { Pending, Valid, Invalid }
 
 // Correlates an asynchronous final result with one speech on one match object.
@@ -93,7 +93,7 @@ public sealed partial class MatchController : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
-        if (!HasStateAuthority || Phase == MatchPhase.Cancelled) return;
+        if (!HasStateAuthority || Phase == MatchPhase.Cancelled || Phase == MatchPhase.MatchComplete) return;
         RefreshRoster();
         if (Phase == MatchPhase.Cancelled) return;
 
@@ -161,6 +161,12 @@ public sealed partial class MatchController : NetworkBehaviour
                 UpdateRunoff(); break;
             case MatchPhase.CityResultDisplay:
                 AdvanceElectionCity(); break;
+            case MatchPhase.ElectionNightComplete: AnnounceVictory(); break;
+            case MatchPhase.VictoryAnnouncement: BeginBalcony(); break;
+            case MatchPhase.BalconySpeech: UpdateBalcony(); break;
+            case MatchPhase.WarehouseFinalPending: BeginWarehouse(); break;
+            case MatchPhase.WarehouseInteraction:
+            case MatchPhase.WarehouseAction: UpdateWarehouse(); break;
             case MatchPhase.CityReadyCountdown:
                 if (PhaseTimer.Expired(Runner)) BeginCity(CurrentCityIndex + 1);
                 break;
@@ -242,17 +248,18 @@ public sealed partial class MatchController : NetworkBehaviour
         Phase = MatchPhase.RallySpeech;
     }
 
-    public bool CanEndSpeech(PlayerRef player) => SpeechWindowOpen && player != PlayerRef.None && player == CurrentSpeaker;
+    public bool CanEndSpeech(PlayerRef player) => (SpeechWindowOpen && player != PlayerRef.None && player == CurrentSpeaker) || CanEndBalcony(player);
 
     public void EndLocalSpeech()
     {
+        if (CanEndBalcony(Runner.LocalPlayer)) { RPC_EndBalcony(BalconyStartTick); return; }
         if (CanEndSpeech(Runner.LocalPlayer)) RPC_EndSpeech(CurrentCityIndex, CurrentSpeechIndex, SpeechStartTick);
     }
 
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private void RPC_EndSpeech(int cityIndex, int speechIndex, int startTick, RpcInfo info = default)
     {
-        if (!HasStateAuthority || endRequested || !CanEndSpeech(info.Source) ||
+        if (!HasStateAuthority || !SpeechWindowOpen || endRequested || !CanEndSpeech(info.Source) ||
             !Runner.ActivePlayers.Contains(info.Source) || cityIndex != CurrentCityIndex ||
             speechIndex != CurrentSpeechIndex || startTick != SpeechStartTick) return;
         // Consume in simulation, so manual completion and deadline expiry share one path.
@@ -358,7 +365,7 @@ public sealed partial class MatchController : NetworkBehaviour
 
     public void CancelMatch(string reason)
     {
-        if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled) return;
+        if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled || Phase == MatchPhase.MatchComplete) return;
         CancellationReason = reason;
         electionPlan = null;
         ElectionWinner = PlayerRef.None;

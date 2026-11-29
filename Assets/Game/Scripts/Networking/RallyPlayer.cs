@@ -44,7 +44,7 @@ public sealed class RallyPlayer : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if (!HasStateAuthority && !HasInputAuthority) return;
-        bool active = match != null && match.CanMovePlayer(Object.InputAuthority);
+        bool active = match != null && match.CanLookPlayer(Object.InputAuthority);
         Vector3 direction = Vector3.zero;
         if (active && GetInput(out RallyPlayerInput input) && input.GameplayActive &&
             input.SpeechStartTick == match.MovementInputTick)
@@ -54,7 +54,8 @@ public sealed class RallyPlayer : NetworkBehaviour
             Vector2 look = Finite(input.LookDelta) ? input.LookDelta : Vector2.zero;
             Yaw = Mathf.Repeat(Yaw + Mathf.Clamp(look.x, -180f, 180f), 360f);
             Pitch = Mathf.Clamp(Pitch + Mathf.Clamp(look.y, -180f, 180f), -85f, 85f);
-            direction = Quaternion.Euler(0, Yaw, 0) * new Vector3(move.x, 0, move.y);
+            if (match.CanMovePlayer(Object.InputAuthority)) direction = Quaternion.Euler(0, Yaw, 0) * new Vector3(move.x, 0, move.y);
+            else movement.Velocity = Vector3.zero;
         }
         else
         {
@@ -89,6 +90,28 @@ public sealed class RallyPlayer : NetworkBehaviour
         Role = RallyRole.ElectionGuest; Yaw = 0; Pitch = 0;
         movement.Teleport(RallyElectionRoom.Seat(seat), Quaternion.identity);
         movement.Velocity = Vector3.zero;
+        return true;
+    }
+
+    public bool PositionForBalcony()
+    {
+        if (!IsUsable || !HasStateAuthority || match == null || match.Phase != MatchPhase.VictoryAnnouncement ||
+            (Object.InputAuthority != match.PlayerOne && Object.InputAuthority != match.PlayerTwo)) return false;
+        bool winner = Object.InputAuthority == match.ElectionWinner;
+        Role = winner ? RallyRole.BalconyWinner : RallyRole.BalconyObserver;
+        Yaw = 0; Pitch = 20;
+        movement.Teleport(RallyBalcony.Seat(winner), Quaternion.identity); movement.Velocity = Vector3.zero;
+        return true;
+    }
+
+    public bool PositionForWarehouse()
+    {
+        if (!IsUsable || !HasStateAuthority || match == null || match.Phase != MatchPhase.WarehouseFinalPending ||
+            (Object.InputAuthority != match.PlayerOne && Object.InputAuthority != match.PlayerTwo)) return false;
+        bool winner = Object.InputAuthority == match.ElectionWinner;
+        Role = winner ? RallyRole.WarehouseWinner : RallyRole.WarehouseObserver;
+        Yaw = winner ? 0 : 180; Pitch = 0;
+        movement.Teleport(RallyWarehouse.Seat(winner), Quaternion.Euler(0,Yaw,0)); movement.Velocity = Vector3.zero;
         return true;
     }
 

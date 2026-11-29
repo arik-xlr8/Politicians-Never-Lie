@@ -9,10 +9,10 @@ public sealed partial class MatchController
     [Networked] public int ElectionDurationTicks { get; private set; }
     [Networked] public ElectionReportedVotes ReportedVotes { get; private set; }
     private ElectionCountPlan electionPlan;
-    public bool InElectionRoom => IsUsable && (Phase == MatchPhase.ElectionCounting || Phase == MatchPhase.PhoneSpendingPending || Phase == MatchPhase.PhoneSpending || Phase == MatchPhase.CityResultPending || IsRunoff || Phase == MatchPhase.CityResultDisplay || Phase == MatchPhase.ElectionNightComplete);
-    public bool MovementWindowOpen => SpeechWindowOpen || InElectionRoom;
+    public bool InElectionRoom => IsUsable && (Phase == MatchPhase.ElectionCounting || Phase == MatchPhase.PhoneSpendingPending || Phase == MatchPhase.PhoneSpending || Phase == MatchPhase.CityResultPending || IsRunoff || Phase == MatchPhase.CityResultDisplay || Phase == MatchPhase.ElectionNightComplete || Phase == MatchPhase.VictoryAnnouncement);
+    public bool MovementWindowOpen => SpeechWindowOpen || InElectionRoom || InBalcony || (InWarehouse && Phase == MatchPhase.WarehouseInteraction);
     // Reuse the input packet's epoch field; campaign input cannot move election avatars.
-    public int MovementInputTick => InElectionRoom ? ElectionStartTick : SpeechStartTick;
+    public int MovementInputTick => InWarehouse ? WarehouseStartTick : InBalcony ? BalconyStartTick : InElectionRoom ? ElectionStartTick : SpeechStartTick;
 
     private void BeginElectionNight()
     {

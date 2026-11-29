@@ -32,6 +32,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     public float LastLatency { get; private set; }
     public int SegmentIndex => queued;
     public bool IsCapturing => clip != null && !captureStopped;
+    public string SelectedDevice => selectedDevice;
     public string SelectedMicrophone => selectedDevice ?? "Windows default";
     public void CycleMicrophone()
     {
@@ -68,6 +69,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         }
         if (match == null || !match.IsUsable || match.Phase == MatchPhase.Cancelled)
         { if (windowStarted) StopCaptureAndDiscard(); CheckHealth(); return; }
+        if (match.InVictory || match.Phase == MatchPhase.ElectionNightComplete) { StopCaptureAndDiscard(); return; }
         if (windowStarted && (match.CaptureTicket.CityIndex != ticket.CityIndex || match.CaptureTicket.SpeechIndex != ticket.SpeechIndex || match.CaptureTicket.StartTick != ticket.StartTick ||
             !match.CapturePhaseActive))
             StopCaptureAndDiscard();

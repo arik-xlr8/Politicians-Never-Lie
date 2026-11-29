@@ -41,6 +41,9 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool speechWasEnabled;
     private bool commanderWasEnabled;
     private RallyMicrophone rallyMicrophone;
+    private BalconyVoice balconyVoice;
+    private RallyBalcony balcony;
+    public void EnsureBalcony() { if (balcony == null) balcony = new GameObject("Victory balcony").AddComponent<RallyBalcony>(); }
     public MatchController ActiveMatch => !locallyCancelled && runner != null && runner.IsRunning ? match : null;
 
     private void Start()
@@ -48,6 +51,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         Application.runInBackground = true;
         rallyMicrophone = GetComponent<RallyMicrophone>();
         if (rallyMicrophone == null) rallyMicrophone = gameObject.AddComponent<RallyMicrophone>();
+        balconyVoice = gameObject.AddComponent<BalconyVoice>();
         if (menuCamera == null) menuCamera = Camera.main;
         if (menuCamera != null)
         {
@@ -71,7 +75,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private async void StartConnection(GameMode mode)
     {
-        if (connecting || stopping || runner != null) return;
+        if (connecting || stopping || runner != null || completedMatch != null) return;
         if (!RallyDisplayName.TryNormalize(playerName, out var normalizedName, out var nameError))
         { error = "Player Name: " + nameError; return; }
         playerName = normalizedName;
@@ -150,6 +154,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private async void LeaveSession()
     {
+        if (completedMatch != null || (match != null && match.IsUsable && match.Phase == MatchPhase.MatchComplete)) { ReturnToMainMenu(); return; }
         if (runner == null || stopping) return;
         stopping = true;
         rallyMicrophone?.StopCaptureAndDiscard();
@@ -184,6 +189,9 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             match = runner.GetAllBehaviours<MatchController>().FirstOrDefault();
 
         if (match != null && match.InElectionRoom) { EnsureElectionRoom(); electionRoom.ShowPhoneUse(match); }
+        if (match != null && match.InBalcony) { EnsureBalcony(); balcony.SetCelebrating(match.BalconyWindowOpen, match.BalconyStartTick, match.Runner.Tick.Raw, match.Runner.TickRate); }
+        else if (balcony != null) balcony.SetCelebrating(false, 0, 0, 1);
+        UpdateWarehousePresentation();
         RefreshPhoneUI();
 
         if (!locallyCancelled && runner != null && runner.IsRunning && match != null && match.IsUsable && match.Phase == MatchPhase.Lobby &&
@@ -193,7 +201,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             match.SubmitLocalDisplayName(sessionDisplayName);
         }
 
-        if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && HandlePhoneKey()) return;
+        if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && (HandleWarehouseKey() || HandlePhoneKey())) return;
 
         if (ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed) && Application.isFocused)
         {
@@ -300,6 +308,11 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         Arena = null;
         if (electionRoom != null) Destroy(electionRoom.gameObject);
         electionRoom = null;
+        balconyVoice?.StopVoice();
+        if (balcony != null) Destroy(balcony.gameObject);
+        balcony = null;
+        if (warehouse != null) Destroy(warehouse.gameObject);
+        warehouse = null;
     }
 
     public void OnPlayerJoined(NetworkRunner source, PlayerRef player)
@@ -334,9 +347,10 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnShutdown(NetworkRunner source, ShutdownReason reason)
     {
         if (source != runner) return;
+        CaptureCompletedMatch();
         CleanupRallyPresentation();
-        locallyCancelled |= sessionConnected;
-        if (!stopping) error = (locallyCancelled ? "Match cancelled; no winner. " : "Connection ended. ") + reason;
+        locallyCancelled |= sessionConnected && completedMatch == null;
+        if (!stopping && completedMatch == null) error = (locallyCancelled ? "Match cancelled; no winner. " : "Connection ended. ") + reason;
         status = "Disconnected: " + reason;
         match = null;
         runner = null;
@@ -346,7 +360,9 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnDisconnectedFromServer(NetworkRunner source, NetDisconnectReason reason)
     {
         if (source != runner) return;
+        CaptureCompletedMatch();
         CleanupRallyPresentation();
+        if (completedMatch != null) { error=null; status="Match complete"; return; }
         locallyCancelled = true;
         error = "Host disconnected: " + reason + ". Match cancelled; no winner.";
         status = "Disconnected";
@@ -400,7 +416,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnObjectEnterAOI(NetworkRunner source, NetworkObject obj, PlayerRef player) { }
     public void OnSessionListUpdated(NetworkRunner source, List<SessionInfo> sessions) { }
     public void OnCustomAuthenticationResponse(NetworkRunner source, Dictionary<string, object> data) { }
-    public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }
+    public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { if (source == runner) balconyVoice?.Receive(source, player, key, data); }
     public void OnReliableDataProgress(NetworkRunner source, PlayerRef player, ReliableKey key, float progress) { }
     public void OnSceneLoadDone(NetworkRunner source) { }
     public void OnSceneLoadStart(NetworkRunner source) { }

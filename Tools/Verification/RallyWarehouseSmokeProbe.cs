@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Fusion;
+using Newtonsoft.Json;
+using UnityEngine;
+
+// TEST BUILD ONLY. Real Fusion peers and HTTP pipeline, controlled transcripts/results/clocks.
+public sealed class RallyWarehouseSmokeProbe : MonoBehaviour
+{
+    const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+    FusionLauncher launcher; MatchController match; NetworkRunner runner;
+    string role,folder,mode,phase,original; float began,entered; bool done,leaving;
+    int voiceFrames; string protectedState; bool restarting; int actionTick; float completedAt;
+    readonly HashSet<string> once=new HashSet<string>();
+    readonly Dictionary<int,string> finalized=new Dictionary<int,string>();
+    static string Arg(string n){var a=Environment.GetCommandLineArgs();int i=Array.IndexOf(a,n);return i<0?null:a[i+1];}
+    static object Field(object o,string n)=>o.GetType().GetField(n,Hidden|BindingFlags.Public).GetValue(o);
+    static void Field(object o,string n,object v)=>o.GetType().GetField(n,Hidden|BindingFlags.Public).SetValue(o,v);
+    static object Call(object o,string n,params object[] a)=>o.GetType().GetMethod(n,Hidden).Invoke(o,a);
+    void Set(string n,object v)=>typeof(MatchController).GetProperty(n).SetValue(match,v);
+    void Require(bool ok,string s){if(!ok)throw new Exception(s);}
+    void Write(string s)=>File.AppendAllText(Path.Combine(folder,role+"-result.txt"),s+"\n");
+    bool Once(string s)=>once.Add(s);
+    void Publish(string path,string value)
+    {
+        if(File.Exists(path))return;
+        string temporary=path+"."+role+".tmp";
+        File.WriteAllText(temporary,value);File.Move(temporary,path);
+    }
+    Dictionary<int,RallyCityVoteSnapshot> Votes=>(Dictionary<int,RallyCityVoteSnapshot>)Field(match,"cityVoteSnapshots");
+    Dictionary<int,AdjustedCityResult> Adjusted=>(Dictionary<int,AdjustedCityResult>)Field(match,"adjustedCityResults");
+    string Fingerprint()=>JsonConvert.SerializeObject(new {votes=Votes.OrderBy(p=>p.Key).Select(p=>new{p.Key,p.Value.CityId,p.Value.Population,p.Value.FirstVotes,p.Value.SecondVotes,a=Enumerable.Range(0,100).Select(p.Value.Allegiance).ToArray()}),progress=typeof(RallyPoliticalProgress).GetFields(Hidden).Where(f=>f.Name!="Balances").ToDictionary(f=>f.Name,f=>f.GetValue(Field(match,"politicalProgress"))),first=match.FirstOverall,second=match.SecondOverall});
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Boot(){if(Arg("-warehouseRole")!=null)new GameObject("REMOVABLE WAREHOUSE FIXTURE").AddComponent<RallyWarehouseSmokeProbe>();}
+    void Start()
+    {
+        role=Arg("-warehouseRole");folder=Arg("-warehouseOutput");mode=Arg("-warehouseMode");began=Time.realtimeSinceStartup;
+        Application.runInBackground=true;Application.targetFrameRate=60;
+        launcher=FindFirstObjectByType<FusionLauncher>();Field(launcher,"playerName",role=="host"?"\u00c7a\u011fr\u0131 \u0130pek":"\u00d6zg\u00fcr \u015eule");Field(launcher,"roomName",Arg("-warehouseRoom"));
+        Write("CONTROLLED fixture: Fusion peers, synthetic snapshots/quality history/transcripts, actual dedicated PCM transport, accelerated clocks; no physical microphone/Ollama.");
+        Call(launcher,"StartConnection",role=="host"?GameMode.Host:GameMode.Client);
+    }
+    void Update(){if(!done)try{Check();}catch(Exception e){Finish(false,e.ToString());}}
+    void Check()
+    {
+        Require(Time.realtimeSinceStartup-began<100,"Fixture deadline");
+        runner=Field(launcher,"runner") as NetworkRunner;
+        if(leaving && runner==null)
+        {
+            if((bool)Field(launcher,"stopping"))return;
+            if(mode=="disconnect") { Finish(true,"Client clean shutdown");return; }
+            Require(Field(launcher,"completedMatch")==null && !(bool)Field(launcher,"locallyCancelled") && Field(launcher,"localPlayer")==null && launcher.Arena==null && Field(launcher,"warehouse")==null,"Menu cleanup");
+            Require(FindObjectsByType<NetworkRunner>(FindObjectsSortMode.None).Length==0,"Orphan Runner");
+            Require((string)Field(launcher,"playerName")== (role=="host"?"\u00c7a\u011fr\u0131 \u0130pek":"\u00d6zg\u00fcr \u015eule"),"Lost chosen name");
+            if(Once("returned")){Capture("main-menu");Write("PASS menu cleanup; no Runner/avatar/warehouse; name retained");Publish(Path.Combine(folder,role+"-returned"),"ok");}
+            if(!File.Exists(Path.Combine(folder,"host-returned"))||!File.Exists(Path.Combine(folder,"client-returned")))return;
+            if(role=="host"||File.Exists(Path.Combine(folder,"new-host")))
+            { leaving=false;restarting=true;match=null;Field(launcher,"roomName",Arg("-warehouseRoom")+"-new");Call(launcher,"StartConnection",role=="host"?GameMode.Host:GameMode.Client); }
+            return;
+        }
+        if(restarting)
+        {
+            if(runner==null||!runner.IsRunning)return;
+            if(role=="host")Publish(Path.Combine(folder,"new-host"),"ok");
+            match=runner.GetAllBehaviours<MatchController>().FirstOrDefault();
+            if(match!=null&&match.IsUsable&&runner.ActivePlayers.Count()==2&&match.HasDisplayName(match.PlayerOne)&&match.HasDisplayName(match.PlayerTwo))
+            {
+                Require(match.Phase==MatchPhase.Lobby&&match.ElectionWinner==PlayerRef.None&&match.FinalizedElectionCities==0&&match.WarehouseStartTick==0,"Old finale state in new session");
+                Require(FindObjectsByType<NetworkRunner>(FindObjectsSortMode.None).Length==1,"Duplicate Runner");
+                Publish(Path.Combine(folder,role+"-new-session"),"ok");Write("PASS fresh lobby, two original names, one Runner, empty finale/election state");
+                if(File.Exists(Path.Combine(folder,"host-new-session"))&&File.Exists(Path.Combine(folder,"client-new-session")))Finish(true,"Warehouse multiplayer complete");
+            }
+            return;
+        }
+        if((runner==null||!runner.IsRunning) && Field(launcher,"completedMatch")!=null)
+        {
+            Require(!(bool)Field(launcher,"locallyCancelled"),"Completed match shown as cancelled");
+            if(Once("peer-left")){Capture("completed-after-host-left");Write("PASS public completed results retained after Host shutdown");}
+            leaving=true;Call(launcher,"ReturnToMainMenu");return;
+        }
+        if(runner==null||!runner.IsRunning)return;
+        if(match==null){match=runner.GetAllBehaviours<MatchController>().FirstOrDefault();if(match==null)return; if(role=="host"){match.Evaluator.enabled=false;Call(match.Evaluator,"StopRequests");}}
+        if(!match.IsUsable)return;
+        if(match.Phase==MatchPhase.Cancelled)
+        {
+            Require(role=="host"&&File.Exists(Path.Combine(folder,"client-left")),"Unexpected cancellation: "+match.CancellationReason);
+            Require(match.ElectionWinner==PlayerRef.None&&!match.PhaseTimer.IsRunning&&Fingerprint()==original,"Disconnect mutated campaign");
+            Finish(true,"Disconnect cancels; immutable campaign preserved");return;
+        }
+        if(role=="client")Require(Votes.Count==0&&Adjusted.Count==0&&Field(match,"phoneLedger")==null,"Private data leak");
+        if(match.Phase==MatchPhase.Lobby){if(role=="host")Call(match,"ReportAIReadiness",true,"CONTROLLED");if(match.CanSetReady(runner.LocalPlayer)&&!match.ReadyFor(runner.LocalPlayer))match.SetLocalReady(true);return;}
+        string key=match.Phase.ToString();
+        if(phase!=key){phase=key;entered=Time.realtimeSinceStartup;Write("PHASE "+key+" tick="+runner.Tick.Raw+" deadline="+match.PhaseTimer.TargetTick);}
+        float age=Time.realtimeSinceStartup-entered;
+        if(role=="host"&&(match.Phase==MatchPhase.StartingCountdown||match.Phase==MatchPhase.CityPreparation)&&Once(key))Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));
+        if(match.Phase==MatchPhase.RallySpeech)
+        {if(!runner.TryGetPlayerObject(runner.LocalPlayer,out var avatar))return;Publish(Path.Combine(folder,role+"-avatar"),avatar.Id.ToString());if(role=="host"&&File.Exists(Path.Combine(folder,"client-avatar"))&&Once("seed"))Seed();return;}
+        if(!match.InVictory)return;
+        if(role=="host")Require(((System.Collections.ICollection)Field(match.Evaluator,"requests")).Count==0&&match.Evaluator.Records.Count==0,"AI request during victory");
+        var stt=launcher.GetComponent<RallyMicrophone>();Require(!stt.IsCapturing,"STT capture during victory");
+        var rows=match.ElectionResults.ToArray();
+        Require(MatchVictoryRules.TryWinner(rows,match.PlayerOne,match.PlayerTwo,out var winner,out int a,out int b)&&winner==match.ElectionWinner&&a==match.FirstCitiesWon&&b==match.SecondCitiesWon,"Same valid winner/tally");
+        Require(runner.TryGetPlayerObject(runner.LocalPlayer,out var own)&&own.Id.ToString()==File.ReadAllText(Path.Combine(folder,role+"-avatar"))&&own.InputAuthority==runner.LocalPlayer,"Avatar ownership changed");
+        Require(!match.CapturePhaseActive&&!match.LocalCaptureWindowOpen&&!match.CanSetReady(runner.LocalPlayer),"STT/Ready reopened");
+        if(role=="host")Require(Fingerprint()==original&&Protected()==protectedState,"Result/Overall/donation/NPC mutation");
+        if(Once("result")) { Publish(Path.Combine(folder,role+"-winner.json"),JsonConvert.SerializeObject(new{winner=winner.PlayerId,a,b,rows}));Write("PASS winner "+winner.PlayerId+" tally "+a+"-"+b); }
+        if(role=="host"&&File.Exists(Path.Combine(folder,"client-winner.json")))Require(File.ReadAllText(Path.Combine(folder,"host-winner.json"))==File.ReadAllText(Path.Combine(folder,"client-winner.json")),"Peer result mismatch");
+        if(match.Phase==MatchPhase.VictoryAnnouncement)
+        {
+            if(age>.25f&&Once(key+"capture"))Capture("announcement");
+            if(role=="host"&&age>1.2f&&Once(key))Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));
+        }
+        if(match.Phase==MatchPhase.BalconySpeech)
+        {
+            if(Once("balcony-duration"))Require(match.PhaseTimer.TargetTick.Value-match.BalconyStartTick==60*runner.TickRate,"Balcony timer changed");
+            if(age>.5f)
+            {
+                if(mode=="auto"&&role=="host"&&Once("balcony-expire"))Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));
+                else if(mode!="auto"&&runner.LocalPlayer==winner&&Once("balcony-end"))match.EndLocalSpeech();
+            }
+        }
+        if(match.Phase==MatchPhase.WarehouseInteraction)
+        {
+            Require(match.BalconyEndedEarly==(mode!="auto"),"Balcony early/timeout flag");
+            var avatar=own.GetComponent<RallyPlayer>();
+            bool isWinner=runner.LocalPlayer==winner;
+            Require(avatar.Role==(isWinner?RallyRole.WarehouseWinner:RallyRole.WarehouseObserver),"Warehouse roles");
+            Require(match.CanMovePlayer(runner.LocalPlayer)==isWinner && match.CanLookPlayer(runner.LocalPlayer),"Winner movement/observer look");
+            if(!isWinner)Require(Vector3.Distance(own.transform.position,RallyWarehouse.Seat(false))<.2f,"Observer left mark");
+            if(Once("warehouse-timer"))Require(match.PhaseTimer.TargetTick.Value-match.WarehouseStartTick==30*runner.TickRate,"No bounded interaction timer");
+            if(age>.2f&&Once("warehouse-ui")){Call(launcher,"ReleaseGameplayInput");Capture("warehouse-ui");}
+            if(age>.5f&&Once("warehouse-fps")){Call(launcher,"ToggleInteractiveUI");Require((bool)Field(launcher,"gameplayCaptured"),"Warehouse FPS toggle");Capture("warehouse-fps");}
+            if(age>.8f&&Once("invalid"))
+            {
+                Call(match,"RPC_ActivateWarehouse",match.WarehouseStartTick-1,default(RpcInfo));
+                match.ActivateLocalWarehouse(); // both outside reach or wrong owner
+                Call(match,"RPC_EndBalcony",match.BalconyStartTick,default(RpcInfo));
+            }
+            var voice=launcher.GetComponent<BalconyVoice>();
+            if(age>.7f&&voiceFrames<4)
+            {
+                if((bool)Call(voice,"SendFrame",Enumerable.Range(0,BalconyVoice.FrameSamples).Select(i=>(float)Math.Sin(i*.12)*.02f).ToArray()))voiceFrames++;
+            }
+            if(voice.ReceivedFrames==4)Publish(Path.Combine(folder,role+"-duplex"),"4");
+            Require(voice.ReceivedFrames<=4,"Unexpected voice frames");
+            if(age>1.8f&&Once("invalid-passed")){Write("PASS distant/wrong-owner/stale activation rejected; same warehouse interaction");Publish(Path.Combine(folder,role+"-warehouse"),"ok");}
+            if(age>2 && File.Exists(Path.Combine(folder,"host-duplex"))&&File.Exists(Path.Combine(folder,"client-duplex")))
+            {
+                if(mode=="auto")
+                { if(role=="host"&&Once("auto")){Write("PASS duplex PCM, no microphone/STT dependency");Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));} }
+                else
+                {
+                    if(role=="host"&&Once("approach"))
+                    {
+                        Require(runner.TryGetPlayerObject(winner,out var actor),"Missing winner");
+                        actor.GetComponent<NetworkCharacterController>().Teleport(RallyWarehouse.InteractionPoint+Vector3.back,Quaternion.identity);
+                    }
+                    if(isWinner&&match.CanActivateWarehouse(runner.LocalPlayer)&&Once("activate"))
+                    {
+                        // UI blocks E, then explicit FPS interaction uses existing handler.
+                        Call(launcher,"ReleaseGameplayInput");Call(launcher,"HandleWarehouseKey");Require(match.Phase==MatchPhase.WarehouseInteraction,"UI E activation");
+                        Call(launcher,"ToggleInteractiveUI");
+                    }
+                    if(isWinner&&once.Contains("activate")&&Time.frameCount>(int)Field(launcher,"uiToggleFrame")&&Once("trigger"))
+                    { Call(launcher,"HandleWarehouseKey");match.ActivateLocalWarehouse();match.ActivateLocalWarehouse(); }
+                }
+            }
+        }
+        if(match.Phase==MatchPhase.WarehouseAction && phase==MatchPhase.WarehouseAction.ToString())
+        {
+            Require(match.WarehouseAutomatic==(mode=="auto"),"Manual/fallback marker");
+            Require(!match.CanMovePlayer(runner.LocalPlayer)&&!match.CanEndSpeech(runner.LocalPlayer),"Controls during script");
+            if(Once("action"))
+            {
+                actionTick=match.WarehouseActionTick;
+                Require(match.PhaseTimer.TargetTick.Value-actionTick==6*runner.TickRate,"Script duration");
+                Publish(Path.Combine(folder,role+"-action"),actionTick.ToString());
+                Call(match,"RPC_ActivateWarehouse",match.WarehouseStartTick,default(RpcInfo));
+                Call(match,"RPC_ActivateWarehouse",match.WarehouseStartTick-1,default(RpcInfo));
+            }
+            Require(actionTick==match.WarehouseActionTick,"Action retriggered");
+            if(File.Exists(Path.Combine(folder,"host-action"))&&File.Exists(Path.Combine(folder,"client-action")))Require(File.ReadAllText(Path.Combine(folder,"host-action"))==File.ReadAllText(Path.Combine(folder,"client-action")),"Script epoch mismatch");
+            if(age>1.3f&&Once("bang")){Capture("theatrical-action");Write("PASS same action epoch, six-second deadline, duplicate rejected, unchanged outcomes");}
+            if(mode=="disconnect"&&role=="client"&&age>1.8f){Leave();return;}
+            if(age>3.5f&&Once("fade"))Capture("fade");
+            // Six seconds actually elapse; expensive sixty-second balcony/30-second idle use accelerated clocks.
+        }
+        if(match.Phase==MatchPhase.MatchComplete)
+        {
+            if(completedAt==0)completedAt=Time.realtimeSinceStartup;
+            Require(!match.PhaseTimer.IsRunning&&match.MatchCompleteTick-actionTick==6*runner.TickRate,"Terminal at exact host deadline");
+            if(age>.3f&&Once("complete"))
+            {
+                var voice=launcher.GetComponent<BalconyVoice>();Require(Field(voice,"input")==null&&Field(voice,"output")==null,"Final audio cleanup");
+                Require(!(bool)Call(voice,"SendFrame",new float[BalconyVoice.FrameSamples]),"Audio after completion");
+                Require(Field(launcher,"completedMatch")!=null,"Public result cache missing");
+                Call(match,"RPC_ActivateWarehouse",match.WarehouseStartTick,default(RpcInfo));
+                if(role=="host")match.CancelMatch("Must not cancel a completed match");
+                Require(match.Phase==MatchPhase.MatchComplete&&match.ElectionWinner==winner,"Terminal cancellation");
+                Capture("match-complete");Write("PASS terminal results preserved, no AI/STT/finance/vote effects, audio stopped");
+                Publish(Path.Combine(folder,role+"-complete"),"ok");
+            }
+            bool firstLeave = mode=="client" ? role=="client" : role=="host";
+            if(age>1.3f&&File.Exists(Path.Combine(folder,"host-complete"))&&File.Exists(Path.Combine(folder,"client-complete"))&&match.CanReturnFromComplete &&
+                (firstLeave||File.Exists(Path.Combine(folder,mode=="client"?"client-returned":"host-returned"))))
+            { leaving=true;Call(launcher,"ReturnToMainMenu"); }
+        }
+    }
+
+    string Protected()=>JsonConvert.SerializeObject(new{results=match.ElectionResults.ToArray(),balance=((RallyPoliticalProgress)Field(match,"politicalProgress")).Balances,visuals=match.AudienceVisuals.ToArray(),adjusted=Adjusted});
+    void Seed()
+    {
+        int firstWins=mode=="client"?1:mode=="auto"?5:3;
+        for(int i=0;i<5;i++)
+        {
+            var city=match.Cities[i];int first=i<firstWins?51:0;
+            var snapshot=new RallyCityVoteSnapshot(city.CityId,city.Voters,first,Enumerable.Range(0,100).Select(n=>n<first?0:1).ToArray());Votes.Add(i,snapshot);
+            match.ElectionResults.Set(i,new ElectionFinalResult{Revealed=true,CityId=city.CityId,Population=city.Voters,BeforeFirst=snapshot.FirstVotes,FinalFirst=snapshot.FirstVotes,FinalSecond=snapshot.SecondVotes,Winner=i<firstWins?match.PlayerOne:match.PlayerTwo,Method=1});
+        }
+        Set("FirstCitiesWon",firstWins);Set("SecondCitiesWon",5-firstWins);Set("FinalizedElectionCities",5);Set("ElectionWinner",firstWins>=3?match.PlayerOne:match.PlayerTwo);
+        Set("CurrentCityIndex",4);Set("CompletedCities",5);Set("CurrentSpeechIndex",5);Set("ElectionCityIndex",4);
+        match.Transcripts?.Expire(TranscriptStatus.Cancelled);Set("PhaseTimer",TickTimer.None);Set("Phase",MatchPhase.ElectionNightComplete);
+        original=Fingerprint();protectedState=Protected();
+        // Restore evaluator to prove the new phases don't issue requests. No service required.
+        match.Evaluator.enabled=true;Write("PASS seeded 5 immutable finalized city records; service-independent boundary");
+    }
+    void Capture(string name){ScreenCapture.CaptureScreenshot(Path.Combine(folder,role+"-"+name+".png"));Write("CAPTURE "+name+" "+Screen.width+"x"+Screen.height);}
+    void Leave(){if(leaving)return;leaving=true;Publish(Path.Combine(folder,"client-left"),"ok");Call(launcher,"LeaveSession");}
+    void Finish(bool pass,string reason){if(done)return;done=true;Write((pass?"PASS ":"FAIL ")+reason);Application.Quit(pass?0:1);}
+}

@@ -21,7 +21,8 @@ public sealed partial class MatchController
     public bool PhoneWindowOpen => IsUsable && Phase == MatchPhase.PhoneSpending && !PhaseTimer.Expired(Runner);
     public bool PhoneInUseFor(PlayerRef player) => IsUsable && player != PlayerRef.None &&
         ((player == PlayerOne && FirstPhoneInUse) || (player == PlayerTwo && SecondPhoneInUse));
-    public bool CanMovePlayer(PlayerRef player) => MovementWindowOpen && !PhoneInUseFor(player);
+    public bool CanMovePlayer(PlayerRef player) => MovementWindowOpen && !PhoneInUseFor(player) && (!InWarehouse || player == ElectionWinner);
+    public bool CanLookPlayer(PlayerRef player) => CanMovePlayer(player) || (IsUsable && Phase == MatchPhase.WarehouseInteraction && (player == PlayerOne || player == PlayerTwo));
     public bool NearOwnPhone(PlayerRef player)
     {
         if (!IsUsable) return false;
