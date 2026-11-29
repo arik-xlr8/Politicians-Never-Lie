@@ -47,7 +47,7 @@ public sealed class RallyCrowdRenderer : MonoBehaviour
             int visual = match.AudienceVisuals[i], reaction = visual & 3;
             // The first speaker's intermission has neutral body language as approved.
             // This is a phase presentation rule, not a fabricated assessment.
-            if (match.Phase == MatchPhase.RoleTransition && match.CurrentSpeechIndex == 1) reaction = 0;
+            if (match.Phase == MatchPhase.RoleTransition && match.CurrentSpeechIndex == 0) reaction = 0;
             bool looking = counterActive && (visual & 4) != 0 && (counterPosition - at).sqrMagnitude <= 36;
             Vector3 direction = (looking ? counterPosition : target) - at;
             float desired = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;

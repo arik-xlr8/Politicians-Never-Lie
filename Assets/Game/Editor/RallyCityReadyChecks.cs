@@ -10,11 +10,11 @@ public static class RallyCityReadyChecks
     {
         RallyCampaignChecks.RunChecks();
         if (MatchController.CityReadyCountdownSeconds != 3 || MatchController.CitySummarySeconds != 10 ||
-            MatchController.PreparationSeconds != 15 || AIManager.CriticalTimeoutSeconds != 20 ||
+            MatchController.PreparationSeconds != 15 || AIManager.CriticalTimeoutSeconds != 120 ||
             (int)MatchPhase.ElectionNightPending != 8 || (int)MatchPhase.WaitingForBothPlayersReady != 9 ||
             (int)MatchPhase.CityReadyCountdown != 10)
             throw new InvalidOperationException("Ready gate changed approved timings or existing phase values.");
-        Debug.Log("TASK7.5 PHASE A CHECKS PASSED: Task 1-7 model checks; appended phases; 10/3/15-second transition and 20-second AI deadline.");
+        Debug.Log("TASK7.5 PHASE A CHECKS PASSED: Task 1-7 model checks; appended phases; 10/3/15-second transition and 120-second AI deadline.");
     }
     [MenuItem("Tools/Political Mayhem/Task 7.5 Phase A/Build Windows development")]
     public static void BuildWindows() => Build(BuildOptions.Development, "Builds/Task7_5PhaseA/PoliticiansNeverLie.exe");

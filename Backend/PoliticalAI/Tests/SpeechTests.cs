@@ -151,17 +151,54 @@ public sealed class SpeechTests
     }
 
     [Fact]
-    public async Task CriticalDeadlineIsExactlyTwentySecondsIncludingQueueWait()
+    public async Task CriticalDeadlineIsExactly120SecondsIncludingQueueWait()
     {
-        Assert.Equal(20, SpeechEvaluator.CriticalTimeoutSeconds);
+        Assert.Equal(120, SpeechEvaluator.CriticalTimeoutSeconds);
+        var clock = new ManualSpeechClock();
         var handler = new ModelHandler(async (_, token) => { await Task.Delay(Timeout.Infinite, token); return Output(); });
-        var service = new SpeechEvaluator(new Factory(handler)); var watch = Stopwatch.StartNew();
+        var service = new SpeechEvaluator(new Factory(handler), clock);
         var first = service.EvaluateAsync(Request(), default);
         var second = service.EvaluateAsync(Request(2), default);
+        clock.Advance(119);
+        Assert.False(first.IsCompleted); Assert.False(second.IsCompleted);
+        Assert.Single(handler.Bodies); // Second request is still queued, with its own running deadline.
+        clock.Advance(1);
         var errors = await Task.WhenAll(Assert.ThrowsAsync<SpeechException>(() => first), Assert.ThrowsAsync<SpeechException>(() => second));
         Assert.All(errors, e => Assert.Equal(504, e.Status));
-        Assert.InRange(watch.Elapsed.TotalSeconds, 19.8, 23);
         Assert.True(handler.Cancelled);
+    }
+
+    [Theory]
+    [InlineData(119, true)]
+    [InlineData(119.999, true)]
+    [InlineData(120, false)]
+    [InlineData(120.001, false)]
+    public async Task ValidResponseMustArriveBeforeTheDeadline(double elapsed, bool accepted)
+    {
+        var clock = new ManualSpeechClock();
+        var handler = new ModelHandler((_, _) => { clock.Advance(elapsed); return Task.FromResult(Output()); });
+        var service = new SpeechEvaluator(new Factory(handler), clock);
+        if (accepted)
+        {
+            var result = await service.EvaluateAsync(Request(), default);
+            Assert.Equal(elapsed, result.LatencySeconds, 3); Assert.Equal(63, result.SpeechEffectiveness);
+        }
+        else Assert.Equal(504, (await Assert.ThrowsAsync<SpeechException>(() => service.EvaluateAsync(Request(), default))).Status);
+    }
+
+    [Fact]
+    public async Task QueuedPairCanSucceedNearDeadlineWithoutResettingWaitTime()
+    {
+        var clock = new ManualSpeechClock();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        var handler = new ModelHandler(async (_, token) => { if (++calls == 1) await release.Task.WaitAsync(token); return Output(); });
+        var service = new SpeechEvaluator(new Factory(handler), clock);
+        var first = service.EvaluateAsync(Request(), default); var second = service.EvaluateAsync(Request(2), default);
+        clock.Advance(119.99); release.SetResult();
+        var pair = await Task.WhenAll(first, second);
+        Assert.All(pair, r => Assert.Equal(119.99, r.LatencySeconds, 2));
+        Assert.Equal(1, handler.MaxConcurrent); Assert.Equal(2, handler.Bodies.Count);
     }
 
     [Theory]

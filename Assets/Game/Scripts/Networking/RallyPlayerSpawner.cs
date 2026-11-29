@@ -43,7 +43,7 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
     {
         if (Runner.TryGetPlayerObject(player, out var existing) && existing != null && existing.IsValid)
             throw new InvalidOperationException("Player already has an avatar.");
-        var launcher = Runner.GetComponentInParent<FusionLauncher>();
+        var launcher = Runner.GetComponent<RallySessionLink>()?.Launcher;
         if (launcher == null || launcher.Arena == null || playerPrefab == null)
             throw new InvalidOperationException("Rally arena or player prefab is missing.");
         bool speaker = player == match.CurrentSpeaker;

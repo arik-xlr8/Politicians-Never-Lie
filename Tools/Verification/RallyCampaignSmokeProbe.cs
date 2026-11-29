@@ -215,6 +215,8 @@ public sealed class RallyCampaignSmokeProbe : MonoBehaviour
             if (final && player == match.CurrentSpeaker) { stale = record; staleTicket = match.EvaluationTicket; }
         }
         Require(match.TryCompleteFinalEvaluation(match.EvaluationTicket) && !match.TryCompleteFinalEvaluation(match.EvaluationTicket), "Final gate or duplicate completion.");
+        // Phase F publishes final views only after both finals commit atomically.
+        foreach (var record in Records.Where(r => r.Identity.final)) { match.SendEvaluationView(record); ObserveFinal(record); }
     }
     private void ObserveFinal(RallyEvaluationRecord record)
     {

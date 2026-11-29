@@ -1,13 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Fusion;
 using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-100)]
-public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
+public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 {
     [SerializeField] private NetworkObject matchPrefab;
     [SerializeField] private RallyArena arenaPrefab;
@@ -18,11 +19,16 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool menuCameraWasEnabled;
     private bool menuListenerWasEnabled;
     private bool gameplayCaptured;
+    private bool tabWasDown;
+    private int uiToggleFrame = -1;
     private Vector2 moveInput;
     private Vector2 pendingLook;
     private NetworkRunner runner;
     private MatchController match;
     private string roomName = "PoliticalRoom01";
+    private string playerName = "";
+    private string sessionDisplayName;
+    private float nextNameSubmitAt;
     private string status = "Not connected";
     private string error;
     private bool connecting;
@@ -30,8 +36,6 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool sessionConnected;
     private bool locallyCancelled;
     private bool showAITools;
-    private Vector2 lobbyScroll;
-    private Vector2 campaignScroll, audienceScroll;
     private SpeechEvaluationClient speechPanel;
     private CommanderClient commanderPanel;
     private bool speechWasEnabled;
@@ -68,6 +72,9 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private async void StartConnection(GameMode mode)
     {
         if (connecting || stopping || runner != null) return;
+        if (!RallyDisplayName.TryNormalize(playerName, out var normalizedName, out var nameError))
+        { error = "Player Name: " + nameError; return; }
+        playerName = normalizedName;
         if (matchPrefab == null || arenaPrefab == null)
         {
             error = "Match or arena prefab is missing on NetworkManager / FusionLauncher.";
@@ -79,19 +86,25 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             return;
         }
 
+        int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+        if (sceneIndex < 0) { error = "The active scene must be included in the build."; return; }
+        var sceneInfo = new NetworkSceneInfo();
+        sceneInfo.AddSceneRef(SceneRef.FromIndex(sceneIndex), LoadSceneMode.Additive);
         connecting = true;
+        sessionDisplayName = normalizedName;
+        nextNameSubmitAt = 0;
         sessionConnected = false;
         locallyCancelled = false;
         error = null;
+        SelectPanel(RallyHudPanel.None); historyCity = -1; historyOrdinal = 0; historyCounter = false; uiPhase = null;
         match = null;
         status = "Connecting...";
         Arena = Instantiate(arenaPrefab, Vector3.zero, Quaternion.identity);
         Arena.name = "Prototype Rally Arena";
         Physics.SyncTransforms();
-        // Exactly one runner per session. Its disposable child keeps the menu alive
-        // when Fusion destroys the runner after a transport failure or shutdown.
+        // Exactly one disposable root runner per session; Fusion owns its lifetime.
         var sessionObject = new GameObject("Fusion Session");
-        sessionObject.transform.SetParent(transform);
+        sessionObject.AddComponent<RallySessionLink>().Launcher = this;
         var sessionRunner = sessionObject.AddComponent<NetworkRunner>();
         runner = sessionRunner;
         runner.ProvideInput = true;
@@ -104,6 +117,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 SessionName = roomName.Trim(),
                 PlayerCount = 2,
                 EnableClientSessionCreation = false,
+                Scene = sceneInfo,
                 SceneManager = sessionObject.AddComponent<NetworkSceneManagerDefault>()
             });
             if (result.Ok && runner == sessionRunner && sessionRunner.IsRunning)
@@ -158,10 +172,33 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (showDebug)
+        {
+            if (!diagnosticsVisibleLastFrame) frameDiagnostics.Reset();
+            frameDiagnostics.Sample(Time.unscaledDeltaTime);
+        }
+        diagnosticsVisibleLastFrame = showDebug;
+#endif
         if (runner != null && runner.IsRunning && (match == null || !match.IsUsable))
             match = runner.GetAllBehaviours<MatchController>().FirstOrDefault();
 
-        if (!CanPlayFPS() || !Application.isFocused || Cursor.lockState != CursorLockMode.Locked ||
+        if (!locallyCancelled && runner != null && runner.IsRunning && match != null && match.IsUsable && match.Phase == MatchPhase.Lobby &&
+            !string.IsNullOrEmpty(sessionDisplayName) && !match.HasDisplayName(runner.LocalPlayer) && Time.unscaledTime >= nextNameSubmitAt)
+        {
+            nextNameSubmitAt = Time.unscaledTime + .5f;
+            match.SubmitLocalDisplayName(sessionDisplayName);
+        }
+
+        if (ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed) && Application.isFocused)
+        {
+            ToggleInteractiveUI(); return;
+        }
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            SelectPanel(RallyHudPanel.None); ReleaseGameplayInput(); return;
+        }
+        if (!CanPlayFPS() || selectedPanel != RallyHudPanel.None || showDebug || !Application.isFocused || Cursor.lockState != CursorLockMode.Locked ||
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
         {
             ReleaseGameplayInput();
@@ -183,12 +220,27 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         match != null && match.SpeechWindowOpen &&
         localPlayer != null && localPlayer.IsUsable;
 
+    private bool ConsumeTabPress(bool down)
+    {
+        bool edge = down && !tabWasDown; tabWasDown = down; return edge;
+    }
+    private void ToggleInteractiveUI()
+    {
+        uiToggleFrame = Time.frameCount;
+        bool wasCaptured = gameplayCaptured;
+        SelectPanel(RallyHudPanel.None);
+        if (Event.current != null) GUI.FocusControl(null); GUIUtility.keyboardControl = 0;
+        if (!wasCaptured && CanPlayFPS()) EnterGameplayInput();
+        // Lobby/preparation/summary/Ready have no authorized FPS movement.
+        // Keep their mandatory actions accessible with a free cursor.
+    }
+
     private void EnterGameplayInput()
     {
         if (!CanPlayFPS() || showAITools) return;
-        // The only capture action is this explicit button. Never capture by clicking
-        // the world behind an IMGUI text field, or automatically while AI tools are open.
-        GUI.FocusControl(null);
+        selectedPanel = RallyHudPanel.None; showDebug = false;
+        // Only an explicit Tab edge captures; never a click through a panel.
+        if (Event.current != null) GUI.FocusControl(null);
         GUIUtility.keyboardControl = 0;
         moveInput = pendingLook = Vector2.zero;
         gameplayCaptured = true;
@@ -199,7 +251,6 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private void ReleaseGameplayInput()
     {
         moveInput = pendingLook = Vector2.zero;
-        if (!gameplayCaptured) return;
         gameplayCaptured = false;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -230,6 +281,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void CleanupRallyPresentation()
     {
+        sessionDisplayName = null; nextNameSubmitAt = 0;
         rallyMicrophone?.StopCaptureAndDiscard();
         ReleaseGameplayInput();
         if (localPlayer != null)
@@ -239,224 +291,6 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
         if (Arena != null) Destroy(Arena.gameObject);
         Arena = null;
-    }
-
-    private void OnGUI()
-    {
-        if (match != null && match.IsUsable &&
-            (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.ElectionNightPending ||
-             match.Phase == MatchPhase.WaitingForBothPlayersReady || match.Phase == MatchPhase.CityReadyCountdown))
-        {
-            float summaryWidth = Mathf.Min(660, Screen.width - 40);
-            GUILayout.BeginArea(new Rect((Screen.width - summaryWidth) / 2, 20, summaryWidth, Screen.height - 40), GUI.skin.box);
-            campaignScroll = GUILayout.BeginScrollView(campaignScroll);
-            if (match.TestEvaluationEnabled) GUILayout.Label("TEST ONLY: manual progression; no evaluated city votes or donations.");
-            if (match.Phase == MatchPhase.ElectionNightPending)
-            {
-                GUILayout.Label("CAMPAIGN COMPLETE - ALL FIVE CITIES COMPLETED");
-                GUILayout.Label("Election night pending. Results remain private; no winner has been decided.");
-            }
-            else
-            {
-                GUILayout.Label("CITY COMPLETE: " + MatchCityGenerator.CityName(match.Cities[match.CurrentCityIndex].CityId));
-                GUILayout.Label("Completed " + match.CompletedCities + "/5 cities.");
-                if (match.Phase == MatchPhase.RallyComplete)
-                    GUILayout.Label((match.CompletedCities < 5 ? "Ready screen" : "Election-night checkpoint") + " in " +
-                        Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
-                else
-                {
-                    GUILayout.Label(PlayerLabel(match.PlayerOne) + ": " + (match.CityPlayerOneReady ? "READY" : "Not ready"));
-                    GUILayout.Label(PlayerLabel(match.PlayerTwo) + ": " + (match.CityPlayerTwoReady ? "READY" : "Not ready"));
-                    if (match.Phase == MatchPhase.WaitingForBothPlayersReady)
-                    {
-                        GUILayout.Label("Waiting for both players to press Ready for the next city.");
-                        bool enabled = GUI.enabled;
-                        GUI.enabled = enabled && match.CanReadyForNextCity(runner.LocalPlayer);
-                        if (GUILayout.Button(match.CityReadyFor(runner.LocalPlayer) ? "READY - waiting for other player" : "READY FOR NEXT CITY", GUILayout.Height(35)))
-                            match.ReadyForNextCity();
-                        GUI.enabled = enabled;
-                    }
-                    else GUILayout.Label("Next city preparation in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
-                }
-            }
-            match.DrawAudienceStatus();
-            GUILayout.EndScrollView();
-            if (GUILayout.Button("LEAVE SESSION")) LeaveSession();
-            GUILayout.EndArea();
-            return;
-        }
-        if (gameplayCaptured)
-        {
-            GUI.Label(new Rect(20, 20, 450, 25), "WASD: walk | Mouse: look | Esc: lobby / AI tools");
-            GUILayout.BeginArea(new Rect(20, 50, 450, 180), GUI.skin.box);
-            DrawRallyStatus(false);
-            GUILayout.EndArea();
-            GUILayout.BeginArea(new Rect(20, 240, 450, Mathf.Max(100, Screen.height - 260)), GUI.skin.box);
-            rallyMicrophone?.DrawStatus(false);
-            match?.DrawEvaluationStatus(false);
-            GUILayout.EndArea();
-            if (match != null && match.IsUsable)
-            {
-                GUILayout.BeginArea(new Rect(Mathf.Max(480, Screen.width - 390), 20, 370, Screen.height - 40), GUI.skin.box);
-                audienceScroll = GUILayout.BeginScrollView(audienceScroll);
-                match.DrawAudienceStatus();
-                GUILayout.EndScrollView();
-                GUILayout.EndArea();
-            }
-            GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
-            return;
-        }
-        bool previousEnabled = GUI.enabled;
-        float width = Mathf.Max(240, Mathf.Min(450, Screen.width - 40));
-        GUILayout.BeginArea(new Rect(20, 20, width, 240), GUI.skin.box);
-        GUILayout.Label("POLITICIANS NEVER LIE");
-        GUI.enabled = previousEnabled && !connecting && !stopping && runner == null;
-        roomName = GUILayout.TextField(roomName, 64);
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("CREATE ROOM (HOST)", GUILayout.Height(30))) StartConnection(GameMode.Host);
-        if (GUILayout.Button("JOIN ROOM (CLIENT)", GUILayout.Height(30))) StartConnection(GameMode.Client);
-        GUILayout.EndHorizontal();
-        GUI.enabled = previousEnabled;
-        GUILayout.Label("Status: " + status);
-        int count = runner != null && runner.IsRunning ? runner.ActivePlayers.Count() : 0;
-        GUILayout.Label("Connected players: " + count + "/2");
-        GUILayout.Label("Match phase: " + (locallyCancelled ? "Cancelled" :
-            match != null && match.IsUsable ? match.Phase.ToString() : "Lobby"));
-        GUILayout.BeginHorizontal();
-        // Commander cancels its request on disable. Keep its panel available until
-        // that existing request finishes instead of interrupting it when switching tabs.
-        GUI.enabled = previousEnabled && (commanderPanel == null || !commanderPanel.IsLoading);
-        if (GUILayout.Button(showAITools ? "SHOW LOBBY" : "AI TOOLS")) SetAIToolsVisible(!showAITools);
-        GUI.enabled = previousEnabled && runner != null && runner.IsRunning && !stopping;
-        if (GUILayout.Button("LEAVE SESSION")) LeaveSession();
-        GUI.enabled = previousEnabled;
-        GUILayout.EndHorizontal();
-        if (!string.IsNullOrEmpty(error)) DrawError(error);
-        else if (match != null && match.IsUsable && match.Phase == MatchPhase.Cancelled)
-            DrawError(match.CancellationReason.ToString());
-        GUILayout.EndArea();
-
-        if (!showAITools)
-        {
-            GUILayout.BeginArea(new Rect(20, 270, width, Mathf.Max(100, Screen.height - 290)), GUI.skin.box);
-            lobbyScroll = GUILayout.BeginScrollView(lobbyScroll);
-            DrawLobby();
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-        GUI.enabled = previousEnabled;
-    }
-
-    private static void DrawError(string message)
-    {
-        Color oldColor = GUI.contentColor;
-        GUI.contentColor = new Color(1f, 0.45f, 0.35f);
-        GUILayout.Label("ERROR: " + message, new GUIStyle(GUI.skin.label) { wordWrap = true });
-        GUI.contentColor = oldColor;
-    }
-
-    private void DrawLobby()
-    {
-        GUILayout.Label("LOBBY / MATCH INITIALIZATION");
-        rallyMicrophone?.DrawStatus(true);
-        if (locallyCancelled) { GUILayout.Label("Cancelled - no winner. Create or join a new session."); return; }
-        if (match == null || !match.IsUsable)
-        {
-            GUILayout.Label(runner != null ? "Waiting for the host's match state..." : "Create or join a two-player room.");
-            return;
-        }
-        match.DrawEvaluationStatus(true);
-        match.DrawAudienceStatus();
-        GUILayout.Label(PlayerLabel(match.PlayerOne) + ": " + (match.PlayerOneReady ? "READY" : "Not ready"));
-        GUILayout.Label(PlayerLabel(match.PlayerTwo) + ": " + (match.PlayerTwoReady ? "READY" : "Not ready"));
-        bool previousEnabled = GUI.enabled;
-        GUI.enabled = previousEnabled && match.CanSetReady(runner.LocalPlayer);
-        bool ready = match.ReadyFor(runner.LocalPlayer);
-        if (GUILayout.Button(ready ? "NOT READY" : "READY", GUILayout.Height(35))) match.SetLocalReady(!ready);
-        GUI.enabled = previousEnabled;
-        if (match.Phase == MatchPhase.Lobby && match.HasStateAuthority)
-        {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            bool testEvaluation = GUILayout.Toggle(match.TestEvaluationEnabled, "TEST ONLY: enable manual evaluation acknowledgment");
-            if (testEvaluation != match.TestEvaluationEnabled) match.SetTestEvaluationEnabled(testEvaluation);
-#endif
-        }
-        DrawRallyStatus(true);
-        if (match.Phase == MatchPhase.StartingCountdown || match.Phase == MatchPhase.CityPreparation)
-        {
-            int seconds = Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0);
-            GUILayout.Label((match.Phase == MatchPhase.StartingCountdown ? "Match starts in: " : "Preparation: ") + seconds + "s");
-            GUILayout.Label("Ready states are locked during the match.");
-        }
-        if (match.CitiesGenerated && match.CurrentCityIndex >= 0)
-        {
-            var city = match.Cities[match.CurrentCityIndex];
-            GUILayout.Space(8);
-            GUILayout.Label("Current city: " + MatchCityGenerator.CityName(city.CityId));
-            GUILayout.Label("Voter population: " + city.Voters.ToString("N0"));
-            GUILayout.Label("communism: " + city.Communism + "%");
-            GUILayout.Label("capitalism: " + city.Capitalism + "%");
-            GUILayout.Label("liberalism: " + city.Liberalism + "%");
-            GUILayout.Label("socialism: " + city.Socialism + "%");
-            GUILayout.Label("democrat: " + city.Democrat + "%");
-            GUILayout.Label("fascist: " + city.Fascist + "%");
-            GUILayout.Label("First speaker: " + PlayerLabel(match.FirstSpeaker));
-            GUILayout.Label("City order: " + string.Join(" > ", Enumerable.Range(0, MatchCityGenerator.CityCount)
-                .Select(i => MatchCityGenerator.CityName(match.Cities[i].CityId))));
-        }
-        if (match.Phase == MatchPhase.RallySpeech)
-        {
-            if (CanPlayFPS())
-            {
-                GUILayout.Label("Your position: " + (localPlayer.Role == RallyRole.Speaker ? "Stage" : "Audience"));
-                if (GUILayout.Button("ENTER FPS (hide UI)", GUILayout.Height(35))) EnterGameplayInput();
-                GUILayout.Label("WASD + mouse. Escape returns to these controls.");
-            }
-        }
-        if (match.Phase == MatchPhase.Cancelled) DrawError(match.CancellationReason.ToString());
-    }
-
-    private string PlayerLabel(PlayerRef player)
-    {
-        if (player == PlayerRef.None) return "Waiting for player";
-        return "Player " + player.PlayerId + (runner != null && player == runner.LocalPlayer ? " (you)" : "");
-    }
-
-    private void DrawRallyStatus(bool controls)
-    {
-        if (match == null || !match.IsUsable) return;
-        if (match.TestEvaluationEnabled) GUILayout.Label("TEST ONLY: manual evaluation enabled. No AI results or scores.");
-        if (match.CurrentSpeechIndex < 0 || match.Phase == MatchPhase.Cancelled) return;
-        GUILayout.Label("Speech " + (match.CurrentSpeechIndex + 1) + "/" + MatchController.SpeechesPerCity +
-            " | Speaker: " + PlayerLabel(match.CurrentSpeaker));
-        GUILayout.Label("Your role: " + (runner.LocalPlayer == match.CurrentSpeaker ? "Speaker" : "Counterpropagandist"));
-        switch (match.Phase)
-        {
-            case MatchPhase.RallySpeech:
-                GUILayout.Label("Speech / counterpropaganda: " + Mathf.CeilToInt(match.SpeechDeadline.RemainingTime(runner) ?? 0) + "s");
-                if (match.CanEndSpeech(runner.LocalPlayer))
-                {
-                    if (controls && GUILayout.Button("END SPEECH", GUILayout.Height(35))) match.EndLocalSpeech();
-                    if (!controls) GUILayout.Label("Esc: open END SPEECH control");
-                }
-                break;
-            case MatchPhase.AwaitingFinalEvaluation:
-                GUILayout.Label("Speech and counterpropaganda closed. Awaiting final evaluation.");
-                GUILayout.Label(match.SpeechEndedEarly ? "Speaker ended early." : "60-second limit reached.");
-                if (!match.TestEvaluationEnabled) GUILayout.Label("Waiting for validated transcripts and real final AI evaluations.");
-                if (controls && match.HasStateAuthority && match.TestEvaluationEnabled &&
-                    GUILayout.Button("TEST ONLY: ACKNOWLEDGE FINAL EVALUATION")) match.TestOnlyCompleteFinalEvaluation();
-                break;
-            case MatchPhase.RoleTransition:
-                GUILayout.Label("Moving to next roles. Speech starts in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
-                break;
-            case MatchPhase.RallyComplete:
-                GUILayout.Label("City summary - six speeches complete. Next phase in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s");
-                break;
-            case MatchPhase.ElectionNightPending:
-                GUILayout.Label("Campaign complete: all five cities. Election night pending; results private.");
-                break;
-        }
     }
 
     public void OnPlayerJoined(NetworkRunner source, PlayerRef player)
@@ -478,7 +312,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     {
         if (source != runner) return;
         if (source.IsServer && match != null && match.IsUsable)
-            match.CancelMatch("Player " + player.PlayerId + " disconnected. Match cancelled; no winner.");
+            match.CancelMatch(match.DisplayLabelFor(player) + " disconnected. Match cancelled; no winner.");
     }
 
     public void OnConnectRequest(NetworkRunner source, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token)
@@ -522,8 +356,16 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void OnDestroy()
     {
+        if (hudSkin != null) Destroy(hudSkin);
+        foreach (var texture in themeTextures) if (texture != null) Destroy(texture);
+        themeTextures.Clear();
         CleanupRallyPresentation();
-        if (runner != null) runner.RemoveCallbacks(this);
+        if (runner != null)
+        {
+            var owned = runner; runner = null;
+            owned.RemoveCallbacks(this);
+            _ = owned.Shutdown(destroyGameObject: true);
+        }
         if (speechPanel != null) speechPanel.enabled = speechWasEnabled;
         if (commanderPanel != null) commanderPanel.enabled = commanderWasEnabled;
     }
@@ -532,7 +374,7 @@ public class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnInput(NetworkRunner source, NetworkInput input)
     {
         if (source != runner) return;
-        bool active = CanPlayFPS() && gameplayCaptured && !showAITools && Application.isFocused &&
+        bool active = Time.frameCount > uiToggleFrame && CanPlayFPS() && gameplayCaptured && selectedPanel == RallyHudPanel.None && !showDebug && !showAITools && Application.isFocused &&
             Cursor.lockState == CursorLockMode.Locked;
         input.Set(new RallyPlayerInput
         {

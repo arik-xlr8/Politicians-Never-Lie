@@ -17,6 +17,7 @@ public sealed partial class MatchController
     // Only animation codes: 0 neutral, 1 boo, 2 cheer, bit 2 look at counter.
     [Networked, Capacity(RallyAudienceState.Count)] public NetworkArray<byte> AudienceVisuals => default;
     private RallyAudienceState audienceState;
+    private RallyAudienceState audienceTurn;
     private readonly Dictionary<int, RallyCityVoteSnapshot> cityVoteSnapshots = new Dictionary<int, RallyCityVoteSnapshot>();
     private readonly Vector3?[] counterEndpoints = new Vector3?[4];
     private int endpointTurn = -1;
@@ -32,13 +33,13 @@ public sealed partial class MatchController
         gameObject.AddComponent<RallyCrowdRenderer>();
         if (!HasStateAuthority) return;
         Evaluator.SegmentEvaluated += OnAudienceSegment;
-        Evaluator.FinalEvaluated += OnAudienceFinal;
     }
     private void CreateAudience()
     {
         if (!HasStateAuthority) return;
         // Kept solely in host memory, not derived from the public city percentages.
         audienceState = new RallyAudienceState(Cities[CurrentCityIndex], Guid.NewGuid().GetHashCode(), politicalProgress, CurrentCityIndex);
+        audienceTurn = null;
         Array.Clear(counterEndpoints, 0, counterEndpoints.Length); endpointTurn = -1;
         for (int i = 0; i < RallyAudienceState.Count; i++) AudienceVisuals.Set(i, 0);
     }
@@ -60,7 +61,7 @@ public sealed partial class MatchController
     private bool IsAudienceRecord(RallyEvaluationRecord record, bool final)
     {
         if (!IsUsable || !HasStateAuthority || audienceState == null || TestEvaluationEnabled || record == null ||
-            (Phase != MatchPhase.RallySpeech && Phase != MatchPhase.AwaitingFinalEvaluation) ||
+            (Phase != MatchPhase.RallySpeech && Phase != MatchPhase.AwaitingFinalEvaluation) || CurrentSlotOutcome != RallySlotOutcome.Pending ||
             record.Identity.final != final || record.Identity.match != TranscriptSession.ToString() ||
             record.Identity.city != CurrentCityIndex || record.Identity.speech != CurrentSpeechIndex ||
             record.Identity.startTick != SpeechStartTick || !record.Succeeded) return false;
@@ -70,15 +71,15 @@ public sealed partial class MatchController
     }
     private void OnAudienceSegment(RallyEvaluationRecord record)
     {
-        if (!IsAudienceRecord(record, false) || record.Result == null || record.Status != RallyAIStatus.Complete ||
+        if (audienceTurn == null || !IsAudienceRecord(record, false) || record.Result == null || record.Status != RallyAIStatus.Complete ||
             record.Identity.segment < 0 || record.Identity.segment > 3) return;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         int player = record.Identity.player == PlayerOne.PlayerId ? 0 : 1;
-        audienceState.ApplySegment(record.Identity.speech + "/" + player + "/" + record.Identity.segment, player,
+        audienceTurn.ApplySegment(record.Identity.speech + "/" + player + "/" + record.Identity.segment, player,
             record.Identity.role == "Counterpropagandist", record.Result, counterEndpoints[record.Identity.segment]);
         for (int i = 0; i < RallyAudienceState.Count; i++)
         {
-            byte state = audienceState.Visual(i);
+            byte state = audienceTurn.Visual(i);
             if (AudienceVisuals[i] == state) continue;
             AudienceVisuals.Set(i, state); AudienceVisualChanges++;
         }
@@ -86,10 +87,12 @@ public sealed partial class MatchController
     }
     private void OnAudienceFinal(RallyEvaluationRecord record)
     {
-        if (!IsAudienceRecord(record, true) || record.Identity.role != "Speaker") return;
+        if (audienceTurn == null || !IsAudienceRecord(record, true) || record.Identity.role != "Speaker" ||
+            !Evaluator.FinalsSucceeded(EvaluationTicket)) return;
         int player = record.Identity.player == PlayerOne.PlayerId ? 0 : 1;
-        var receipt = audienceState.CompleteStage(CurrentSpeechIndex, player, record.Result);
+        var receipt = audienceTurn.CompleteStage(CurrentSpeechIndex, player, record.Result);
         if (receipt == null) return;
+        audienceState = audienceTurn; audienceTurn = null;
         var previous = player == 0 ? FirstOverall : SecondOverall;
         var value = new RallyPublicOverall { Established = audienceState.HasOverall(player),
             Communist = (float)audienceState.Overall(player, 0), Capitalist = (float)audienceState.Overall(player, 1),
@@ -100,6 +103,20 @@ public sealed partial class MatchController
         PlayerRef owner = player == 0 ? PlayerOne : PlayerTwo;
         if (owner == Runner.LocalPlayer) ReceiveDonation(receipt);
         else RPC_OwnDonation(owner, TranscriptSession.ToString(), CurrentCityIndex, receipt.Speech, receipt.Quality, receipt.Earned, receipt.Balance);
+    }
+    private bool CommitAudienceTurn()
+    {
+        if (audienceTurn == null) return false;
+        foreach (var record in Evaluator.Records)
+            if (record.Identity.final && record.Identity.role == "Speaker" && IsAudienceRecord(record, true))
+            { OnAudienceFinal(record); return audienceTurn == null; }
+        return false;
+    }
+    private void DiscardAudienceTurn()
+    {
+        audienceTurn = null;
+        if (audienceState == null) return;
+        for (int i = 0; i < RallyAudienceState.Count; i++) AudienceVisuals.Set(i, audienceState.Visual(i));
     }
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_OwnDonation([RpcTarget] PlayerRef owner, string session, int city, int speech, int quality, int earned, int balance)

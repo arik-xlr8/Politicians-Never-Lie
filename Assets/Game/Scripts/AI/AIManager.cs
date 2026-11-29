@@ -12,7 +12,11 @@ using UnityEngine.Networking;
 [DisallowMultipleComponent]
 public sealed class AIManager : MonoBehaviour
 {
-    public const float CriticalTimeoutSeconds = 20;
+    public const float CriticalTimeoutSeconds = 120;
+    public const string TimeoutMessage = "AI değerlendirmesi zaman aşımına uğradı — bu tur etkisiz.";
+    public const string FailureMessage = "AI değerlendirmesi başarısız — bu tur etkisiz.";
+    private readonly Func<float> clock = () => Time.realtimeSinceStartup;
+    private float Now => clock();
     private MatchController match;
     private string endpoint;
     private int turnTick = -1, active;
@@ -50,7 +54,7 @@ public sealed class AIManager : MonoBehaviour
         if (match.Phase == MatchPhase.Lobby)
         {
             if (endpoint == null) { match.ReportAIReadiness(false, "AI URL must be Host loopback HTTP."); return; }
-            if (match.AIReady && Time.realtimeSinceStartup >= readyUntil) { warmAttempted = false; match.ReportAIReadiness(false, "Refreshing AI readiness"); }
+            if (match.AIReady && Now >= readyUntil) { warmAttempted = false; match.ReportAIReadiness(false, "Refreshing AI readiness"); }
             if (!warming && !warmAttempted) StartCoroutine(Warmup());
             return;
         }
@@ -60,7 +64,7 @@ public sealed class AIManager : MonoBehaviour
             StopRequests(); records.Clear(); turnTick = match.SpeechStartTick; acknowledged = false;
         }
         var ledger = match.Transcripts;
-        if (ledger == null) return;
+        if (ledger == null || match.CurrentSlotOutcome != RallySlotOutcome.Pending) return;
         foreach (var player in new[] { match.CurrentSpeaker, match.Counterpropagandist })
         {
             foreach (var segment in ledger.SegmentsFor(player.PlayerId))
@@ -72,12 +76,12 @@ public sealed class AIManager : MonoBehaviour
             }
         }
         foreach (var record in records.Where(r => r.Status == RallyAIStatus.Queued || r.Status == RallyAIStatus.Running))
-            if (Time.realtimeSinceStartup - record.RequestedAt >= CriticalTimeoutSeconds)
-            { Fail(record, "AI exceeded 20 seconds. Match cancelled; no winner."); return; }
+            if (Now - record.RequestedAt >= CriticalTimeoutSeconds)
+            { Fail(record, TimeoutMessage); return; }
         if (match.Phase == MatchPhase.AwaitingFinalEvaluation && ledger.Ready)
         {
             if (new[] { match.PlayerOne, match.PlayerTwo }.Any(p => ledger.StatusFor(p.PlayerId) != TranscriptStatus.Complete))
-            { Fail(null, "Final transcript failed. Match cancelled; no winner."); return; }
+            { Fail(null, "Final transcript failed; no valid evaluation possible."); return; }
             if (records.Where(r => !r.Identity.final).All(r => r.Succeeded))
             {
                 foreach (var player in new[] { match.CurrentSpeaker, match.Counterpropagandist })
@@ -99,10 +103,12 @@ public sealed class AIManager : MonoBehaviour
             }
             if (!acknowledged && FinalsSucceeded(match.EvaluationTicket))
             {
+                acknowledged = match.TryCompleteFinalEvaluation(match.EvaluationTicket);
+                if (!acknowledged) { Fail(null, "Final evaluation identity rejected."); return; }
                 foreach (var player in new[] { match.PlayerOne, match.PlayerTwo })
                     priorSpeech[player.PlayerId] = Tail(ledger.TextFor(player.PlayerId));
-                acknowledged = match.TryCompleteFinalEvaluation(match.EvaluationTicket);
-                if (!acknowledged) { Fail(null, "Final evaluation identity rejected. No winner."); return; }
+                foreach (var final in records.Where(r => r.Identity.final))
+                { match.SendEvaluationView(final); FinalEvaluated?.Invoke(final); }
                 match.ReportAIState("Final evaluations complete");
             }
         }
@@ -120,14 +126,14 @@ public sealed class AIManager : MonoBehaviour
         var identity = new RallyAIIdentity { requestId = Guid.NewGuid().ToString("N"), match = match.TranscriptSession.ToString(),
             city = match.CurrentCityIndex, speech = match.CurrentSpeechIndex, startTick = match.SpeechStartTick,
             player = player, role = role.ToString(), segment = segment, final = final };
-        var record = new RallyEvaluationRecord(identity, text, context, Time.realtimeSinceStartup);
+        var record = new RallyEvaluationRecord(identity, text, context, Now);
         records.Add(record); match.SendEvaluationView(record);
         if (record.Status == RallyAIStatus.Empty) Publish(record);
         return record;
     }
 
     private bool IsCurrent(RallyEvaluationRecord record) => match != null && match.IsUsable && match.HasStateAuthority &&
-        !match.TestEvaluationEnabled && (match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation) &&
+        !match.TestEvaluationEnabled && match.CurrentSlotOutcome == RallySlotOutcome.Pending && (match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation) &&
         record.Identity.match == match.TranscriptSession.ToString() && record.Identity.city == match.CurrentCityIndex &&
         record.Identity.speech == match.CurrentSpeechIndex && record.Identity.startTick == match.SpeechStartTick &&
         (record.Identity.player == match.CurrentSpeaker.PlayerId ? record.Identity.role == "Speaker" :
@@ -149,9 +155,9 @@ public sealed class AIManager : MonoBehaviour
     private IEnumerator Evaluate(RallyEvaluationRecord record)
     {
         active++; record.Status = RallyAIStatus.Running;
-        match.ReportAIState("Evaluating speech; 20-second deadline"); match.SendEvaluationView(record);
+        match.ReportAIState("Evaluating speech; 120-second deadline (queue included)"); match.SendEvaluationView(record);
         using (var request = Post("/api/speech/evaluate", new { text = record.Text, previousContext = record.Context,
-            gameplay = true, identity = record.Identity }, 20))
+            gameplay = true, identity = record.Identity }, Mathf.Max(1, Mathf.CeilToInt(CriticalTimeoutSeconds - (Now - record.RequestedAt)))))
         {
             yield return request.SendWebRequest();
             requests.Remove(request); active--;
@@ -162,24 +168,25 @@ public sealed class AIManager : MonoBehaviour
                 if (request.result != UnityWebRequest.Result.Success) throw new InvalidOperationException("AI HTTP " + request.responseCode + ": " + request.error);
                 if (request.downloadHandler.data.Length > 65536) throw new FormatException("AI response too large.");
                 var result = RallyAIResult.Parse(request.downloadHandler.text, record.Identity);
-                if (!record.TryApply(record.Identity, result, Time.realtimeSinceStartup)) throw new InvalidOperationException("Late/duplicate AI result rejected.");
+                if (!record.TryApply(record.Identity, result, Now)) throw new InvalidOperationException("Late/duplicate AI result rejected.");
             }
             catch (Exception exception) { error = exception.Message; }
-            if (error != null) { Fail(record, error); yield break; }
+            if (error != null) { Fail(record, Now - record.RequestedAt >= CriticalTimeoutSeconds || request.responseCode == 504 ? TimeoutMessage : error); yield break; }
             Publish(record);
         }
     }
 
     private void Publish(RallyEvaluationRecord record)
     {
-        match.SendEvaluationView(record);
-        if (record.Identity.final) FinalEvaluated?.Invoke(record); else SegmentEvaluated?.Invoke(record);
+        // A final is published only when BOTH finals commit the atomic slot.
+        if (record.Identity.final) return;
+        match.SendEvaluationView(record); SegmentEvaluated?.Invoke(record);
     }
 
     private IEnumerator Warmup()
     {
         warming = warmAttempted = true; match.ReportAIReadiness(false, "Warming Ollama and checking two-player latency...");
-        using (var request = Post("/api/speech/warmup", new { }, 120))
+        using (var request = Post("/api/speech/warmup", new { }, 210))
         {
             yield return request.SendWebRequest(); requests.Remove(request); warming = false;
             if (match == null || !match.IsUsable || match.Phase != MatchPhase.Lobby || match.TestEvaluationEnabled) yield break;
@@ -187,8 +194,8 @@ public sealed class AIManager : MonoBehaviour
             {
                 if (request.result != UnityWebRequest.Result.Success) throw new Exception("AI readiness failed. Start backend/Ollama, then retry.");
                 float seconds = RallyAIResult.ReadyLatency(request.downloadHandler.text);
-                readyUntil = Time.realtimeSinceStartup + 50;
-                match.ReportAIReadiness(true, "AI ready; paired check " + seconds.ToString("F2") + "s / 20s");
+                readyUntil = Now + 50;
+                match.ReportAIReadiness(true, "AI ready; paired check " + seconds.ToString("F2") + "s / 120s");
             }
             catch (Exception error) { match.ReportAIReadiness(false, error.Message); }
         }
@@ -206,11 +213,28 @@ public sealed class AIManager : MonoBehaviour
 
     private void Fail(RallyEvaluationRecord record, string error)
     {
-        if (record != null)
-        { record.Status = RallyAIStatus.Failed; record.Error = error; record.Latency = Time.realtimeSinceStartup - record.RequestedAt; match.SendEvaluationView(record); }
-        match.ReportAIState("AI error: match cancelled; no winner");
-        match.CancelMatch(error.Length > 100 ? error.Substring(0, 100) + "; no winner." : error + " No winner.");
+        string message = error == TimeoutMessage ? TimeoutMessage : FailureMessage;
+        if (!match.TryInvalidateTurn(match.EvaluationTicket, message)) return;
         StopRequests();
+        foreach (var entry in records)
+        { entry.Status = RallyAIStatus.Invalid; entry.Result = null; entry.Error = message; }
+        // Explicit invalid finals replace either player's provisional display; no scores.
+        foreach (var player in new[] { match.CurrentSpeaker, match.Counterpropagandist })
+        {
+            var final = records.FirstOrDefault(r => r.Identity.final && r.Identity.player == player.PlayerId);
+            if (final == null)
+            {
+                final = new RallyEvaluationRecord(new RallyAIIdentity { requestId = Guid.NewGuid().ToString("N"),
+                    match = match.TranscriptSession.ToString(), city = match.CurrentCityIndex, speech = match.CurrentSpeechIndex,
+                    startTick = match.SpeechStartTick, player = player.PlayerId, segment = -1, final = true,
+                    role = player == match.CurrentSpeaker ? "Speaker" : "Counterpropagandist" },
+                    match.Transcripts?.TextFor(player.PlayerId) ?? "", "", Now) { AvailableTranscriptOnly = true };
+                records.Add(final);
+            }
+            final.Status = RallyAIStatus.Invalid; final.Result = null; final.Error = message;
+            final.Latency = record == null ? 0 : Math.Max(0, Now - record.RequestedAt);
+            match.SendEvaluationView(final);
+        }
     }
 
     private void StopRequests()

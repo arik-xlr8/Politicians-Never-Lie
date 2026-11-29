@@ -12,12 +12,12 @@ public static class RallyEvaluationChecks
     public static void RunChecks()
     {
         RallySpeechChecks.RunChecks();
-        Require(AIManager.CriticalTimeoutSeconds == 20, "Approved AI timeout changed.");
+        Require(AIManager.CriticalTimeoutSeconds == 120, "Approved AI timeout changed.");
         var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
         try
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("tr-TR");
-            Require(Math.Abs(RallyAIResult.ReadyLatency("{\"ready\":true,\"model\":\"llama3.1:8b\",\"criticalTimeoutSeconds\":20,\"worstPairSeconds\":8.71}") - 8.71f) < .001f,
+            Require(Math.Abs(RallyAIResult.ReadyLatency("{\"ready\":true,\"model\":\"llama3.1:8b\",\"criticalTimeoutSeconds\":120,\"worstPairSeconds\":8.71}") - 8.71f) < .001f,
                 "Turkish locale broke readiness parsing.");
         }
         finally { System.Threading.Thread.CurrentThread.CurrentCulture = culture; }
@@ -49,13 +49,13 @@ public static class RallyEvaluationChecks
         Reject(() => RallyAIResult.Parse(malformed.ToString(), id), "Stale turn accepted.");
         var record = new RallyEvaluationRecord(id, "TEST FIXTURE", "", 0);
         typeof(RallyEvaluationRecord).GetProperty("Status").SetValue(record, RallyAIStatus.Running);
-        Require(record.TryApply(id, result, 19.99f) && !record.TryApply(id, result, 19.99f), "Duplicate result accepted.");
+        Require(record.TryApply(id, result, 119.99f) && !record.TryApply(id, result, 119.99f), "Duplicate result accepted.");
         var timedOut = new RallyEvaluationRecord(id, "TEST FIXTURE", "", 0);
         typeof(RallyEvaluationRecord).GetProperty("Status").SetValue(timedOut, RallyAIStatus.Running);
-        Require(!timedOut.TryApply(id, result, 20), "Late response accepted at deadline.");
+        Require(!timedOut.TryApply(id, result, 120), "Late response accepted at deadline.");
         var empty = new RallyEvaluationRecord(id, " ", "", 0);
         Require(empty.Status == RallyAIStatus.Empty && empty.Result == null && empty.Succeeded, "Empty transcript fabricated scores.");
-        Debug.Log("TASK5 CHECKS PASSED: Task 1-4 regression, strict scores/identity/finality, stale/duplicate rejection, exact 20-second deadline, explicit unscored silence.");
+        Debug.Log("TASK5 CHECKS PASSED: Task 1-4 regression, strict scores/identity/finality, stale/duplicate rejection, exact 120-second deadline, explicit unscored silence.");
     }
     private static void Reject(Action action, string message) { bool rejected = false; try { action(); } catch { rejected = true; } Require(rejected, message); }
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

@@ -4,7 +4,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-public enum RallyAIStatus { Queued, Running, Complete, Empty, Failed, Cancelled }
+public enum RallyAIStatus { Queued, Running, Complete, Empty, Failed, Cancelled, Invalid }
 
 [Serializable]
 public sealed class RallyAIIdentity
@@ -39,11 +39,11 @@ public sealed class RallyAIResult
     {
         var value = Object(json); var latency = value["worstPairSeconds"];
         if (value["ready"]?.Type != JTokenType.Boolean || !(bool)value["ready"] ||
-            value["criticalTimeoutSeconds"]?.Type != JTokenType.Integer || (int)value["criticalTimeoutSeconds"] != 20 ||
+            value["criticalTimeoutSeconds"]?.Type != JTokenType.Integer || (int)value["criticalTimeoutSeconds"] != (int)AIManager.CriticalTimeoutSeconds ||
             (string)value["model"] != "llama3.1:8b" || latency == null ||
             (latency.Type != JTokenType.Float && latency.Type != JTokenType.Integer)) throw new FormatException("AI readiness response invalid.");
         float seconds = (float)latency; // Numeric JSON conversion is independent of Turkish decimal separators.
-        if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || seconds >= 20)
+        if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || seconds >= AIManager.CriticalTimeoutSeconds)
             throw new FormatException("AI readiness check exceeded the approved deadline.");
         return seconds;
     }
@@ -81,7 +81,7 @@ public sealed class RallyAIResult
             var token = root[name];
             if (token == null || (token.Type != JTokenType.Float && token.Type != JTokenType.Integer)) throw new FormatException("Missing AI latency.");
             float value = (float)token;
-            if (float.IsNaN(value) || float.IsInfinity(value) || value < 0 || value >= 20) throw new FormatException("Invalid AI latency.");
+            if (float.IsNaN(value) || float.IsInfinity(value) || value < 0 || value >= AIManager.CriticalTimeoutSeconds) throw new FormatException("Invalid AI latency.");
             return value;
         }
         return new RallyAIResult(quality, ideologies, criteria, Text(root["summary"]), reasons,
@@ -99,6 +99,7 @@ public sealed class RallyEvaluationRecord
     public float Latency { get; internal set; }
     public string Error { get; internal set; }
     public bool ReusedSegment { get; internal set; }
+    public bool AvailableTranscriptOnly { get; internal set; }
     public RallyEvaluationRecord(RallyAIIdentity identity, string text, string context, float now)
     { Identity = identity; Text = text; Context = context; RequestedAt = now; Status = string.IsNullOrWhiteSpace(text) ? RallyAIStatus.Empty : RallyAIStatus.Queued; }
     public bool Succeeded => Status == RallyAIStatus.Complete || Status == RallyAIStatus.Empty;
@@ -109,19 +110,23 @@ public sealed class RallyEvaluationRecord
     }
 }
 
-// Presentation only, privately delivered by the host to the owning player in development builds.
+// Presentation only, privately delivered by the host to the owning player.
 [Serializable]
 public sealed class RallyEvaluationView
 {
-    public int player, segment, speech, city;
+    public int player, segment, speech, city, startTick;
     public string role, text, status, error, summary;
-    public bool final;
+    public bool final, partialTranscript;
     public float latency;
     public int quality;
     public int[] ideology, criteria;
+    public string[] reasons;
     public static RallyEvaluationView From(RallyEvaluationRecord record) => new RallyEvaluationView {
         player = record.Identity.player, segment = record.Identity.segment, speech = record.Identity.speech,
-        city = record.Identity.city, role = record.Identity.role, text = record.Text, status = record.Status.ToString(),
+        city = record.Identity.city, startTick = record.Identity.startTick, role = record.Identity.role, status = record.Status.ToString(),
+        partialTranscript = record.AvailableTranscriptOnly,
+        text = record.Text,
         error = record.Error, final = record.Identity.final, latency = record.Latency, summary = record.Result?.Summary,
-        quality = record.Result?.Quality ?? -1, ideology = record.Result?.Ideologies, criteria = record.Result?.Criteria };
+        quality = record.Result?.Quality ?? -1, ideology = record.Result?.Ideologies, criteria = record.Result?.Criteria,
+        reasons = record.Result?.Reasons };
 }

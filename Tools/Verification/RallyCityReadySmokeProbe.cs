@@ -113,7 +113,8 @@ public sealed class RallyCityReadySmokeProbe : MonoBehaviour
             }
             return;
         }
-        if (match.Phase == MatchPhase.RallySpeech && role == "host" && Age > .4f && Once("seed"))
+        float captureDelay = match.CurrentCityIndex == 0 && Environment.GetCommandLineArgs().Contains("-cityReadyCaptureDelay") ? 22f : .4f;
+        if (match.Phase == MatchPhase.RallySpeech && role == "host" && Age > captureDelay && Once("seed"))
         {
             // Skip the already verified expensive six-speech pipeline. Populate the
             // real host audience, then enter the existing sixth-final city boundary.

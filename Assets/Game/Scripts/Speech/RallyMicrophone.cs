@@ -33,6 +33,13 @@ public sealed class RallyMicrophone : MonoBehaviour
     public int SegmentIndex => queued;
     public bool IsCapturing => clip != null && !captureStopped;
     public string SelectedMicrophone => selectedDevice ?? "Windows default";
+    public void CycleMicrophone()
+    {
+        if (windowStarted) return;
+        var names = Microphone.devices;
+        int i = Array.IndexOf(names, selectedDevice);
+        selectedDevice = i + 1 < names.Length ? names[i + 1] : null;
+    }
     private bool suppressMicrophone;
 
     private IEnumerator Start()
@@ -277,9 +284,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         {
             if (GUILayout.Button("Microphone: next device"))
             {
-                var names = Microphone.devices;
-                int i = Array.IndexOf(names, selectedDevice);
-                selectedDevice = i + 1 < names.Length ? names[i + 1] : null;
+                CycleMicrophone();
             }
         }
         GUILayout.Label(ServiceStatus + " | Segment " + Math.Min(queued + 1, 4) + " | " + LastLatency.ToString("F2") + "s");

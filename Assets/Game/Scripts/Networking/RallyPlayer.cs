@@ -36,7 +36,7 @@ public sealed class RallyPlayer : NetworkBehaviour
     public override void Spawned()
     {
         match = Runner.GetAllBehaviours<MatchController>().FirstOrDefault();
-        launcher = Runner.GetComponentInParent<FusionLauncher>();
+        launcher = Runner.GetComponent<RallySessionLink>()?.Launcher;
         renderedPitch = Pitch;
         if (HasInputAuthority && launcher != null) launcher.AttachLocalPlayer(this);
     }

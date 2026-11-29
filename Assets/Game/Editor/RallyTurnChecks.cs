@@ -12,13 +12,13 @@ public static class RallyTurnChecks
     {
         RallyPrototypeChecks.RunChecks();
         Require(MatchController.SpeechesPerCity == 6 && MatchController.SpeechSeconds == 60 &&
-            MatchController.RoleTransitionSeconds == 5, "Approved rally timing changed.");
+            MatchController.RoleTransitionSeconds == 30, "Approved rally timing changed.");
         Require((int)MatchPhase.Cancelled == 4, "Existing serialized phase values changed.");
         var prefab = AssetDatabase.LoadAssetAtPath<NetworkObject>(MatchInitializationChecks.PrefabPath);
         Require(prefab.NetworkedBehaviours.Count(b => b is MatchController) == 1 &&
             prefab.NetworkedBehaviours.Count(b => b is RallyPlayerSpawner) == 1,
             "Rally must extend the existing match and spawner.");
-        Debug.Log("TASK3 CHECKS PASSED: Task 1/2 regression checks, six speeches, 60-second limit, five-second transitions, one authoritative controller.");
+        Debug.Log("TASK3 CHECKS PASSED: Task 1/2 regression checks, six speeches, 60-second limit, approved Phase G 30-second review, one authoritative controller.");
     }
 
     [MenuItem("Tools/Political Mayhem/Task 3/Build Windows verification player")]

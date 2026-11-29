@@ -27,6 +27,7 @@ public sealed class RallyEvaluationSmokeProbe : MonoBehaviour
     private static string Arg(string key) { var args = Environment.GetCommandLineArgs(); int i = Array.IndexOf(args, key); return i >= 0 ? args[i + 1] : null; }
     private void Start()
     {
+        if (Arg("-task5Mode") == "timeout") throw new Exception("Use RallyPhaseFSmokeProbe simulated 120-second invalidation regression.");
         role = Arg("-task5Role"); output = Arg("-task5Output"); signals = Arg("-task5Signals"); mode = Arg("-task5Mode"); started = Time.realtimeSinceStartup;
         launcher = FindFirstObjectByType<FusionLauncher>();
         typeof(FusionLauncher).GetField("roomName", Private).SetValue(launcher, Arg("-task5Session"));
@@ -85,15 +86,7 @@ public sealed class RallyEvaluationSmokeProbe : MonoBehaviour
         }
         if (match.Phase == MatchPhase.Cancelled)
         {
-            if (mode == "timeout")
-            {
-                float age = Time.realtimeSinceStartup - firstRequestAt;
-                Require(firstRequestAt > 0 && age >= 19.5f && age < 23, "Wrong critical timeout: " + age);
-                Require(match.CancellationReason.ToString().Contains("20 seconds"), "Wrong cancellation reason.");
-                Require(finalEvents == 0, "Timeout applied a final result.");
-                Checkpoint("TWENTY_SECOND_CANCELLATION_NO_WINNER " + age);
-            }
-            else if (File.Exists(Signal("client-checkpoint")))
+            if (File.Exists(Signal("client-checkpoint")))
             { Require(role == "host", "Unexpected local cancellation."); Finish(true, "Host observed disconnect cancellation."); }
             else throw new Exception("Unexpected cancellation: " + match.CancellationReason.ToString());
             return;
@@ -108,7 +101,7 @@ public sealed class RallyEvaluationSmokeProbe : MonoBehaviour
             }
             int elapsed = (int)Math.Floor((runner.Tick.Raw - match.SpeechStartTick) * 1000.0 / runner.TickRate);
             while (submitted < 3 && elapsed >= (submitted + 1) * 15000 + 100) Submit((submitted + 1) * 15000);
-            float endAt = mode == "timeout" ? 3.2f : (lastSpeech == 1 ? 20 : lastSpeech == 2 ? 61 : 3.2f);
+            float endAt = (lastSpeech == 1 ? 20 : lastSpeech == 2 ? 61 : 3.2f);
             if (runner.LocalPlayer == match.CurrentSpeaker && Time.realtimeSinceStartup - entered > endAt && seen.Add(key + "/end")) match.EndLocalSpeech();
         }
         if (match.Phase == MatchPhase.AwaitingFinalEvaluation && !sealedStream)
@@ -156,7 +149,7 @@ public sealed class RallyEvaluationSmokeProbe : MonoBehaviour
     {
         Require(record.Status == RallyAIStatus.Complete && record.Result != null && record.Result.Model == "llama3.1:8b", "Not an actual model result.");
         Require(record.Identity.player == match.CurrentSpeaker.PlayerId ? record.Identity.role == "Speaker" : record.Identity.role == "Counterpropagandist", "Role mixed.");
-        Require(record.Latency < 20 && record.Result.Ideologies.Length == 6 && record.Result.Ideologies.All(v => v >= 0 && v <= 100), "Invalid latency/scores.");
+        Require(record.Latency < AIManager.CriticalTimeoutSeconds && record.Result.Ideologies.Length == 6 && record.Result.Ideologies.All(v => v >= 0 && v <= 100), "Invalid latency/scores.");
         File.AppendAllText(output + ".evaluations.jsonl", JsonConvert.SerializeObject(new { record.Identity, record.Text, record.Context,
             record.Status, record.Latency, record.ReusedSegment, record.Result }) + "\n");
         Write("REAL_RESULT " + record.Identity.player + "/" + record.Identity.speech + "/" + record.Identity.segment +

@@ -23,6 +23,26 @@ public sealed class RallyAudienceState
     public readonly MatchCityData City;
     public RallyCityVoteSnapshot LockedVotes { get; private set; }
 
+    // A turn's segments may drive public reactions, but cannot spend permanent
+    // counter budget or change support until both players' finals are accepted.
+    public RallyAudienceState PreviewTurn()
+    {
+        if (LockedVotes != null) throw new InvalidOperationException("A locked city cannot begin a turn.");
+        return new RallyAudienceState(this);
+    }
+    private RallyAudienceState(RallyAudienceState source)
+    {
+        City = source.City; cityIndex = source.cityIndex; progress = source.progress;
+        Array.Copy(source.profiles, profiles, profiles.Length);
+        Array.Copy(source.stage, stage, stage.Length); Array.Copy(source.counter, counter, counter.Length);
+        Array.Copy(source.exposures, exposures, exposures.Length);
+        Array.Copy(source.counterRecipients, counterRecipients, counterRecipients.Length);
+        Array.Copy(source.recipients, recipients, recipients.Length); Array.Copy(source.ties, ties, ties.Length);
+        Array.Copy(source.visuals, visuals, visuals.Length);
+        applied.UnionWith(source.applied); paidSpeeches.UnionWith(source.paidSpeeches);
+        // Shared campaign progress is touched only by CompleteStage at commit.
+    }
+
     public RallyAudienceState(MatchCityData city, int seed, RallyPoliticalProgress progress = null, int cityIndex = 0)
     {
         if (city.TotalPercent != 100 || city.Voters != MatchCityGenerator.Population(city.CityId)) throw new ArgumentException("Invalid city.");

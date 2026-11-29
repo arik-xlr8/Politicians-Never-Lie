@@ -11,7 +11,25 @@ public sealed partial class MatchController
     [Networked] public NetworkString<_128> AIState { get; private set; }
     public AIManager Evaluator { get; private set; }
     public RallyEvaluationView LocalEvaluation { get; private set; }
-    private int viewSequence, receivingSequence = -1, receivingPart, receivingParts, receivingTick;
+    private readonly List<RallyEvaluationView> ownEvaluationHistory = new List<RallyEvaluationView>();
+    public IReadOnlyList<RallyEvaluationView> OwnEvaluationHistory => ownEvaluationHistory.AsReadOnly();
+
+    private void RememberOwnEvaluation(RallyEvaluationView view)
+    {
+        if (view == null || view.player != Runner.LocalPlayer.PlayerId || view.city < 0 || view.city > CurrentCityIndex ||
+            view.city >= 5 || view.speech < 0 || view.speech >= 6 ||
+            (view.city == CurrentCityIndex && view.speech > CurrentSpeechIndex)) return;
+        PlayerRef first = CityFirstSpeakers[view.city];
+        if (first != PlayerOne && first != PlayerTwo) return;
+        var speaker = view.speech % 2 == 0 ? first : OtherPlayer(first);
+        if (view.role != (speaker == Runner.LocalPlayer ? "Speaker" : "Counterpropagandist")) return;
+        // A late segment/duplicate cannot replace a terminal result or the selected history.
+        if (ownEvaluationHistory.Exists(v => v.city == view.city && v.speech == view.speech)) return;
+        if (view.final && !RallySpeechHistory.Store(ownEvaluationHistory, view, Runner.LocalPlayer.PlayerId)) return;
+        if (view.city == CurrentCityIndex && view.speech == CurrentSpeechIndex)
+            LocalEvaluation = view.final ? ownEvaluationHistory[ownEvaluationHistory.Count - 1] : view;
+    }
+    private int viewSequence, receivingSequence = -1, receivingPart, receivingParts, receivingTick, receivingCity, receivingSpeech, receivingBytes;
     private readonly StringBuilder receivingView = new StringBuilder();
 
     internal void ReportAIReadiness(bool ready, string state)
@@ -26,26 +44,17 @@ public sealed partial class MatchController
 
     internal void SendEvaluationView(RallyEvaluationRecord record)
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (!HasStateAuthority || !IsUsable) return;
         var view = RallyEvaluationView.From(record);
+        if (view.player != PlayerOne.PlayerId && view.player != PlayerTwo.PlayerId) return;
         var player = PlayerOne.PlayerId == view.player ? PlayerOne : PlayerTwo;
-        if (player == Runner.LocalPlayer) { LocalEvaluation = view; return; }
-        string json = JsonConvert.SerializeObject(view);
-        if (Encoding.UTF8.GetByteCount(json) > 16000) return;
-        var parts = new List<string>(); var part = new StringBuilder(); int bytes = 0;
-        foreach (char c in json)
-        {
-            int count = Encoding.UTF8.GetByteCount(new[] { c });
-            if (bytes + count > 180) { parts.Add(part.ToString()); part.Clear(); bytes = 0; }
-            part.Append(c); bytes += count;
-        }
-        if (part.Length > 0) parts.Add(part.ToString());
+        if (player == Runner.LocalPlayer) { RememberOwnEvaluation(view); return; }
+        // Full owner transcript in Development AND Release. Never trim it to fit reasons.
+        var parts = RallySpeechHistory.Parts(view);
         int sequence = ++viewSequence;
         for (int i = 0; i < parts.Count; i++)
-            RPC_PrivateEvaluationView(player, TranscriptSession.ToString(), CurrentCityIndex, CurrentSpeechIndex, SpeechStartTick,
+            RPC_PrivateEvaluationView(player, TranscriptSession.ToString(), view.city, view.speech, view.startTick,
                 sequence, i, parts.Count, parts[i]);
-#endif
     }
 
     // This is display-only and can ONLY originate at StateAuthority. It never applies a score.
@@ -53,33 +62,33 @@ public sealed partial class MatchController
     private void RPC_PrivateEvaluationView([RpcTarget] PlayerRef target, string session, int city, int speech, int tick,
         int sequence, int part, int parts, string text)
     {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // Final display RPCs may arrive with the snapshot that begins the five-second
-        // transition. The gameplay result was already applied on the host; this only
-        // displays the just-finished turn, whose start tick remains authoritative.
-        bool displayTurn = speech == CurrentSpeechIndex ||
-            (Phase == MatchPhase.RoleTransition && speech == CurrentSpeechIndex - 1);
-        if (target != Runner.LocalPlayer || session != TranscriptSession.ToString() || city != CurrentCityIndex ||
-            !displayTurn || tick != SpeechStartTick || parts < 1 || parts > 90 ||
-            text == null || Encoding.UTF8.GetByteCount(text) > 180 || sequence < receivingSequence) return;
+        // Reliable owner-only history may finish arriving after a turn/city boundary.
+        // Accept past display records, never future ones; this RPC cannot mutate gameplay.
+        if (target != Runner.LocalPlayer || session != TranscriptSession.ToString() || city < 0 || city > CurrentCityIndex || city >= 5 ||
+            speech < 0 || speech >= 6 || (city == CurrentCityIndex && speech > CurrentSpeechIndex) || tick <= 0 ||
+            parts < 1 || parts > RallySpeechHistory.MaxParts || text == null ||
+            Encoding.UTF8.GetByteCount(text) > RallySpeechHistory.PartBytes || sequence < receivingSequence) return;
         if (sequence > receivingSequence)
         {
             if (part != 0) return;
-            receivingSequence = sequence; receivingPart = 0; receivingParts = parts; receivingTick = tick; receivingView.Clear();
+            receivingSequence = sequence; receivingPart = 0; receivingParts = parts; receivingTick = tick;
+            receivingCity = city; receivingSpeech = speech; receivingBytes = 0; receivingView.Clear();
         }
-        if (part != receivingPart || parts != receivingParts || tick != receivingTick || receivingView.Length + text.Length > 16000) return;
-        receivingView.Append(text); receivingPart++;
+        int bytes = Encoding.UTF8.GetByteCount(text);
+        if (part != receivingPart || parts != receivingParts || tick != receivingTick || city != receivingCity || speech != receivingSpeech ||
+            receivingBytes + bytes > RallySpeechHistory.MaxPayloadBytes) return;
+        receivingView.Append(text); receivingPart++; receivingBytes += bytes;
         if (receivingPart == parts)
         {
             try
             {
                 var view = JsonConvert.DeserializeObject<RallyEvaluationView>(receivingView.ToString());
-                if (view != null && view.player == Runner.LocalPlayer.PlayerId && view.city == city && view.speech == speech) LocalEvaluation = view;
+                if (view != null && view.player == Runner.LocalPlayer.PlayerId && view.city == city && view.speech == speech && view.startTick == tick &&
+                    (view.final || (city == CurrentCityIndex && speech == CurrentSpeechIndex && tick == SpeechStartTick))) RememberOwnEvaluation(view);
             }
             catch (JsonException) { /* Malformed display cannot mutate gameplay. */ }
             receivingView.Clear();
         }
-#endif
     }
 
     public void DrawEvaluationStatus(bool controls)
@@ -96,12 +105,18 @@ public sealed partial class MatchController
         GUILayout.Label(view.status + " | " + view.latency.ToString("F2") + "s | Final complete: " +
             (view.final && (view.status == "Complete" || view.status == "Empty")));
         var wrap = new GUIStyle(GUI.skin.label) { wordWrap = true };
-        GUILayout.Label("Submitted: " + (string.IsNullOrEmpty(view.text) ? "(empty - no score)" : view.text), wrap);
+        GUILayout.Label("Submitted: " + (view.text == null ? "(not included in display payload; see local STT)" : view.text.Length == 0 ? "(empty - no score)" : view.text), wrap);
         if (view.quality >= 0 && view.ideology != null && view.ideology.Length == 6)
         {
             GUILayout.Label("Speech quality: " + view.quality + "/100");
-            GUILayout.Label("Communist " + view.ideology[0] + " | Capitalist " + view.ideology[1] + " | Liberal " + view.ideology[2]);
-            GUILayout.Label("Socialist " + view.ideology[3] + " | Democrat " + view.ideology[4] + " | Fascist " + view.ideology[5]);
+            var names = new[] { "Communist", "Capitalist", "Liberal", "Socialist", "Democrat", "Fascist" };
+            Color previous = wrap.normal.textColor;
+            for (int axis = 0; axis < 6; axis++)
+            {
+                wrap.normal.textColor = FusionLauncher.IdeologyColor(axis);
+                GUILayout.Label(names[axis] + " " + view.ideology[axis], wrap);
+            }
+            wrap.normal.textColor = previous;
             if (view.criteria != null && view.criteria.Length == 5) GUILayout.Label("Political consistency: " + view.criteria[3]);
             GUILayout.Label(view.summary, wrap);
         }

@@ -18,14 +18,15 @@ public sealed class SpeechException(string message, int status) : Exception(mess
 
 // The existing evaluator/rubric, now shared by the diagnostic endpoint and gameplay.
 // No retries, score repair, response cache, or fallback scoring.
-public sealed class SpeechEvaluator(IHttpClientFactory factory)
+public sealed class SpeechEvaluator(IHttpClientFactory factory, TimeProvider? timeProvider = null)
 {
     private static readonly JsonSerializerOptions PromptJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    public const int CriticalTimeoutSeconds = 20;
+    public const int CriticalTimeoutSeconds = 120;
     public const string Model = "llama3.1:8b";
     private readonly SemaphoreSlim admission = new(2, 2);
     private readonly SemaphoreSlim inference = new(1, 1);
     private readonly SemaphoreSlim warmup = new(1, 1);
+    private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
     private DateTime readyUntil;
     private double warmPairSeconds;
 
@@ -46,10 +47,11 @@ public sealed class SpeechEvaluator(IHttpClientFactory factory)
     public async Task<SpeechResult> EvaluateAsync(SpeechRequest request, CancellationToken cancellation)
     {
         ValidateRequest(request);
-        var watch = Stopwatch.StartNew();
+        long began = clock.GetTimestamp();
+        double Elapsed() => clock.GetElapsedTime(began).TotalSeconds;
         if (!await admission.WaitAsync(0, cancellation)) throw new SpeechException("Speech evaluator busy; bounded queue full.", 503);
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        deadline.CancelAfter(TimeSpan.FromSeconds(request.Gameplay ? CriticalTimeoutSeconds : 120));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(CriticalTimeoutSeconds), clock);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation, timeout.Token);
         bool entered = false;
         try
         {
@@ -73,15 +75,15 @@ public sealed class SpeechEvaluator(IHttpClientFactory factory)
                 throw new JsonException("Incomplete model output.");
             var raw = envelope.GetProperty("response").GetString() ?? "";
             if (raw.Length > 16000) throw new JsonException("Oversized model output.");
-            var result = Parse(raw, request.Identity, watch.Elapsed.TotalSeconds,
+            var result = Parse(raw, request.Identity, Elapsed(),
                 envelope.TryGetProperty("eval_duration", out var ns) ? ns.GetDouble() / 1e9 : 0);
             deadline.Token.ThrowIfCancellationRequested();
-            if (request.Gameplay && watch.Elapsed.TotalSeconds >= CriticalTimeoutSeconds)
-                throw new SpeechException("Critical Ollama request exceeded 20 seconds; no result applied.", 504);
+            if (request.Gameplay && Elapsed() >= CriticalTimeoutSeconds)
+                throw new SpeechException("Critical Ollama request exceeded 120 seconds; no result applied.", 504);
             return result;
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-        { readyUntil = default; throw new SpeechException(request.Gameplay ? "Critical Ollama request exceeded 20 seconds; no result applied." : "Diagnostic Ollama request exceeded 120 seconds.", 504); }
+        { readyUntil = default; throw new SpeechException(request.Gameplay ? "Critical Ollama request exceeded 120 seconds; no result applied." : "Diagnostic Ollama request exceeded 120 seconds.", 504); }
         finally { if (entered) inference.Release(); admission.Release(); }
     }
 
