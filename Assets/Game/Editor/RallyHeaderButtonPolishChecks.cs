@@ -23,7 +23,7 @@ public static class RallyHeaderButtonPolishChecks
             Require(cards[1].xMin - cards[0].xMax == 16 && cards[2].xMin - cards[1].xMax >= 300, "Independent left group/right timer gap");
             Debug.Log("HEADER POLISH LAYOUT PASS " + size + " left gap=" + 16 * scale + " group gap=" + 346 * scale);
         }
-        foreach (var pair in new[] { (FusionLauncher.BlueButtonColors, Color.white), (FusionLauncher.TealButtonColors, Color.white), (FusionLauncher.CoralButtonColors, FusionLauncher.Ink) })
+        foreach (var pair in new[] { (FusionLauncher.BlueButtonColors, Color.white), (FusionLauncher.TealButtonColors, Color.white), (FusionLauncher.CloseButtonColors, Color.white), (FusionLauncher.CoralButtonColors, FusionLauncher.Ink) })
         foreach (var background in pair.Item1)
         {
             float a = Luminance(background), b = Luminance(pair.Item2);
@@ -35,7 +35,7 @@ public static class RallyHeaderButtonPolishChecks
         Require(FusionLauncher.ButtonTone("create-room") == 1 && FusionLauncher.ButtonTone("join-room") == 1 &&
             FusionLauncher.ButtonTone("lobby-ready") == 2 && FusionLauncher.ButtonTone("city-ready") == 2 &&
             FusionLauncher.ButtonTone("end-speech") == 3 && FusionLauncher.ButtonTone("retry-ai") == 3 &&
-            FusionLauncher.ButtonTone("leave-session") == 0 && FusionLauncher.ButtonTone("history-city-0") == 0, "Purpose palette mapping");
+            FusionLauncher.ButtonTone("leave-session") == 5 && FusionLauncher.ButtonTone("history-city-0") == 3, "Purpose palette mapping");
         string ui = File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs");
         Require(!ui.Contains("Card(HudHeader)") && !ui.Contains("Surface(HudHeader)"), "Continuous header still drawn");
         Require(ui.Contains("match.SpeechDeadline : match.PhaseTimer") && ui.Contains("clock.RemainingTime(runner)"), "Synchronized clock source changed");

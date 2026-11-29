@@ -22,6 +22,7 @@ public sealed class BalconyVoice : MonoBehaviour
     void Awake() { launcher=GetComponent<FusionLauncher>(); }
     void Update()
     {
+        if(speaker!=null)PresentationAudio.Instance?.BindVoice(speaker);
         match=launcher.ActiveMatch;
         if(match==null || !match.IsUsable || !match.FinaleVoiceOpen) { StopVoice(); return; }
         if(epoch!=match.FinaleVoiceEpoch) { StopVoice();epoch=match.FinaleVoiceEpoch;ReceivedFrames=0; }
@@ -108,7 +109,7 @@ public sealed class BalconyVoice : MonoBehaviour
     {
         if(output!=null)return;
         output=AudioClip.Create("Live balcony voice",Rate,1,Rate,true,FillAudio);
-        speaker=gameObject.AddComponent<AudioSource>();speaker.clip=output;speaker.loop=true;speaker.spatialBlend=0;speaker.volume=1;speaker.Play();
+        speaker=gameObject.AddComponent<AudioSource>();speaker.clip=output;speaker.loop=true;speaker.spatialBlend=0;speaker.volume=1;PresentationAudio.Instance?.BindVoice(speaker);speaker.Play();
     }
     void FillAudio(float[] data)
     {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 public partial class FusionLauncher
 {
-    private static string DecisionLabel(int method) => method == 1 ? "Final votes" : method == 2 ? "Runoff 50/50 score" : method == 3 ? "Campaign stage average" : "Host-seeded draw";
+    private static string DecisionLabel(int method) => method == 1 ? "Final votes" : method == 2 ? "Runoff 50/50 score" : method == 3 ? "Campaign stage average" : "Draw";
     private void DrawFinalElectionCard()
     {
         var result = match.ElectionResults[match.ElectionCityIndex];
@@ -21,7 +21,7 @@ public partial class FusionLauncher
         {
             GUILayout.Label("EXACT TIE / SEPARATE 30-SECOND RUNOFF SPEECHES", goldCaption);
             GUILayout.Label(FittedContent("Speaking " + (match.RunoffOrdinal + 1) + "/2: " + PlayerLabel(match.RunoffSpeaker), caption, 880), caption);
-            GUILayout.Label(match.Phase == MatchPhase.RunoffSpeech ? "Wait for MIC LIVE, then speak. The other microphone stays inactive." : "Waiting for final STT / AI. A failed evaluation produces no score.", muted);
+            GUILayout.Label(match.Phase == MatchPhase.RunoffSpeech ? "Wait for MIC LIVE, then speak. The other microphone stays inactive." : "Konuşma değerlendiriliyor. Tamamlanamayan değerlendirmeye puan verilmez.", muted);
         }
         else
         {
@@ -41,7 +41,7 @@ public partial class FusionLauncher
         }
         GUILayout.Space(6);
         if (match.Phase == MatchPhase.ElectionNightComplete)
-            GUILayout.Label(FittedContent("Election complete — " + PlayerLabel(match.ElectionWinner) + " wins. Final scenes pending.", greenCaption, 885), greenCaption);
+            GUILayout.Label(FittedContent("Election complete — " + PlayerLabel(match.ElectionWinner) + " wins. Victory celebration begins shortly.", greenCaption, 885), greenCaption);
         else if (match.Phase == MatchPhase.CityResultDisplay)
             GUILayout.Label(match.FinalizedElectionCities == 5 ? "All five winners locked. Election completes after this display." : "Next city count starts automatically after the timer.", muted);
         GUILayout.EndArea();

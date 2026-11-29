@@ -11,7 +11,9 @@ public class CommanderClient : MonoBehaviour
     [SerializeField] private string backendUrl = "http://127.0.0.1:5167";
     [SerializeField, Range(1, 600)] private int timeoutSeconds = 210;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private string questionText = "Oyunumuzun adı nedir ve parti bütçem ne kadar?";
+#endif
     private string errorText = "";
     private Vector2 responseScroll;
     private UnityWebRequest activeRequest;
@@ -172,6 +174,7 @@ public class CommanderClient : MonoBehaviour
         ReleaseRequest();
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void OnGUI()
     {
         if (wrappedText == null)
@@ -213,4 +216,5 @@ public class CommanderClient : MonoBehaviour
         GUILayout.EndScrollView();
         GUILayout.EndArea();
     }
+#endif
 }

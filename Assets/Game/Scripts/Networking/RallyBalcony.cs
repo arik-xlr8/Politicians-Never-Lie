@@ -5,7 +5,8 @@ public sealed class RallyBalcony : MonoBehaviour
 {
     Material stone, blue, skin;
     readonly Transform[] arms = new Transform[100];
-    AudioSource applause; AudioClip clap; bool celebrating;
+    bool celebrating;
+    FinaleBalconyPresentation presentation;
     public static Vector3 Seat(bool winner) => new Vector3(winner ? -1 : 3, 4.05f, 142.6f);
     public static Vector3 Constrain(Vector3 p)
     { p.x=Mathf.Clamp(p.x,-6,6);p.z=Mathf.Clamp(p.z,138,143);if(p.y<3.75f||p.y>4.5f)p.y=4.05f;return p; }
@@ -29,18 +30,20 @@ public sealed class RallyBalcony : MonoBehaviour
             Shape("Head",PrimitiveType.Sphere,pos+Vector3.up*1.7f,Vector3.one*.42f,skin);
             arms[i]=Shape("Raised cheering arms",PrimitiveType.Cube,pos+Vector3.up*1.5f,new Vector3(1.1f,.15f,.15f),skin);
         }
-        // Quiet synthesized applause placeholder, independent of microphone/content.
-        var rng=new System.Random(9);float[] wave=new float[22050];
-        for(int i=0;i<wave.Length;i++) { float envelope=Mathf.Exp(-(i%4900)/650f);wave[i]=(float)(rng.NextDouble()*2-1)*envelope*.18f; }
-        clap=AudioClip.Create("Placeholder applause",wave.Length,1,22050,false);clap.SetData(wave,0);
-        applause=gameObject.AddComponent<AudioSource>();applause.clip=clap;applause.loop=true;applause.volume=.22f;applause.spatialBlend=0;
+        var art=Resources.Load<GameObject>("VictoryBalconyArt");
+        if(art!=null)
+        {
+            foreach(var renderer in GetComponentsInChildren<Renderer>())renderer.enabled=false;
+            presentation=Instantiate(art,transform,false).GetComponent<FinaleBalconyPresentation>();
+        }
     }
     public void SetCelebrating(bool active,int start,int tick,int rate)
     {
-        if(active!=celebrating) { celebrating=active;if(active)applause.Play();else applause.Stop(); }
+        celebrating=active; // Applause is mixed by the local presentation audio manager.
+        if(presentation!=null) { presentation.Celebrate(active,(tick-start)/(float)rate);return; }
         if(!active)return;
         float t=(tick-start)/(float)rate;
         for(int i=0;i<arms.Length;i++)arms[i].localRotation=Quaternion.Euler(0,0,Mathf.Sin(t*9+i*1.7f)*35);
     }
-    void OnDestroy() { if(applause!=null)applause.Stop();Destroy(clap);Destroy(stone);Destroy(blue);Destroy(skin); }
+    void OnDestroy() { Destroy(stone);Destroy(blue);Destroy(skin); }
 }

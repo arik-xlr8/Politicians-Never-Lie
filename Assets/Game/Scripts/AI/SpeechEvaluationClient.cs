@@ -14,7 +14,10 @@ public class SpeechEvaluationClient : MonoBehaviour
         "Demirkent halkı! Sizlere daha iyi bir gelecek vadediyorum.";
 
     private string resultText = "No evaluation yet.";
+    // Read by the development-only standalone test GUI.
+#pragma warning disable CS0414
     private bool isLoading;
+#pragma warning restore CS0414
 
     [Serializable]
     private class SpeechRequest
@@ -111,6 +114,7 @@ public class SpeechEvaluationClient : MonoBehaviour
         isLoading = false;
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     private void OnGUI()
     {
         GUILayout.BeginArea(
@@ -144,4 +148,5 @@ public class SpeechEvaluationClient : MonoBehaviour
 
         GUILayout.EndArea();
     }
+#endif
 }

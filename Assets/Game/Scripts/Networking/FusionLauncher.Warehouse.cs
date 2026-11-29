@@ -14,6 +14,7 @@ public partial class FusionLauncher
         public string Winner, Loser, First, Second;
         public int FirstWins, SecondWins;
         public string[] Cities;
+        public string OwnStatistics;
     }
     public void EnsureWarehouse() { if (warehouse == null) warehouse = new GameObject("Warehouse theatre").AddComponent<RallyWarehouse>(); }
     private void UpdateWarehousePresentation()
@@ -30,10 +31,20 @@ public partial class FusionLauncher
             Winner=PlayerLabel(match.ElectionWinner), Loser=PlayerLabel(loser), First=PlayerLabel(match.PlayerOne), Second=PlayerLabel(match.PlayerTwo),
             FirstWins=match.FirstCitiesWon,SecondWins=match.SecondCitiesWon,
             Cities=Enumerable.Range(0,5).Select(i => (i+1)+". "+CityLabel(i)+" / "+PlayerLabel(match.ElectionResults[i].Winner)+" wins / "+
-                match.ElectionResults[i].FinalFirst.ToString("N0")+" : "+match.ElectionResults[i].FinalSecond.ToString("N0")).ToArray()
+                match.ElectionResults[i].FinalFirst.ToString("N0")+" : "+match.ElectionResults[i].FinalSecond.ToString("N0")+"  ("+
+                (100.0*match.ElectionResults[i].FinalFirst/match.ElectionResults[i].Population).ToString("F1")+"% / "+
+                (100.0*match.ElectionResults[i].FinalSecond/match.ElectionResults[i].Population).ToString("F1")+"%)").ToArray(),
+            OwnStatistics=OwnFinalStatistics()
         };
         SelectPanel(RallyHudPanel.None); balconyVoice?.StopVoice(); rallyMicrophone?.StopCaptureAndDiscard();
         match.AcknowledgeMatchComplete();
+    }
+    private string OwnFinalStatistics()
+    {
+        var stages=match.OwnEvaluationHistory.Where(v=>IsOwnView(v,runner.LocalPlayer.PlayerId)&&v.role=="Speaker"&&v.status=="Complete").ToArray();
+        string speeches=stages.Length==0?"Stage statistics unavailable":stages.Length+" scored stage speeches / average quality "+stages.Average(v=>v.quality).ToString("F1")+"/100";
+        string donations=match.OwnDonationReceipts.Count==0?"Donation statistics unavailable":match.OwnDonationReceipts.Sum(r=>r.Earned).ToString("N0")+" PartyCredits earned";
+        return "YOUR RECORDED CAMPAIGN / "+speeches+" / "+donations;
     }
     private bool HandleWarehouseKey()
     {
@@ -42,16 +53,16 @@ public partial class FusionLauncher
             match.CanActivateWarehouse(runner.LocalPlayer)) match.ActivateLocalWarehouse();
         return true;
     }
-    private string WarehousePrompt() => match.Phase == MatchPhase.WarehouseAction ? "Scripted theatre / no combat / no change to results" :
+    private string WarehousePrompt() => match.Phase == MatchPhase.WarehouseAction ? "Scripted final shot / no change to results" :
         runner.LocalPlayer != match.ElectionWinner ? "Observe the finale / Mouse: look / Tab: results" :
-        match.CanActivateWarehouse(runner.LocalPlayer) ? "E: Activate prop pistol / one theatrical finale" : "Approach the marked prop pistol / E to activate / Tab: FPS or results";
+        match.CanActivateWarehouse(runner.LocalPlayer) ? "E: Fire the single scripted final shot" : "Approach the marked pistol / E to activate / Tab: FPS or results";
     private void DrawWarehouseCard()
     {
         Card(HudContent);
-        GUILayout.Label("WAREHOUSE THEATRE", blueCaption);
+        GUILayout.Label("WAREHOUSE FINALE", blueCaption);
         GUILayout.Label(FittedContent("Winner: "+PlayerLabel(match.ElectionWinner),heading,880),heading);
         GUILayout.Label(WarehousePrompt(),caption); GUILayout.Space(14);
-        GUILayout.Label(match.Phase==MatchPhase.WarehouseAction ? "BANG! Cut! Everybody go home. A fictional, non-graphic stage gag." :
+        GUILayout.Label(match.Phase==MatchPhase.WarehouseAction ? "One fictional scripted shot. The election result is already final." :
             "Tab returns to the room. The winner approaches the prop and presses E. The observer can look around but cannot move or activate it.");
         GUILayout.Label("No combat, additional scoring or changes to the election. The finale continues automatically if the prop is not activated.",muted);
         GUILayout.EndArea();
@@ -69,14 +80,15 @@ public partial class FusionLauncher
     private void DrawCompletedMatch()
     {
         Card(new Rect(200,70,880,580));
-        GUILayout.Label("MATCH COMPLETE",greenCaption);
+        GUILayout.Label("WIN / MATCH COMPLETE",greenCaption);
         GUILayout.Label(FittedContent("Winner: "+completedMatch.Winner,heading,830),heading);
         GUILayout.Label(FittedContent("Runner-up: "+completedMatch.Loser,caption,830),caption);
         GUILayout.Space(12);
         GUILayout.Label(FittedContent(completedMatch.First+"  "+completedMatch.FirstWins+" cities / "+completedMatch.Second+"  "+completedMatch.SecondWins+" cities",greenCaption,830),greenCaption);
         GUILayout.Space(18);
         foreach(var city in completedMatch.Cities) { GUILayout.Label(FittedContent(city,caption,830),caption);GUILayout.Space(12); }
-        GUILayout.Space(16);GUILayout.Label("Five finalized city results. The match has concluded.",muted);
+        GUILayout.Space(8);GUILayout.Label(completedMatch.OwnStatistics,muted);
+        GUILayout.Label("Five finalized city results. The match has concluded. Opponent private records remain confidential.",muted);
         bool canReturn=runner==null || !runner.IsRunning || (match!=null && match.CanReturnFromComplete);
         if(!canReturn)GUILayout.Label("Synchronizing the completed result with the other player...",muted);
         if(ActionButton(returningToMenu?"Returning...":"Return to main menu","return-menu",!stopping && canReturn))ReturnToMainMenu();

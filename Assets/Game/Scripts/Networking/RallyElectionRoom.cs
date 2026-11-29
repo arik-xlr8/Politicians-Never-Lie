@@ -6,6 +6,7 @@ public sealed class RallyElectionRoom : MonoBehaviour
     private Material paper, blue, wood;
     private readonly Transform[] receivers = new Transform[2];
     private readonly TextMesh[] phoneLabels = new TextMesh[2];
+    private ElectionRoomPresentation presentation;
     public const float PhoneReach = 1.8f;
     public static Vector3 PhonePosition(int seat) => new Vector3(seat == 0 ? -2 : 2, 1.1f, 77.5f);
     public static bool WithinPhoneReach(int seat, Vector3 position)
@@ -24,6 +25,7 @@ public sealed class RallyElectionRoom : MonoBehaviour
             string label = match.DisplayLabelFor(player) + (usingPhone ? " / IN USE" : " / PHONE");
             if (phoneLabels[seat].text != label) phoneLabels[seat].text = label;
         }
+        if (presentation != null) presentation.Present(match);
     }
     public static Vector3 Seat(int seat) => new Vector3(seat == 0 ? -2 : 2, .05f, 76);
     public static Vector3 Constrain(Vector3 p)
@@ -68,6 +70,13 @@ public sealed class RallyElectionRoom : MonoBehaviour
         sign.transform.position = new Vector3(0,4.7f,87.7f);
         var text = sign.AddComponent<TextMesh>(); text.text = "ELECTION NIGHT"; text.fontSize = 72; text.characterSize = .075f;
         text.anchor = TextAnchor.MiddleCenter; text.color = Color.white;
+        var headquarters = Resources.Load<GameObject>("ElectionHeadquarters");
+        if (headquarters != null)
+        {
+            // Keep every existing collider, interaction point and movement boundary.
+            foreach (var renderer in GetComponentsInChildren<Renderer>()) renderer.enabled = false;
+            presentation = Instantiate(headquarters, transform, false).GetComponent<ElectionRoomPresentation>();
+        }
     }
     private void OnDestroy() { Destroy(paper); Destroy(blue); Destroy(wood); }
 }

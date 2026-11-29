@@ -44,7 +44,9 @@ def decode_wav(body):
 class Recognizer:
     def __init__(self, download=False):
         from faster_whisper import WhisperModel
-        self.model = WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=4,
+        # Packaged deployments supply a materialized offline model; developer defaults remain unchanged.
+        model_path = os.environ.get("PNL_STT_MODEL", "small")
+        self.model = WhisperModel(model_path, device="cpu", compute_type="int8", cpu_threads=4,
                                   num_workers=1, download_root=str(ROOT / "Temp/Task4/models"),
                                   local_files_only=not download)
         self.lock = threading.Lock()

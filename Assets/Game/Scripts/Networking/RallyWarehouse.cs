@@ -1,11 +1,12 @@
+using Fusion;
 using UnityEngine;
 
 // Local placeholder stage, driven only by the replicated action epoch. No combat components.
 public sealed class RallyWarehouse : MonoBehaviour
 {
-    Material wall, wood, metal, accent; Transform prop, flag; TextMesh cue, observerCue, bang;
+    Font signFont; Material wall, wood, metal, accent; Transform prop, flag; TextMesh cue, observerCue, bang;
     readonly System.Collections.Generic.List<TextMesh> signs = new System.Collections.Generic.List<TextMesh>();
-    AudioSource speaker; AudioClip pop; int playedEpoch = -1;
+    FinaleShotPresentation shotPresentation; Transform losingAvatar;
     public static Vector3 InteractionPoint => new Vector3(0, .1f, 205);
     public static Vector3 Seat(bool winner) => new Vector3(winner ? 0 : 1.5f, .1f, winner ? 201 : 209);
     public static Vector3 Constrain(Vector3 p, bool winner)
@@ -24,10 +25,12 @@ public sealed class RallyWarehouse : MonoBehaviour
     TextMesh Sign(string text,Vector3 pos,float size)
     {
         var g=new GameObject("Theatre sign");g.transform.SetParent(transform,false);g.transform.position=pos;g.transform.rotation=Quaternion.identity;
-        var t=g.AddComponent<TextMesh>();t.text=text;t.fontSize=64;t.characterSize=size;t.anchor=TextAnchor.MiddleCenter;t.color=Color.white;signs.Add(t);return t;
+        var t=g.AddComponent<TextMesh>();t.font=signFont;t.GetComponent<Renderer>().sharedMaterial=signFont.material;t.text=text;t.fontSize=64;t.characterSize=size;t.anchor=TextAnchor.MiddleCenter;t.color=Color.white;signs.Add(t);return t;
     }
     void Awake()
     {
+        // Keep animated world labels on their own atlas, separate from the IMGUI HUD font.
+        signFont=Font.CreateDynamicFontFromOSFont(new[]{"Arial","Liberation Sans"},64);
         wall=Make(new Color(.72f,.76f,.75f));wood=Make(new Color(.48f,.32f,.21f));metal=Make(new Color(.22f,.29f,.32f));accent=Make(new Color(.94f,.67f,.34f));
         Box("Warehouse floor",new Vector3(0,-.25f,205),new Vector3(14,.5f,14),wall);
         Box("Front wall",new Vector3(0,3,198),new Vector3(14,6,.4f),wall);
@@ -40,16 +43,22 @@ public sealed class RallyWarehouse : MonoBehaviour
         Box("Prop grip",new Vector3(0,1.08f,204.75f),new Vector3(.18f,.4f,.2f),metal,false);
         flag=Box("BANG flag",new Vector3(0,1.65f,205.6f),new Vector3(1.8f,.8f,.05f),accent,false);flag.gameObject.SetActive(false);
         bang=Sign("BANG!",new Vector3(0,1.65f,205.56f),.045f);bang.transform.SetParent(flag,true);
-        Sign("WAREHOUSE THEATRE / ONE LAST PROMISE",new Vector3(0,3.6f,211.7f),.045f);
-        cue=Sign("PROP PISTOL: APPROACH + PRESS E",new Vector3(0,2.6f,211.6f),.035f);
-        observerCue=Sign("WAREHOUSE THEATRE / OBSERVER",new Vector3(0,3,198.3f),.04f);observerCue.transform.rotation=Quaternion.Euler(0,180,0);
+        Sign("ONE LAST CAMPAIGN PROMISE",new Vector3(0,3.6f,211.7f),.045f);
+        cue=Sign("FINAL SHOT: APPROACH + PRESS E",new Vector3(0,2.6f,211.6f),.035f);
+        observerCue=Sign("WAREHOUSE FINALE / OBSERVER",new Vector3(0,3,198.3f),.04f);observerCue.transform.rotation=Quaternion.Euler(0,180,0);
         for(int i=0;i<4;i++)Box("Crate",new Vector3(-5+i%2*1.3f,.65f,207+i/2*1.4f),new Vector3(1.2f,1.3f,1.2f),wood);
         Box("Observer mark",new Vector3(1.5f,.02f,209),new Vector3(1.5f,.02f,1.5f),accent,false);
         var light=new GameObject("Stage light");light.transform.SetParent(transform,false);light.transform.position=new Vector3(0,5,205);
         var lamp=light.AddComponent<Light>();lamp.type=LightType.Point;lamp.range=16;lamp.intensity=3;lamp.color=new Color(1,.87f,.67f);
-        var samples=new float[4400];for(int i=0;i<samples.Length;i++) samples[i]=Mathf.Sin(i*.18f)*Mathf.Exp(-i/600f)*.12f;
-        pop=AudioClip.Create("Toy pop placeholder",samples.Length,1,22050,false);pop.SetData(samples,0);
-        speaker=gameObject.AddComponent<AudioSource>();speaker.clip=pop;speaker.spatialBlend=0;speaker.volume=.4f;
+        shotPresentation=gameObject.AddComponent<FinaleShotPresentation>();
+        var art=Resources.Load<GameObject>("WarehouseArt");
+        if(art!=null)
+        {
+            // Replace static decoration only. Original colliders, signs, toy prop and action remain intact.
+            foreach(var renderer in GetComponentsInChildren<MeshRenderer>())
+                if(renderer.GetComponent<TextMesh>()==null && renderer.transform!=prop && renderer.transform!=flag && renderer.name!="Prop grip") renderer.enabled=false;
+            Instantiate(art,transform,false);
+        }
     }
     public void Present(MatchController match, Camera view)
     {
@@ -63,14 +72,19 @@ public sealed class RallyWarehouse : MonoBehaviour
         }
         bool active=match.Phase==MatchPhase.WarehouseAction;
         float t=active?(match.Runner.Tick.Raw-match.WarehouseActionTick)/(float)match.Runner.TickRate:0;
-        flag.gameObject.SetActive(active&&t>=1);
+        flag.gameObject.SetActive(false);
+        if(losingAvatar==null)
+            foreach(var player in match.Runner.GetAllBehaviours<RallyPlayer>())
+                if(player.Object.InputAuthority!=match.ElectionWinner)losingAvatar=player.transform.Find("Visible Avatar");
+        Vector3 target=Seat(false)+Vector3.up*1.25f;
+        prop.rotation=Quaternion.LookRotation(target-prop.position)*Quaternion.Euler(active&&t>=1&&t<1.4f?-25*(1-(t-1)/.4f):0,0,0);
+        shotPresentation.Present(active,match.WarehouseActionTick,t,prop,losingAvatar);
         if(active)
         {
-            cue.text=t<1?"THE FINAL CAMPAIGN PROMISE...": "BANG!  /  CUT! EVERYBODY GO HOME.";
-            observerCue.text=cue.text;
-            prop.localRotation=Quaternion.Euler(t>=1&&t<1.4f?-25*(1-(t-1)/.4f):0,0,0);
-            if(t>=1&&playedEpoch!=match.WarehouseActionTick){playedEpoch=match.WarehouseActionTick;if(t<2)speaker.Play();}
+            string message=t<1?"THE FINAL CAMPAIGN PROMISE...": "THE LAST WORD. / MATCH COMPLETE.";
+            if(cue.text!=message)cue.text=message;
+            if(observerCue.text!=message)observerCue.text=message;
         }
     }
-    void OnDestroy(){if(speaker!=null)speaker.Stop();Destroy(pop);Destroy(wall);Destroy(wood);Destroy(metal);Destroy(accent);}
+    void OnDestroy(){Destroy(signFont);Destroy(wall);Destroy(wood);Destroy(metal);Destroy(accent);}
 }

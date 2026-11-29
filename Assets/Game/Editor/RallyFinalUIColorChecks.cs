@@ -39,7 +39,7 @@ public static class RallyFinalUIColorChecks
         }
         string ui = File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs");
         Require(ui.Contains("CityIdeologies[axis], ideologyText[axis]") && ui.Contains("CityPercentage(city, axis) + \"%\", ideologyText[axis]") &&
-            ui.Contains("Axes[axis], ideologyCompact[axis]") && ui.Contains("view.ideology[i] + \"/100\", ideologyText[i]") && ui.Contains("view.reasons[i], ideologyNotes[i]"), "Ideology labels/values/reasons style binding");
+            ui.Contains("Axes[axis], ideologyCompact[axis]") && ui.Contains("view.ideology[i] + \"/100\", ideologyText[i]") && ui.Contains("OpenSpeechDetail(false)"), "Ideology labels/values/reasons style binding");
         Debug.Log("FINAL UI COLOR CHECKS PASSED: six centralized colors, label/value binding, contrast, role/phase/invalid/Ready colors, fixed centered clock/digit geometry, prior regressions.");
     }
     public static void BuildVerification() => Build(BuildOptions.Development, "FinalUIColorPolishVerification", true);

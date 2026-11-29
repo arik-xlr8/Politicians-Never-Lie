@@ -55,7 +55,7 @@ public partial class FusionLauncher
         }
         GUI.Label(new Rect(22,358,902,20), "Total advantage capped at +10pp per city. Exact effects and your purchases stay private.", muted);
         string status = match.OwnPhoneStatus == PhonePurchaseStatus.InsufficientFunds ? "Insufficient PartyCredits." :
-            match.OwnPhoneStatus == PhonePurchaseStatus.Purchased ? "Purchase confirmed by Host." :
+            match.OwnPhoneStatus == PhonePurchaseStatus.Purchased ? "Purchase confirmed." :
             match.OwnPhoneStatus == PhonePurchaseStatus.AlreadyPurchased ? "Already purchased for this city." :
             match.OwnPhoneStatus == PhonePurchaseStatus.Unavailable ? "Purchase unavailable." :
             "Using the phone alone does not spend credits or change votes.";

@@ -42,6 +42,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool commanderWasEnabled;
     private RallyMicrophone rallyMicrophone;
     private BalconyVoice balconyVoice;
+    private LocalDeployment deployment;
     private RallyBalcony balcony;
     public void EnsureBalcony() { if (balcony == null) balcony = new GameObject("Victory balcony").AddComponent<RallyBalcony>(); }
     public MatchController ActiveMatch => !locallyCancelled && runner != null && runner.IsRunning ? match : null;
@@ -49,8 +50,10 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private void Start()
     {
         Application.runInBackground = true;
+        deployment = gameObject.AddComponent<LocalDeployment>();
         rallyMicrophone = GetComponent<RallyMicrophone>();
         if (rallyMicrophone == null) rallyMicrophone = gameObject.AddComponent<RallyMicrophone>();
+        gameObject.AddComponent<PresentationAudio>();
         balconyVoice = gameObject.AddComponent<BalconyVoice>();
         if (menuCamera == null) menuCamera = Camera.main;
         if (menuCamera != null)
@@ -88,6 +91,15 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         {
             error = "Enter a room name.";
             return;
+        }
+
+        // Local package services prepare before creating a Fusion session; existing lobby gates remain unchanged.
+        if (deployment != null && deployment.Packaged)
+        {
+            connecting = true;
+            bool prepared = await deployment.Ensure(mode == GameMode.Host);
+            connecting = false;
+            if (this == null || !prepared) return;
         }
 
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;
@@ -201,6 +213,13 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             match.SubmitLocalDisplayName(sessionDisplayName);
         }
 
+        if (DetailOpen)
+        {
+            bool tab = ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed);
+            if (tab || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)) CloseDetail();
+            ReleaseGameplayInput(); return;
+        }
+
         if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && (HandleWarehouseKey() || HandlePhoneKey())) return;
 
         if (ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed) && Application.isFocused)
@@ -239,7 +258,9 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
     private void ToggleInteractiveUI()
     {
-        if (phoneMenuOpen || phoneOpenRequested) { ClosePhoneMenu(true); return; }
+        if (DetailOpen) { CloseDetail(); return; }
+        if (phoneMenuOpen || phoneOpenRequested) { ClosePhoneMenu(true); PresentationAudio.Instance?.UI(3); return; }
+        PresentationAudio.Instance?.UI(gameplayCaptured ? 2 : 3);
         uiToggleFrame = Time.frameCount;
         bool wasCaptured = gameplayCaptured;
         SelectPanel(RallyHudPanel.None);
@@ -251,7 +272,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void EnterGameplayInput()
     {
-        if (!CanPlayFPS() || showAITools) return;
+        if (!CanPlayFPS() || showAITools || DetailOpen) return;
         selectedPanel = RallyHudPanel.None; showDebug = false;
         // Only an explicit Tab edge captures; never a click through a panel.
         if (Event.current != null) GUI.FocusControl(null);

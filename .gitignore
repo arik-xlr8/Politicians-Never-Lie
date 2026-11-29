@@ -14,6 +14,7 @@
 .idea/
 *.csproj
 !Backend/**/*.csproj
+!Tools/Deployment/**/*.csproj
 *.sln
 *.suo
 *.user
@@ -31,6 +32,12 @@ Thumbs.db
 # .NET build output
 **/bin/
 **/obj/
+
+# Local packages, downloaded source archives, and Python caches
+*.zip
+*.zip.meta
+__pycache__/
+*.py[cod]
 
 # Local credentials and environment overrides
 .env

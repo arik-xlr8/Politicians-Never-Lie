@@ -97,7 +97,7 @@ public static partial class RallyVisualPhase1Build
     }
     static void CityModel(Transform parent,string file,Vector3 position,float width,float yaw,Material material)
     {
-        var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(City+file+".fbx");var go=(GameObject)PrefabUtility.InstantiatePrefab(prefab);go.transform.SetParent(parent,false);
+        var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(City+file+".fbx");var go=(GameObject)PrefabUtility.InstantiatePrefab(prefab);PrefabUtility.UnpackPrefabInstance(go,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);go.transform.SetParent(parent,false);
         var renderers=go.GetComponentsInChildren<Renderer>();var bounds=renderers[0].bounds;foreach(var r in renderers)bounds.Encapsulate(r.bounds);
         float scale=width/bounds.size.x;go.transform.localScale=Vector3.one*scale;go.transform.localRotation=Quaternion.Euler(0,yaw,0);
         go.transform.localPosition=position+Vector3.up*(-bounds.min.y*scale);
@@ -107,7 +107,7 @@ public static partial class RallyVisualPhase1Build
     static void BuildSquare()
     {
         var root=new GameObject("Rally Square / Visual Phase 1");var decor=new GameObject("Combined local staging").transform;decor.SetParent(root.transform,false);
-        var stone=Matte("Rally-Paving",new Color(.64f,.68f,.65f));var road=Matte("Rally-Street",new Color(.22f,.27f,.29f));
+        var stone=Matte("Rally-Paving",new Color(.80f,.67f,.48f));var road=Matte("Rally-Street",new Color(.22f,.27f,.29f));
         var edge=Matte("Rally-Trim",new Color(.84f,.83f,.74f));var steel=Matte("Rally-Metal",new Color(.15f,.23f,.28f));
         var blue=Matte("Rally-Blue",new Color(.13f,.34f,.46f));var warm=Matte("Rally-Warm",new Color(.75f,.40f,.27f));
         Box(decor,"Surrounding streets",new Vector3(0,-.26f,0),new Vector3(70,.1f,70),road);
@@ -127,25 +127,13 @@ public static partial class RallyVisualPhase1Build
             for(int n=0;n<4;n++)Box(decor,"PA grille",new Vector3(side*6.8f,1.25f+n*.5f,7.06f),new Vector3(.7f,.26f,.02f),road);
             Box(decor,"Side banner",new Vector3(side*5.3f,3.6f,11.35f),new Vector3(.5f,2.4f,.05f),warm);
         }
-        // Visible fences follow the unchanged full collision planes, not a new walkable boundary.
-        for(int i=-12;i<=12;i++)for(int side=-1;side<=1;side+=2)
-        {
-            Box(decor,"Square fence",new Vector3(i,1.4f,side*12),new Vector3(.07f,2.8f,.09f),steel);
-            Box(decor,"Square fence",new Vector3(side*12,1.4f,i),new Vector3(.09f,2.8f,.07f),steel);
-        }
-        foreach(float y in new[]{.25f,1.4f,2.75f})for(int side=-1;side<=1;side+=2)
-        {
-            Box(decor,"Fence rail",new Vector3(0,y,side*12),new Vector3(24,.08f,.09f),steel);
-            Box(decor,"Fence rail",new Vector3(side*12,y,0),new Vector3(.09f,.08f,24),steel);
-        }
+        // Decorative fences removed; original arena colliders preserved.
         foreach(float z in new[]{5f,11f})
         {
             Box(decor,"Stage rail",new Vector3(0,1.8f,z),new Vector3(12,.08f,.16f),edge);
             for(int x=-6;x<=6;x++)Box(decor,"Stage rail upright",new Vector3(x,1.4f,z),new Vector3(.08f,.8f,.12f),steel);
         }
         for(int side=-1;side<=1;side+=2)Box(decor,"Stage side rail",new Vector3(side*6,1.8f,8),new Vector3(.16f,.08f,6),edge);
-        Box(decor,"Crowd barrier",new Vector3(0,.9f,4.5f),new Vector3(24,.12f,.25f),steel);
-        for(int x=-12;x<=12;x+=2)Box(decor,"Crowd barrier upright",new Vector3(x,.45f,4.5f),new Vector3(.08f,.9f,.2f),steel);
         for(int side=-1;side<=1;side+=2)foreach(float z in new[]{-9f,1f,10f})
         {
             Box(decor,"Streetlamp",new Vector3(side*14.5f,2.8f,z),new Vector3(.12f,5.6f,.12f),steel);
@@ -157,9 +145,14 @@ public static partial class RallyVisualPhase1Build
         var citySource=AssetDatabase.LoadAssetAtPath<GameObject>(City+"building-a.fbx").GetComponentInChildren<Renderer>().sharedMaterial;
         var cityMaterial=Matte("CityKit-URP",Color.white,citySource.mainTexture);
         string[] buildings={"building-a","building-c","building-g","building-e","building-f","building-k"};
-        for(int i=0;i<3;i++)for(int side=-1;side<=1;side+=2)CityModel(root.transform,buildings[i+(side==1?3:0)],new Vector3(side*23,0,-12+i*13),9,side==1?-90:90,cityMaterial);
-        for(int i=-1;i<=1;i++)foreach(int side in new[]{-1,1})CityModel(root.transform,buildings[i+1+(side==1?3:0)],new Vector3(i*13,0,side*24),9,side==1?180:0,cityMaterial);
-        for(int side=-1;side<=1;side+=2)CityModel(root.transform,"detail-parasol-a",new Vector3(side*16,0,-4),2.8f,0,cityMaterial);
+        var cityDecor=new GameObject("Varied city backdrop").transform;cityDecor.SetParent(root.transform,false);
+        var tones=new[]{cityMaterial,Matte("CityKit-Warm",new Color(1,.92f,.82f),citySource.mainTexture),Matte("CityKit-Cool",new Color(.85f,.93f,1),citySource.mainTexture)};
+        for(int i=0;i<5;i++)for(int side=-1;side<=1;side+=2)
+            CityModel(cityDecor,buildings[(i+(side==1?2:0))%6],new Vector3(side*(24+(i%2)*3),0,-28+i*14),8+(i%3)*1.4f,side==1?-90:90,tones[i%3]);
+        for(int i=-2;i<=2;i++)foreach(int side in new[]{-1,1})
+            CityModel(cityDecor,buildings[(i+2+(side==1?1:0))%6],new Vector3(i*13,0,side*(40+(i%2)*3)),8+(i+2)%3*1.5f,side==1?180:0,tones[(i+2)%3]);
+        for(int side=-1;side<=1;side+=2)CityModel(cityDecor,"detail-parasol-a",new Vector3(side*16,0,-4),2.8f,0,cityMaterial);
+        CombineDecor(cityDecor);
         PrefabUtility.SaveAsPrefabAsset(root,DressingPath);UnityEngine.Object.DestroyImmediate(root);
     }
     static void AttachVisuals()

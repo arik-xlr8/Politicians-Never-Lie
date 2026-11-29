@@ -23,15 +23,15 @@ public static class RallyPhaseIChecks
             Debug.Log("PHASE I CONTRAST " + contrast);
         }
         var args = Environment.GetCommandLineArgs(); int index = Array.IndexOf(args, "-phaseISourceImage");
-        string source = index >= 0 ? args[index + 1] : "load_screen.jfif";
-        string imported = "Assets/Game/Resources/load_screen.jpg";
+        string source = index >= 0 ? args[index + 1] : "load_screen.png";
+        string imported = "Assets/Game/Resources/load_screen.png";
         Require(File.Exists(source), "Approved root image missing: " + Path.GetFullPath(source));
         Require(Hash(source) == Hash(imported), "Replacement image differs from approved source.");
-        Require(!File.Exists("Assets/Game/Resources/load_screen.png"), "Old PNG duplicate remains.");
+        Require(!File.Exists("Assets/Game/Resources/load_screen.jpg"), "Old JPEG duplicate remains.");
         var matches = AssetDatabase.FindAssets("load_screen t:Texture2D", new[] { "Assets/Game/Resources" });
         Require(matches.Length == 1 && AssetDatabase.GetAssetPath(Resources.Load<Texture2D>("load_screen")) == imported, "Ambiguous/stale resource lookup.");
         var image = Resources.Load<Texture2D>("load_screen");
-        Require(image.width == 2752 && image.height == 1536, "Replacement image downsampled/distorted.");
+        Require(image.width == 1672 && image.height == 941, "Replacement image downsampled/distorted.");
         var ui = File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs");
         Require(!ui.Contains("parchment") && !ui.Contains("var paper") && !ui.Contains(".91f, .84f, .69f") &&
             ui.Contains("GUI.color = Color.white; GUI.DrawTexture(rect, loadingBackground"), "Old theme or image tint remains.");
@@ -46,7 +46,7 @@ public static class RallyPhaseIChecks
         if (!probes && System.IO.Directory.GetFiles("Assets/Game", "*SmokeProbe*.cs", System.IO.SearchOption.AllDirectories).Length != 0)
             throw new Exception("Temporary probe in deliverable.");
         RallyAudienceChecks.PrepareRendering();
-        AssetDatabase.ImportAsset("Assets/Game/Resources/load_screen.jpg", ImportAssetOptions.ForceUpdate);
+        AssetDatabase.ImportAsset("Assets/Game/Resources/load_screen.png", ImportAssetOptions.ForceUpdate);
         RunChecks();
         bool timing = PlayerSettings.enableFrameTimingStats; string version = PlayerSettings.bundleVersion;
         try

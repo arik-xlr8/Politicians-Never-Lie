@@ -1,0 +1,50 @@
+Politicians Never Lie - Visual Phase 4 LOCAL DEVELOPMENT / TEST BUILDS
+Not a public-release license clearance. Do not distribute these builds publicly
+until the remaining provenance review is complete.
+
+Kenney / Kenney Vleugels (https://kenney.nl)
+Interface Sounds, RPG Audio, Music Jingles. CC0.
+https://creativecommons.org/publicdomain/zero/1.0/
+Local package License.txt files retained under Assets/Game/Audio/ThirdParty/Kenney.
+Selected: click_001, select_001, open_001, close_001, confirmation_001,
+error_001, bong_001, footstep00, footstep01, jingles_PIZZI00, jingles_PIZZI07.
+Modifications: mono 24kHz PCM conversion, brief edge fades, attenuation where needed.
+
+Synced applause edited 1 - Sadiquecat
+https://freesound.org/people/Sadiquecat/sounds/777709/
+Source page states Creative Commons 0.
+Modifications: excerpt, mono 24kHz conversion, attenuation, 0.6s loop crossfade.
+
+Booing Crowd - NeoSpica
+https://freesound.org/people/NeoSpica/sounds/504621/
+Source page states Creative Commons 0.
+Modifications: 4-8s excerpt, mono 24kHz conversion, edge fades, attenuation.
+
+Crowd Shouting/Speaking Ambience - StarNinjas
+https://opengameart.org/content/crowd-shoutingspeaking-ambience
+Matching filename crowd_shouting.ogg and file size; source page states CC0.
+UNVERIFIED local origin: a download receipt was not supplied.
+Retain this provenance caveat for the future public-release audit.
+Modifications: 2-18s excerpt, mono 24kHz conversion, 0.6s loop crossfade.
+
+Gunshots / cz.wav - Copyright (c) 2009 Vincent Sevedge
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+Local evidence: Assets/Game/Audio/ThirdParty/Gunshots/creativecommons.txt.
+Original download URL not supplied. Author and license taken from supplied package.
+Modifications: isolated first shot from 0.20-1.45s, removed pre-attack silence,
+mono 24kHz PCM conversion and short fade. No later shots included.
+No endorsement by the original author is implied.
+
+Phone / freesound_community-phone_pick_up-44550.mp3
+UNVERIFIED license/provenance. Filename is not proof of license or authorship.
+Original source URL and author not supplied; do not assume CC0.
+User explicitly authorized local development/testing with the existing imported file.
+Modifications: 0.58-1.05s pickup and 5.85-6.55s replacement excerpts,
+mono 24kHz PCM conversion and edge fades.
+Future public release requires provenance/license verification or separately approved replacement.
+
+No third-party source recording was overwritten. Exact paths, source hashes,
+durations, processing gains and ranges: Logs/VisualPhase4/curated-manifest.json.
+Low Poly People visuals/animation remain covered by the pre-existing imported
+David Jalbert Unity Asset Store package terms; no new package was downloaded.

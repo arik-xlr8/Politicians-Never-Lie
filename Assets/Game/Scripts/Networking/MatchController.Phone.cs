@@ -15,6 +15,8 @@ public sealed partial class MatchController
     private readonly Dictionary<int, AdjustedCityResult> adjustedCityResults = new Dictionary<int, AdjustedCityResult>();
     private readonly int[] phoneReceiptSequence = new int[2];
     private int ownPhoneCity = -1, ownPhoneSequence = -1, ownPhoneMask;
+    // Local receipt sequence only; no additional serialization or network state.
+    public int OwnPhoneReceiptSequence => ownPhoneSequence;
     public bool OwnPhoneStateAvailable => IsUsable && ownPhoneCity == ElectionCityIndex && ownPhoneSequence >= 0;
     public bool OwnPhonePurchased(int action) => action >= 0 && action < 5 && OwnPhoneStateAvailable && (ownPhoneMask & (1 << action)) != 0;
     public PhonePurchaseStatus OwnPhoneStatus { get; private set; }
