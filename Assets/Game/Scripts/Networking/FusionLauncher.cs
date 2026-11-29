@@ -183,12 +183,17 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (runner != null && runner.IsRunning && (match == null || !match.IsUsable))
             match = runner.GetAllBehaviours<MatchController>().FirstOrDefault();
 
+        if (match != null && match.InElectionRoom) { EnsureElectionRoom(); electionRoom.ShowPhoneUse(match); }
+        RefreshPhoneUI();
+
         if (!locallyCancelled && runner != null && runner.IsRunning && match != null && match.IsUsable && match.Phase == MatchPhase.Lobby &&
             !string.IsNullOrEmpty(sessionDisplayName) && !match.HasDisplayName(runner.LocalPlayer) && Time.unscaledTime >= nextNameSubmitAt)
         {
             nextNameSubmitAt = Time.unscaledTime + .5f;
             match.SubmitLocalDisplayName(sessionDisplayName);
         }
+
+        if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && HandlePhoneKey()) return;
 
         if (ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed) && Application.isFocused)
         {
@@ -198,7 +203,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         {
             SelectPanel(RallyHudPanel.None); ReleaseGameplayInput(); return;
         }
-        if (!CanPlayFPS() || selectedPanel != RallyHudPanel.None || showDebug || !Application.isFocused || Cursor.lockState != CursorLockMode.Locked ||
+        if (phoneMenuOpen || !CanPlayFPS() || selectedPanel != RallyHudPanel.None || showDebug || !Application.isFocused || Cursor.lockState != CursorLockMode.Locked ||
             (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
         {
             ReleaseGameplayInput();
@@ -217,7 +222,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
 
     private bool CanPlayFPS() => !locallyCancelled && runner != null && runner.IsRunning &&
-        match != null && match.SpeechWindowOpen &&
+        match != null && match.MovementWindowOpen &&
         localPlayer != null && localPlayer.IsUsable;
 
     private bool ConsumeTabPress(bool down)
@@ -226,6 +231,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
     private void ToggleInteractiveUI()
     {
+        if (phoneMenuOpen || phoneOpenRequested) { ClosePhoneMenu(true); return; }
         uiToggleFrame = Time.frameCount;
         bool wasCaptured = gameplayCaptured;
         SelectPanel(RallyHudPanel.None);
@@ -258,7 +264,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void OnApplicationFocus(bool focused)
     {
-        if (!focused) ReleaseGameplayInput();
+        if (!focused) { ClosePhoneMenu(false); ReleaseGameplayInput(); }
     }
 
     public void AttachLocalPlayer(RallyPlayer player)
@@ -281,6 +287,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void CleanupRallyPresentation()
     {
+        phoneMenuOpen = phoneOpenRequested = false;
         sessionDisplayName = null; nextNameSubmitAt = 0;
         rallyMicrophone?.StopCaptureAndDiscard();
         ReleaseGameplayInput();
@@ -291,6 +298,8 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
         if (Arena != null) Destroy(Arena.gameObject);
         Arena = null;
+        if (electionRoom != null) Destroy(electionRoom.gameObject);
+        electionRoom = null;
     }
 
     public void OnPlayerJoined(NetworkRunner source, PlayerRef player)
@@ -379,7 +388,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         input.Set(new RallyPlayerInput
         {
             GameplayActive = active,
-            SpeechStartTick = match != null && match.IsUsable ? match.SpeechStartTick : 0,
+            SpeechStartTick = match != null && match.IsUsable ? match.MovementInputTick : 0,
             Move = active ? Vector2.ClampMagnitude(moveInput, 1f) : Vector2.zero,
             LookDelta = active ? pendingLook : Vector2.zero
         });

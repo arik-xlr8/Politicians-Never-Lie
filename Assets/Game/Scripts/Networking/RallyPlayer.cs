@@ -44,10 +44,10 @@ public sealed class RallyPlayer : NetworkBehaviour
     public override void FixedUpdateNetwork()
     {
         if (!HasStateAuthority && !HasInputAuthority) return;
-        bool active = match != null && match.SpeechWindowOpen;
+        bool active = match != null && match.CanMovePlayer(Object.InputAuthority);
         Vector3 direction = Vector3.zero;
         if (active && GetInput(out RallyPlayerInput input) && input.GameplayActive &&
-            input.SpeechStartTick == match.SpeechStartTick)
+            input.SpeechStartTick == match.MovementInputTick)
         {
             // Clients submit intent only, never position, speed, role or teleport commands.
             Vector2 move = Finite(input.Move) ? Vector2.ClampMagnitude(input.Move, 1f) : Vector2.zero;
@@ -81,6 +81,16 @@ public sealed class RallyPlayer : NetworkBehaviour
 
     public bool PositionPlayerOnStage() => PositionForRole(RallyRole.Speaker);
     public bool PositionPlayerInAudience() => PositionForRole(RallyRole.Audience);
+
+    public bool PositionForElection(int seat)
+    {
+        if (!IsUsable || !HasStateAuthority || match == null || (match.Phase != MatchPhase.ElectionNightPending && match.Phase != MatchPhase.ElectionCounting) ||
+            (seat != 0 && seat != 1) || Object.InputAuthority != (seat == 0 ? match.PlayerOne : match.PlayerTwo)) return false;
+        Role = RallyRole.ElectionGuest; Yaw = 0; Pitch = 0;
+        movement.Teleport(RallyElectionRoom.Seat(seat), Quaternion.identity);
+        movement.Velocity = Vector3.zero;
+        return true;
+    }
 
     private bool PositionForRole(RallyRole role)
     {

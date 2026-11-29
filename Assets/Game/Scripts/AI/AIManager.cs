@@ -10,7 +10,7 @@ using UnityEngine.Networking;
 
 // Host-only bridge to the EXISTING speech endpoint. Scores never enter via player RPCs.
 [DisallowMultipleComponent]
-public sealed class AIManager : MonoBehaviour
+public sealed partial class AIManager : MonoBehaviour
 {
     public const float CriticalTimeoutSeconds = 120;
     public const string TimeoutMessage = "AI değerlendirmesi zaman aşımına uğradı — bu tur etkisiz.";
@@ -43,6 +43,7 @@ public sealed class AIManager : MonoBehaviour
     private void Update()
     {
         if (match == null || !match.IsUsable || !match.HasStateAuthority) return;
+        if (UpdateRunoffEvaluation()) return;
         if (match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.ElectionNightPending)
         { if (requests.Count > 0) StopRequests(); return; }
         if (match.TestEvaluationEnabled)

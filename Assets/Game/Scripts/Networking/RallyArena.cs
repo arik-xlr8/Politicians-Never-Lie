@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public enum RallyRole { Audience, Speaker }
+public enum RallyRole { Audience, Speaker, ElectionGuest }
 
 // Static, identical geometry on both peers. The prefab is instantiated at the
 // origin before StartGame; it contains no network objects or local random data.
@@ -15,6 +15,7 @@ public sealed class RallyArena : MonoBehaviour
     // Applied in the host simulation, and mirrored by the owner's prediction.
     public static Vector3 ConstrainPosition(RallyRole role, Vector3 position)
     {
+        if (role == RallyRole.ElectionGuest) return RallyElectionRoom.Constrain(position);
         bool speaker = role == RallyRole.Speaker;
         position.x = Mathf.Clamp(position.x, speaker ? -5.7f : -11.6f, speaker ? 5.7f : 11.6f);
         position.z = Mathf.Clamp(position.z, speaker ? 5.3f : -11.6f, speaker ? 10.7f : 4.1f);

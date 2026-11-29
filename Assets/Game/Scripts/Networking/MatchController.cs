@@ -3,7 +3,7 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown }
+public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown, ElectionCounting, PhoneSpendingPending, PhoneSpending, CityResultPending, RunoffSpeech, RunoffEvaluation, CityResultDisplay, ElectionNightComplete }
 public enum RallySlotOutcome : byte { Pending, Valid, Invalid }
 
 // Correlates an asynchronous final result with one speech on one match object.
@@ -82,6 +82,7 @@ public sealed partial class MatchController : NetworkBehaviour
         Phase = MatchPhase.Lobby;
         PlayerOneName = PlayerTwoName = default;
         CurrentCityIndex = -1;
+        ElectionCityIndex = -1;
         CurrentSpeechIndex = -1;
         TranscriptSession = Guid.NewGuid().ToString("N");
         PhaseTimer = TickTimer.None;
@@ -141,6 +142,25 @@ public sealed partial class MatchController : NetworkBehaviour
             case MatchPhase.WaitingForBothPlayersReady:
                 StartCityReadyCountdown();
                 break;
+            case MatchPhase.ElectionNightPending:
+                BeginElectionNight();
+                break;
+            case MatchPhase.PhoneSpendingPending:
+                BeginPhoneSpending();
+                break;
+            case MatchPhase.PhoneSpending:
+                UpdatePhoneSpending();
+                break;
+            case MatchPhase.ElectionCounting:
+                UpdateElectionCount();
+                break;
+            case MatchPhase.CityResultPending:
+                RevealCityResult(); break;
+            case MatchPhase.RunoffSpeech:
+            case MatchPhase.RunoffEvaluation:
+                UpdateRunoff(); break;
+            case MatchPhase.CityResultDisplay:
+                AdvanceElectionCity(); break;
             case MatchPhase.CityReadyCountdown:
                 if (PhaseTimer.Expired(Runner)) BeginCity(CurrentCityIndex + 1);
                 break;
@@ -340,6 +360,10 @@ public sealed partial class MatchController : NetworkBehaviour
     {
         if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled) return;
         CancellationReason = reason;
+        electionPlan = null;
+        ElectionWinner = PlayerRef.None;
+        RunoffTranscripts?.Expire(TranscriptStatus.Cancelled);
+        FirstPhoneInUse = SecondPhoneInUse = false;
         invalidTurnRequested = false;
         DiscardAudienceTurn();
         Transcripts?.Expire(TranscriptStatus.Cancelled);
@@ -375,13 +399,21 @@ public sealed partial class MatchController : NetworkBehaviour
         int index, int endMs, int captureStartMs, string text)
     {
         var parts = RallyTranscriptLedger.Split(text).ToArray();
+        if (MatchesRunoff(ticket))
+        {
+            for (int i = 0; i < parts.Length; i++) RPC_RunoffPart(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick, index, endMs, captureStartMs, i, parts.Length, parts[i]);
+            return;
+        }
         for (int i = 0; i < parts.Length; i++)
             RPC_TranscriptPart(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick,
                 (int)role, index, endMs, captureStartMs, i, parts.Length, parts[i]);
     }
 
-    public void SealLocalTranscript(RallyEvaluationTicket ticket, string session, int count, TranscriptStatus status) =>
-        RPC_TranscriptSeal(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick, count, (int)status);
+    public void SealLocalTranscript(RallyEvaluationTicket ticket, string session, int count, TranscriptStatus status)
+    {
+        if (MatchesRunoff(ticket)) RPC_RunoffSeal(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick, count, (int)status);
+        else RPC_TranscriptSeal(session, ticket.CityIndex, ticket.SpeechIndex, ticket.StartTick, count, (int)status);
+    }
 
     private bool AcceptsTranscript(string session, int city, int speech, int tick, PlayerRef source) =>
         HasStateAuthority && Transcripts != null && Transcripts.Matches(session, city, speech, tick) &&

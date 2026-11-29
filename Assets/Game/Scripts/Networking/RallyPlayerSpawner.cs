@@ -76,6 +76,14 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
             audiencePlayer.PositionPlayerInAudience() && speakerPlayer.PositionPlayerOnStage();
     }
 
+    public bool PositionPlayersForElection()
+    {
+        if (!HasStateAuthority || !spawnedPlayers || match == null || (match.Phase != MatchPhase.ElectionNightPending && match.Phase != MatchPhase.ElectionCounting) ||
+            !Runner.TryGetPlayerObject(match.PlayerOne, out var first) || !Runner.TryGetPlayerObject(match.PlayerTwo, out var second) ||
+            first == null || second == null || !first.IsValid || !second.IsValid) return false;
+        return first.GetComponent<RallyPlayer>().PositionForElection(0) && second.GetComponent<RallyPlayer>().PositionForElection(1);
+    }
+
     private bool IsValidTurnPositioning() => Object != null && Object.IsValid && HasStateAuthority &&
         spawnedPlayers && match != null && match.IsUsable &&
         (match.Phase == MatchPhase.RoleTransition || match.Phase == MatchPhase.CityPreparation);

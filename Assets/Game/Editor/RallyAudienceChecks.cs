@@ -128,7 +128,9 @@ public static class RallyAudienceChecks
         var secret = typeof(MatchController).GetField("audienceState", BindingFlags.Instance | BindingFlags.NonPublic);
         Require(secret != null && secret.IsPrivate, "Secret audience exposed as public field.");
         foreach (var member in typeof(MatchController).GetProperties())
-            if (member.GetCustomAttribute<NetworkedAttribute>() != null)
+            // Task 8A intentionally publishes only the current already-counted ballots.
+            if (member.GetCustomAttribute<NetworkedAttribute>() != null &&
+                !(member.Name == "ReportedVotes" && member.PropertyType == typeof(ElectionReportedVotes)))
                 Require(!new[] { "Balance", "Credit", "Vote", "Profile", "Seed", "Support", "Allegiance" }.Any(s => member.Name.Contains(s)), "Secret globally replicated: " + member.Name);
         var rpc = typeof(MatchController).GetMethod("RPC_OwnDonation", BindingFlags.Instance | BindingFlags.NonPublic);
         Require(rpc.GetCustomAttribute<RpcAttribute>().Sources == RpcSources.StateAuthority &&

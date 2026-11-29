@@ -1,6 +1,6 @@
 public static class RallyBuildInfo
 {
-    public const string Version = "7.5I.4";
+    public const string Version = "8C.1";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public const string Configuration = "Development";
 #else

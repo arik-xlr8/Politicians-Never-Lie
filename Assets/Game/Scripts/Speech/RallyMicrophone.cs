@@ -68,15 +68,15 @@ public sealed class RallyMicrophone : MonoBehaviour
         }
         if (match == null || !match.IsUsable || match.Phase == MatchPhase.Cancelled)
         { if (windowStarted) StopCaptureAndDiscard(); CheckHealth(); return; }
-        if (windowStarted && (match.CurrentCityIndex != ticket.CityIndex || match.CurrentSpeechIndex != ticket.SpeechIndex || match.SpeechStartTick != ticket.StartTick ||
-            (match.Phase != MatchPhase.RallySpeech && match.Phase != MatchPhase.AwaitingFinalEvaluation)))
+        if (windowStarted && (match.CaptureTicket.CityIndex != ticket.CityIndex || match.CaptureTicket.SpeechIndex != ticket.SpeechIndex || match.CaptureTicket.StartTick != ticket.StartTick ||
+            !match.CapturePhaseActive))
             StopCaptureAndDiscard();
-        if (match.SpeechWindowOpen && !windowStarted) BeginCapture();
+        if (match.LocalCaptureWindowOpen && !windowStarted) BeginCapture();
         if (windowStarted)
         {
             try
             {
-                if (!match.SpeechWindowOpen && !captureStopped) StopHardware();
+                if (!match.LocalCaptureWindowOpen && !captureStopped) StopHardware();
                 if (IsCapturing)
                 {
                     int position = Microphone.GetPosition(device);
@@ -96,11 +96,11 @@ public sealed class RallyMicrophone : MonoBehaviour
                     if (IsCapturing && queued < 4 && captureStartMs + lastPosition * 1000 / rate >= (queued + 1) * 15000 + 1000)
                         QueueSegment((queued + 1) * 15000);
                 }
-                if (captureStopped && match.Phase == MatchPhase.AwaitingFinalEvaluation)
+                if (captureStopped && match.CaptureAwaitingEvaluation)
                 {
                     if (failure == TranscriptStatus.Pending)
-                        while (queued < (match.SpeechDurationMs + 14999) / 15000)
-                            QueueSegment(Math.Min((queued + 1) * 15000, match.SpeechDurationMs));
+                        while (queued < (match.CaptureDurationMs + 14999) / 15000)
+                            QueueSegment(Math.Min((queued + 1) * 15000, match.CaptureDurationMs));
                     ReleaseClip();
                     if (!requestRunning && jobs.Count == 0 && !sealedStream)
                     {
@@ -123,8 +123,8 @@ public sealed class RallyMicrophone : MonoBehaviour
         queued = submitted = lastPosition = 0; failure = TranscriptStatus.Pending;
         LatestConfirmed = LastError = ""; LastLatency = 0;
         wordHistory.Clear();
-        ticket = match.EvaluationTicket; session = match.TranscriptSession.ToString();
-        role = match.Runner.LocalPlayer == match.CurrentSpeaker ? TranscriptRole.Speaker : TranscriptRole.Counterpropagandist;
+        ticket = match.CaptureTicket; session = match.TranscriptSession.ToString();
+        role = match.IsRunoff || match.Runner.LocalPlayer == match.CurrentSpeaker ? TranscriptRole.Speaker : TranscriptRole.Counterpropagandist;
         captureStartMs = Mathf.Max(0, (int)Math.Ceiling((match.Runner.Tick.Raw - ticket.StartTick) * 1000.0 / match.Runner.TickRate));
         if (suppressMicrophone) { Fail(TranscriptStatus.MicrophoneFailed, "Microphone disabled by launch option."); return; }
         try
@@ -149,7 +149,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     {
         int audioStart = Math.Max(captureStartMs, queued * 15000 - 1000);
         int audioEnd = Math.Min(endMs + 1000, captureStartMs + lastPosition * 1000 / rate);
-        if (captureStopped) audioEnd = Math.Min(audioEnd, match.SpeechDurationMs);
+        if (captureStopped) audioEnd = Math.Min(audioEnd, match.CaptureDurationMs);
         int from = Math.Max(0, (audioStart - captureStartMs) * rate / 1000);
         int to = Math.Min(lastPosition, Math.Max(0, (audioEnd - captureStartMs) * rate / 1000));
         if (clip != null && !clip.GetData(samples, 0)) throw new InvalidOperationException("Microphone audio read failed.");
@@ -189,7 +189,7 @@ public sealed class RallyMicrophone : MonoBehaviour
             activeWav = null;
         }
         if (failure == TranscriptStatus.Pending && match != null && match.IsUsable &&
-            match.SpeechStartTick == ticket.StartTick && job.Index == submitted)
+            match.CaptureTicket.StartTick == ticket.StartTick && job.Index == submitted)
         {
             try
             {

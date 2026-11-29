@@ -83,6 +83,7 @@ public partial class FusionLauncher
 
     private void SelectPanel(RallyHudPanel panel)
     {
+        if (phoneMenuOpen || phoneOpenRequested) ClosePhoneMenu(false);
         ReleaseGameplayInput();
         selectedPanel = panel; showDebug = false; panelScroll = Vector2.zero;
         GUIUtility.keyboardControl = 0;
@@ -109,7 +110,15 @@ public partial class FusionLauncher
             case MatchPhase.RallyComplete: return "City summary";
             case MatchPhase.WaitingForBothPlayersReady: return "Ready for next city";
             case MatchPhase.CityReadyCountdown: return "Next city countdown";
-            case MatchPhase.ElectionNightPending: return "Campaign complete";
+            case MatchPhase.ElectionNightPending: return "Election setup";
+            case MatchPhase.ElectionCounting: return "Live vote count";
+            case MatchPhase.RunoffSpeech: return "Runoff speech";
+            case MatchPhase.RunoffEvaluation: return "Runoff AI / STT";
+            case MatchPhase.CityResultDisplay: return "City winner";
+            case MatchPhase.ElectionNightComplete: return "Election complete";
+            case MatchPhase.PhoneSpendingPending: return "Phone phase setup";
+            case MatchPhase.PhoneSpending: return "Private phone time";
+            case MatchPhase.CityResultPending: return "Result pending";
             default: return "Match cancelled";
         }
     }
@@ -181,7 +190,7 @@ public partial class FusionLauncher
         return style;
     }
     // Purpose is keyed by existing control IDs, never by localized display text.
-    public static int ButtonTone(string id) => id == "create-room" || id == "join-room" ? 1 :
+    public static int ButtonTone(string id) => id == "create-room" || id == "join-room" || id.StartsWith("phone-buy-", StringComparison.Ordinal) ? 1 :
         id == "lobby-ready" || id == "city-ready" || id == "test-ack" ? 2 :
         id == "end-speech" || id == "retry-ai" ? 3 : 0;
     private GUIStyle ButtonStyle(string id, bool enabled, bool selected)
@@ -332,12 +341,14 @@ public partial class FusionLauncher
                     SelectPanel(RallyHudPanel.SpeechResults);
                 }
                 if (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.WaitingForBothPlayersReady ||
-                    match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.ElectionNightPending)
+                    match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.ElectionNightPending || match.Phase == MatchPhase.ElectionCounting)
                     SelectPanel(RallyHudPanel.None);
             }
             DrawHudHeader(); DrawHudFooter(); DrawCityProfile(); DrawOverallBox();
-            if (showDebug) DrawDebugPanel();
+            if (phoneMenuOpen) DrawPhoneMenu();
+            else if (showDebug) DrawDebugPanel();
             else if (selectedPanel != RallyHudPanel.None) DrawSecondaryPanel();
+            else if (match.InElectionRoom && !(match.Phase == MatchPhase.PhoneSpending && gameplayCaptured)) DrawElectionCard();
             else if (match.Phase == MatchPhase.Lobby) DrawLobbyCard();
             else if (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.WaitingForBothPlayersReady ||
                 match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.ElectionNightPending) DrawCityGate();
@@ -397,8 +408,8 @@ public partial class FusionLauncher
     private void DrawHudHeader()
     {
         Surface(HudCityCard); GUILayout.BeginArea(HudCityCard, headerPadding);
-        GUILayout.Label(match.CurrentCityIndex >= 0 ? CityLabel(match.CurrentCityIndex) : "Campaign lobby", cityHeading);
-        GUILayout.Label(match.CurrentCityIndex >= 0 ? "CITY " + (match.CurrentCityIndex + 1) + " OF 5  •  " + match.CompletedCities + " COMPLETED" : "TWO PLAYERS • FIVE CITIES", caption);
+        GUILayout.Label(match.CurrentCityIndex >= 0 ? CityLabel(DisplayedCityIndex) : "Campaign lobby", cityHeading);
+        GUILayout.Label(match.CurrentCityIndex >= 0 ? "CITY " + (DisplayedCityIndex + 1) + " OF 5  •  " + match.CompletedCities + " COMPLETED" : "TWO PLAYERS • FIVE CITIES", caption);
         GUILayout.EndArea();
         Surface(HudRoleCard); GUILayout.BeginArea(HudRoleCard, headerPadding);
         bool speechPhase = match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation || match.Phase == MatchPhase.RoleTransition;
@@ -407,7 +418,7 @@ public partial class FusionLauncher
         GUILayout.Label(FittedContent(speechPhase ? (runner.LocalPlayer == match.CurrentSpeaker ? "Stage speaker" : "Counterpropaganda") : PlayerLabel(runner.LocalPlayer), roleHeading, 340), roleHeading);
         if (match.CurrentSpeechIndex >= 0 && speechPhase)
             GUILayout.Label(FittedContent("Speech " + (match.CurrentSpeechIndex + 1) + "/6 • " + PlayerLabel(match.CurrentSpeaker), headerNameStyle, 340), headerNameStyle);
-        else GUILayout.Label("No active speech", muted);
+        else GUILayout.Label(FittedContent(match.IsRunoff ? "Runoff " + (match.RunoffOrdinal + 1) + "/2 / " + PlayerLabel(match.RunoffSpeaker) : match.InElectionRoom ? "Election night / no active speech" : "No active speech", muted, 340), muted);
         GUILayout.EndArea();
         Surface(HudTimerCard);
         phaseCaption.normal.textColor = PhaseTextColor(match.Phase, match.CurrentSlotOutcome == RallySlotOutcome.Invalid, match.CityReadyFor(runner.LocalPlayer));
@@ -420,14 +431,15 @@ public partial class FusionLauncher
     private void DrawHudFooter()
     {
         Surface(HudFooter); GUILayout.BeginArea(HudFooter, footerStyle);
-        GUILayout.BeginHorizontal(); GUILayout.Label(MicrophoneSummary(), muted, GUILayout.Width(490));
-        string ai = match.CurrentSlotOutcome == RallySlotOutcome.Invalid ? match.AIState.ToString() :
+        GUILayout.BeginHorizontal(); GUILayout.Label(match.IsRunoff ? (runner.LocalPlayer == match.RunoffSpeaker ? MicrophoneSummary() : "Runoff listener / your microphone is inactive") : match.InElectionRoom ? "Election night / speech recording inactive" : MicrophoneSummary(), muted, GUILayout.Width(490));
+        string ai = match.InElectionRoom ? (match.IsRunoff ? Brief(match.AIState.ToString(), 80) : "Cities won: " + match.FirstCitiesWon + " / " + match.SecondCitiesWon) : match.CurrentSlotOutcome == RallySlotOutcome.Invalid ? match.AIState.ToString() :
             match.Phase == MatchPhase.AwaitingFinalEvaluation ? "Waiting for final transcripts / AI (120s deadline)" :
             match.Phase == MatchPhase.Cancelled ? "Evaluation stopped • match cancelled" : Brief(match.AIState.ToString(), 80);
         GUILayout.Label(ai, match.CurrentSlotOutcome == RallySlotOutcome.Invalid || match.Phase == MatchPhase.Cancelled ? warningNote : muted); GUILayout.EndHorizontal();
         if (gameplayCaptured)
         {
-            GUILayout.Label("WASD · Move     Mouse · Look     Tab · Open UI / End speech     Esc · Release cursor", caption);
+            if (match.Phase == MatchPhase.PhoneSpending) GUILayout.Label(PhonePrompt(), caption);
+            else GUILayout.Label("WASD · Move     Mouse · Look     Tab · Open UI / End speech     Esc · Release cursor", caption);
             GUILayout.EndArea(); return;
         }
         GUILayout.BeginHorizontal(); bool prior = GUI.enabled;
@@ -436,7 +448,7 @@ public partial class FusionLauncher
         if (ActionButton("Economy", "panel-economy", true)) TogglePanel(RallyHudPanel.Economy);
         if (ActionButton("City summary", "panel-summary", match.CurrentCityIndex >= 0)) TogglePanel(RallyHudPanel.CitySummary);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (ActionButton("Debug", "panel-debug", true)) { ReleaseGameplayInput(); selectedPanel = RallyHudPanel.None; showDebug = !showDebug; }
+        if (ActionButton("Debug", "panel-debug", true)) { ClosePhoneMenu(false); ReleaseGameplayInput(); selectedPanel = RallyHudPanel.None; showDebug = !showDebug; }
 #endif
         GUILayout.FlexibleSpace();
         if (CanPlayFPS()) GUILayout.Label("Tab · Return to FPS", muted, GUILayout.Width(150));
@@ -459,7 +471,7 @@ public partial class FusionLauncher
     private void DrawCityProfile()
     {
         if (!match.CitiesGenerated || match.CurrentCityIndex < 0 || match.CurrentCityIndex >= 5) return;
-        var city = match.Cities[match.CurrentCityIndex];
+        var city = match.Cities[DisplayedCityIndex];
         Card(HudCityProfile); GUILayout.Label("CITY IDEOLOGY", caption);
         GUILayout.Label("Public voter demographics", muted); GUILayout.Space(10);
         for (int axis = 0; axis < 6; axis++)
