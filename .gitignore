@@ -16,6 +16,7 @@
 !Backend/**/*.csproj
 !Tools/Deployment/**/*.csproj
 *.sln
+*.slnx
 *.suo
 *.user
 *.userprefs
@@ -28,6 +29,7 @@
 *.VC.db
 .DS_Store
 Thumbs.db
+mono_crash.*.json
 
 # .NET build output
 **/bin/
