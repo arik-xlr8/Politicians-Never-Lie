@@ -32,8 +32,16 @@ public sealed class RallyMicrophone : MonoBehaviour
     public float LastLatency { get; private set; }
     public int SegmentIndex => queued;
     public bool IsCapturing => clip != null && !captureStopped;
+    public static string DefaultMicrophoneLabel =>
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+        "macOS default";
+#elif UNITY_STANDALONE_LINUX || UNITY_EDITOR_LINUX
+        "System default";
+#else
+        "Windows default";
+#endif
     public string SelectedDevice => selectedDevice;
-    public string SelectedMicrophone => selectedDevice ?? "Windows default";
+    public string SelectedMicrophone => selectedDevice ?? DefaultMicrophoneLabel;
     public void CycleMicrophone()
     {
         if (windowStarted) return;

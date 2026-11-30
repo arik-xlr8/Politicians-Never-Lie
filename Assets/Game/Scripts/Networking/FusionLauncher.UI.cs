@@ -446,7 +446,7 @@ public partial class FusionLauncher
     private void DrawMicrophoneSetup()
     {
         var label = IsPregameUI ? pregameLabel : muted;
-        GUILayout.Label("Input / " + (rallyMicrophone?.SelectedMicrophone ?? "Windows default"), label);
+        GUILayout.Label("Input / " + (rallyMicrophone?.SelectedMicrophone ?? RallyMicrophone.DefaultMicrophoneLabel), label);
         GUILayout.Label(MicrophoneSummary(), label);
         if (ActionButton("Change microphone", "microphone-select", rallyMicrophone != null && !rallyMicrophone.IsCapturing)) rallyMicrophone.CycleMicrophone();
     }
