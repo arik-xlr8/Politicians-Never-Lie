@@ -15,10 +15,13 @@
     <Compile Remove="Tests/**/*.cs" />
     <Content Remove="Tests/**" />
     <None Remove="Tests/**" />
+    <!-- Historical developer verification JSON is source evidence, not runtime data. -->
+    <Content Remove="Verification/**" />
+    <None Remove="Verification/**" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="KnowledgeBase/TestData/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="KnowledgeBase/Approved/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

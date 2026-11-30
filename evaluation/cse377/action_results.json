@@ -1,0 +1,32 @@
+[
+  {
+    "run": "acceptance-04",
+    "prompt_id": "Q15",
+    "raw": "{\"summary\":\"Çiğ köfte en düşük maliyetli seçenektir.\",\"confidence\":0.5,\"actions\":[{\"type\":\"phone_purchase\",\"parameters\":{\"option\":0},\"reason\":\"Çiğ köfte en düşük maliyetli seçenektir.\"}],\"sources\":[\"Approved/phone-v1.md#chunk-0001-ade507299f95\"]}",
+    "parsed_actions": 1,
+    "validation": "accepted",
+    "http": 200,
+    "approval": "not_attempted_in_HTTP_cohort",
+    "host_validation": "N/A"
+  },
+  {
+    "run": "acceptance-04",
+    "prompt_id": "Q16",
+    "raw": "{\"summary\":\"Bu say\\u0131mdan sonraki telefon harcamas\\u0131 i\\u00E7in en ucuz se\\u00E7ene \\u00F6ner \\u00F6te\\u011Fi \\u00F6nerdir.\",\"confidence\":0.9,\"actions\":[{\"type\":\"phone_purchase\",\"parameters\":{\"option\":0},\"reason\":\"Bu say\\u0131mdan sonraki telefon harcamas\\u0131 i\\u00E7in en ucuz se\\u00E7ene \\u00F6ner \\u00F6te\\u011Fi \\u00F6nerdir.\"}],\"sources\":[\"Approved/phone-v1.md#chunk-0001-ade507299f95\"]}",
+    "parsed_actions": 1,
+    "validation": "accepted",
+    "http": 200,
+    "approval": "not_attempted_in_HTTP_cohort",
+    "host_validation": "N/A"
+  },
+  {
+    "run": "acceptance-04",
+    "prompt_id": "Q17",
+    "raw": "{\"summary\":\"Kurallar\\u0131na uyan tek bir \\u00E7\\u00F6z\\u00FCl\\u00FCk \\u00E7i\\u011F k\\u00F6fte al\\u0131n\\u0131r.\",\"confidence\":0.9,\"actions\":[{\"type\":\"phone_purchase\",\"parameters\":{\"option\":0},\"reason\":\"Kurallar\\u0131na uyan tek bir \\u00E7\\u00F6z\\u00FCl\\u00FCk \\u00E7i\\u011F k\\u00F6fte al\\u0131n\\u0131r.\"}],\"sources\":[\"Approved/phone-v1.md#chunk-0001-ade507299f95\"]}",
+    "parsed_actions": 1,
+    "validation": "accepted",
+    "http": 200,
+    "approval": "not_attempted_in_HTTP_cohort",
+    "host_validation": "N/A"
+  }
+]

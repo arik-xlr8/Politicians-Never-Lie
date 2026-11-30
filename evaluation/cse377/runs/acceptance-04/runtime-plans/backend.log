@@ -1,0 +1,272 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:60618
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\yagiz\MasaÅstÅ\Politicians Never Lie\Politicians Never Lie\evaluation\cse377\runs\acceptance-04\runtime-plans
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 85.9922ms - 200
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 9.7792ms.
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 95.0642ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 7.6003ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 9.7346ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 9.8042ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 516.0156ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 516.0869ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 24.9106ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 26.5995ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 26.661ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 408.9922ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 409.0588ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 2.609ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 3.3959ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 3.4583ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 2: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 431.9534ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 432.012ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 1616.3986ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 1616.4602ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 0.1266ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.9045ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.9536ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 0.3355ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.8447ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.8757ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 479.102ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 479.1641ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 1.398ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 2.0127ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 2.0478ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 328.9743ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 329.0124ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_match_phase" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 1.004ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.6328ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.7075ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 2: get_match_phase
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 385.7652ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 385.8766ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.4847ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.0984ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.1404ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 3: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 560.9328ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 560.9728ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 2817.1017ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 2817.1547ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 0.1022ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.7753ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.8177ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 0.1413ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.4872ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.5086ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 521.8014ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 521.8462ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60618/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60618/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.571ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.3714ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.4046ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 1147.3635ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 1147.4043ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:60203/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 2808.3187ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 2808.3736ms - 200

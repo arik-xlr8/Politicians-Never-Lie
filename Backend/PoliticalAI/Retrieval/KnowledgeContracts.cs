@@ -7,8 +7,8 @@ public sealed record KnowledgeSearchResult(string Query, string Status, string M
 {
     public string Method => "BM25";
     public bool UntrustedData => true;
-    public bool IsTestData => true;
+    public bool IsTestData => !GameplayRulesApproved;
     public bool IsMock => false; // Real retrieval over technical test documents, not simulated retrieval.
-    public bool GameplayRulesApproved => false;
-    public string ContentLabel => KnowledgeIndex.TestLabel;
+    public bool GameplayRulesApproved { get; init; }
+    public string ContentLabel => GameplayRulesApproved ? KnowledgeIndex.ApprovedLabel : KnowledgeIndex.TestLabel;
 }

@@ -29,7 +29,7 @@ public sealed class RagMcpTests : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
         builder.Services.AddSingleton(files.Index());
-        builder.Services.AddMcpServer().WithHttpTransport().WithTools<GameTools>().WithTools<KnowledgeTools>();
+        builder.Services.AddMcpServer().WithHttpTransport().WithTools<LegacyMockGameTools>().WithTools<KnowledgeTools>();
         server = builder.Build();
         server.Use(async (ctx, next) =>
         {

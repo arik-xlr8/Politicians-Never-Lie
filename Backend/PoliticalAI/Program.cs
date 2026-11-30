@@ -6,6 +6,7 @@ using PoliticalAI.Mcp;
 using PoliticalAI.Commander;
 using PoliticalAI.Retrieval;
 using PoliticalAI.Speech;
+using PoliticalAI.Live;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddLocalCommander();
@@ -18,12 +19,10 @@ builder.Services.AddHttpClient("Ollama", client =>
     client.Timeout = TimeSpan.FromSeconds(120);
 });
 
-builder.Services.AddMcpServer()
-    .WithHttpTransport()
-    .WithTools<GameTools>()
-    .WithTools<KnowledgeTools>();
+builder.AddLiveMcp();
 
 var app = builder.Build();
+app.MapLiveMcp();
 app.MapLocalCommander();
 
 app.MapGet("/", () => new
@@ -37,6 +36,5 @@ app.MapGet("/", () => new
 
 app.MapSpeechEvaluation();
 
-app.MapMcp("/mcp");
 
 app.Run();

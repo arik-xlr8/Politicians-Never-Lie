@@ -1,6 +1,6 @@
 public static class RallyBuildInfo
 {
-    public const string Version = "OneClick.1";
+    public const string Version = "VoiceFix.1";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public const string Configuration = "Development";
 #else

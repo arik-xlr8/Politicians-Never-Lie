@@ -19,6 +19,8 @@ public static class CommanderEndpoints
         builder.WebHost.UseUrls(options.LocalServerUrl);
         builder.Services.AddSingleton(options);
         builder.Services.AddScoped<CommanderService>();
+        builder.Services.AddScoped<PhonePlanService>();
+        builder.Services.AddSingleton<AssistantAdmission>();
         builder.Services.AddHttpClient("CommanderMcp", c => c.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
         builder.Services.AddHttpClient("CommanderOllama", c =>
@@ -30,6 +32,7 @@ public static class CommanderEndpoints
 
     public static void MapLocalCommander(this WebApplication app)
     {
+        app.MapPhonePlans();
         app.Use(async (context, next) =>
         {
             if (context.Request.Path.StartsWithSegments("/mcp") || context.Request.Path.StartsWithSegments("/api/commander"))
@@ -58,7 +61,25 @@ public static class CommanderEndpoints
                 return Results.BadRequest(new { error = "invalid_question", message = "Question must contain 1-2000 characters." });
             try
             {
-                return Results.Ok(await service.AskAsync(request.Question, context.RequestAborted));
+                var caller = context.Items[typeof(PoliticalAI.Live.LiveCaller)] as PoliticalAI.Live.LiveCaller
+                    ?? throw new PoliticalAI.Live.LiveException(401, "unauthorized");
+                var views = context.RequestServices.GetRequiredService<PoliticalAI.Live.AssistantViews>();
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+                deadline.CancelAfter(TimeSpan.FromSeconds(90));
+                using var admitted = context.RequestServices.GetRequiredService<AssistantAdmission>().Begin(deadline);
+                string view = views.Open(caller);
+                context.Items[typeof(PoliticalAI.Live.AssistantViews)] = view;
+                await using var heartbeat = new Timer(_ => { try { views.Read(view, caller); } catch (PoliticalAI.Live.LiveException) { deadline.Cancel(); } }, null, 250, 250);
+                try
+                {
+                    var result = await service.AskAsync(request.Question, deadline.Token);
+                    var snapshot = views.Read(view, caller);
+                    deadline.Token.ThrowIfCancellationRequested();
+                    return Results.Ok(result with { EvidenceRevision = snapshot.Revision, EvidencePhase = snapshot.Phase.Name });
+                }
+                catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
+                { return Results.Json(new { error = "assistant_interrupted" }, statusCode: 409); }
+                finally { views.Close(view); }
             }
             catch (CommanderException ex)
             {

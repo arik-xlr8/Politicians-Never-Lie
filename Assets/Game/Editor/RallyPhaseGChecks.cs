@@ -13,20 +13,20 @@ public static class RallyPhaseGChecks
     public static void RunChecks()
     {
         RallyPhaseFChecks.RunChecks();
-        Require(MatchController.RoleTransitionSeconds == 30 && MatchController.SpeechSeconds == 60 &&
+        Require(MatchController.RoleTransitionSeconds == 30 && MatchController.SpeechSeconds == 90 &&
             MatchController.PreparationSeconds == 15 && MatchController.CitySummarySeconds == 10 &&
             MatchController.CityReadyCountdownSeconds == 3 && AIManager.CriticalTimeoutSeconds == 120, "Approved timing contract.");
         foreach (bool first in new[] { false, true })
         {
-            var stages = Enumerable.Range(0, 3).Select(i => RallySpeechHistory.SpeechIndex(i, first, false)).ToArray();
-            var counters = Enumerable.Range(0, 3).Select(i => RallySpeechHistory.SpeechIndex(i, first, true)).ToArray();
-            Require(stages.Length == 3 && stages.Intersect(counters).Count() == 0 && stages.Concat(counters).OrderBy(i => i).SequenceEqual(Enumerable.Range(0, 6)), "Three separate slots per role.");
+            var stages = Enumerable.Range(0, 1).Select(i => RallySpeechHistory.SpeechIndex(i, first, false)).ToArray();
+            var counters = Enumerable.Range(0, 1).Select(i => RallySpeechHistory.SpeechIndex(i, first, true)).ToArray();
+            Require(stages.Length == 1 && stages.Intersect(counters).Count() == 0 && stages.Concat(counters).OrderBy(i => i).SequenceEqual(Enumerable.Range(0, 2)), "One separate slot per role.");
         }
         foreach (int owner in new[] { 1, 2 })
         {
             var history = new List<RallyEvaluationView>();
             for (int city = 0; city < 5; city++)
-            for (int speech = 0; speech < 6; speech++)
+            for (int speech = 0; speech < MatchController.SpeechesPerCity; speech++)
             {
                 var record = Record(owner, city, speech);
                 var view = RallyEvaluationView.From(record);
@@ -38,14 +38,14 @@ public static class RallyPhaseGChecks
                 view.final = false;
                 Require(!RallySpeechHistory.Store(history, view, owner), "Segment entered history.");
             }
-            Require(history.Count == 30 && history.Count(v => v.role == "Speaker") == 15 &&
-                Enumerable.Range(0, 5).All(c => history.Count(v => v.city == c && v.role == "Speaker") == 3), "Bounded match history.");
+            Require(history.Count == 10 && history.Count(v => v.role == "Speaker") == 5 &&
+                Enumerable.Range(0, 5).All(c => history.Count(v => v.city == c && v.role == "Speaker") == 1), "Bounded match history.");
             Require(history[0].text == Record(owner, 0, 0).Text && !RallySpeechHistory.Store(history, RallyEvaluationView.From(Record(3 - owner, 0, 0)), owner), "Old city/owner privacy.");
         }
         var exact = Record(1, 0, 0);
         // Long legal final transcript + maximum-length reasons, quotes and non-BMP text.
         var longView = RallyEvaluationView.From(exact);
-        longView.text = string.Join(" ", Enumerable.Repeat(new string('ş', 1024), 4));
+        longView.text = string.Join(" ", Enumerable.Repeat(new string('ş', 1024), 6));
         longView.reasons = Enumerable.Repeat(new string('"', 600), 6).ToArray();
         longView.summary = new string('ç', 598) + "😀";
         var parts = RallySpeechHistory.Parts(longView);
@@ -63,7 +63,7 @@ public static class RallyPhaseGChecks
             RallySpeechHistory.Status(null, RallySlotOutcome.Pending, true, true) == "Evaluation pending" &&
             RallySpeechHistory.Status(null, RallySlotOutcome.Valid, true, true) == "Result pending" &&
             RallySpeechHistory.Status(skipped[0], RallySlotOutcome.Invalid, true, true).StartsWith("Skipped"), "Ambiguous history status.");
-        Debug.Log("PHASE G CHECKS PASSED: 30/60/15/10/3/120 timing; 30 records per owner, 3 stage + 3 counter per city; immutable history, ownership, long Unicode chunks, exact STT/current input, score/reason alignment, invalid absent scores and statuses.");
+        Debug.Log("PHASE G CHECKS PASSED: 30/90/15/10/3/120 timing; 10 records per owner, 1 stage + 1 counter per city; immutable history, ownership, long Unicode chunks, exact STT/current input, score/reason alignment, invalid absent scores and statuses.");
     }
     static RallyEvaluationRecord Record(int owner, int city, int speech)
     {

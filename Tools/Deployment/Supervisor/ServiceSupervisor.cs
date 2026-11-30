@@ -22,7 +22,7 @@ public sealed class ServiceSupervisor : IDisposable
     {
         try { return service switch {
             "STT" => data.GetProperty("ready").GetBoolean() && data.GetProperty("engine").GetString()=="faster-whisper" && data.GetProperty("model").GetString()=="small" && data.GetProperty("language").GetString()=="tr" && data.GetProperty("compute").GetString()=="cpu/int8",
-            "PoliticalAI" => data.GetProperty("service").GetString()=="PoliticalAI" && data.GetProperty("game").GetString()=="Politicians Never Lie" && data.GetProperty("model").GetString()=="llama3.1:8b" && data.GetProperty("version").GetString()=="0.4.0",
+            "PoliticalAI" => data.GetProperty("service").GetString()=="PoliticalAI" && data.GetProperty("game").GetString()=="Politicians Never Lie" && data.GetProperty("model").GetString()=="llama3.1:8b" && data.GetProperty("deploymentContract").GetString()=="M6.1",
             "Ollama" => data.GetProperty("models").EnumerateArray().Any(m=>m.GetProperty("name").GetString()=="llama3.1:8b" && (m.GetProperty("digest").GetString()==digest || (manifestDigest!=null&&m.GetProperty("digest").GetString()==manifestDigest))),
             "Warmup" => data.GetProperty("ready").GetBoolean() && data.GetProperty("model").GetString()=="llama3.1:8b" && data.GetProperty("criticalTimeoutSeconds").GetInt32()==120,
             _=>false}; }catch{return false;}
@@ -37,7 +37,9 @@ public sealed class ServiceSupervisor : IDisposable
     async Task<bool> Healthy(string service,int port,string path,CancellationToken token)
     {
         try { using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(2));
-            using var response=await http.GetAsync($"http://127.0.0.1:{port}{path}",timeout.Token);
+            using var request=new HttpRequestMessage(HttpMethod.Get,$"http://127.0.0.1:{port}{path}");
+            if(service=="PoliticalAI")request.Headers.Add("X-PNL-Host-Key",Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")??"");
+            using var response=await http.SendAsync(request,timeout.Token);
             if(!response.IsSuccessStatusCode)return false;
             var bytes=await response.Content.ReadAsByteArrayAsync(timeout.Token);if(bytes.Length>1000000)return false;
             using var json=JsonDocument.Parse(bytes);return Identity(service,json.RootElement,digest,manifestDigest);
@@ -72,7 +74,8 @@ public sealed class ServiceSupervisor : IDisposable
             if(!File.Exists(file)||new FileInfo(file).Length!=layer.GetProperty("size").GetInt64())throw new DeploymentException("model-missing");}
         await Ensure("Ollama",ports.Ollama,"/api/tags","Runtime/Ollama/ollama.exe",new[]{"serve"},new(){["OLLAMA_HOST"]="127.0.0.1:"+ports.Ollama,["OLLAMA_MODELS"]=models,["OLLAMA_NO_CLOUD"]="1"},token);
         Status("preparing-PoliticalAI");
-        await Ensure("PoliticalAI",ports.Backend,"/","Runtime/PoliticalAI/PoliticalAI.exe",new[]{"--contentRoot",Path.Combine(root,"Runtime/PoliticalAI")},new(){["ASPNETCORE_ENVIRONMENT"]="Production",["Commander__LocalServerUrl"]="http://127.0.0.1:"+ports.Backend},token);
+        if((Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")??"").Length<64)throw new DeploymentException("host-key");
+        await Ensure("PoliticalAI",ports.Backend,"/api/live/health","Runtime/PoliticalAI/PoliticalAI.exe",new[]{"--contentRoot",Path.Combine(root,"Runtime/PoliticalAI")},new(){["ASPNETCORE_ENVIRONMENT"]="Production",["Commander__LocalServerUrl"]="http://127.0.0.1:"+ports.Backend},token);
         Status("warming");using var warm=CancellationTokenSource.CreateLinkedTokenSource(token);warm.CancelAfter(TimeSpan.FromSeconds(150));
         using var response=await http.PostAsync("http://127.0.0.1:"+ports.Backend+"/api/speech/warmup",new StringContent("{}",System.Text.Encoding.UTF8,"application/json"),warm.Token);
         using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(warm.Token));
@@ -91,7 +94,7 @@ public sealed class ServiceSupervisor : IDisposable
                 catch(Exception e)when(!token.IsCancellationRequested){job?.Dispose();job=null;sttReady=hostReady=false;Status(e is DeploymentException de?de.Code:e is OperationCanceledException?"startup-timeout":"dependency-error",true);}
             }
             if((sttReady||hostReady)&&Environment.TickCount64>nextHealth){nextHealth=Environment.TickCount64+5000;
-                if(!await Healthy("STT",ports.Stt,"/health",token)||(hostReady&&(!await Healthy("Ollama",ports.Ollama,"/api/tags",token)||!await Healthy("PoliticalAI",ports.Backend,"/",token)))){sttReady=hostReady=false;Status("service-lost",true);}}
+                if(!await Healthy("STT",ports.Stt,"/health",token)||(hostReady&&(!await Healthy("Ollama",ports.Ollama,"/api/tags",token)||!await Healthy("PoliticalAI",ports.Backend,"/api/live/health",token)))){sttReady=hostReady=false;Status("service-lost",true);}}
             await Task.Delay(250,token);
         }
     }

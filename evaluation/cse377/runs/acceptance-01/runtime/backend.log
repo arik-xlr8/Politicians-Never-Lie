@@ -1,0 +1,68 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:59871
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\yagiz\MasaÅstÅ\Politicians Never Lie\Politicians Never Lie\evaluation\cse377\runs\acceptance-01\runtime
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+fail: ModelContextProtocol.Server.McpServer[1433779783]
+      "get_public_overall_profiles" threw an unhandled exception.
+      ModelContextProtocol.McpException: Invalid tool arguments; identity and session selectors are prohibited.
+         at PoliticalAI.Live.LiveEndpoints.<>c__DisplayClass2_0.<<AddLiveMcp>b__3>d.MoveNext() in C:\Users\yagiz\MasaÅstÅ\Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Live\LiveEndpoints.cs:line 45
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_1.<<BuildComposedCallToolHandler>g__InvokeOrdinaryPipelineAsync|1>d.MoveNext()
+fail: ModelContextProtocol.Server.McpServer[1433779783]
+      "get_public_overall_profiles" threw an unhandled exception.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eriüim engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger`1.Microsoft.Extensions.Logging.ILogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerMessage.<>c__DisplayClass10_0`1.<Define>g__Log|0(ILogger logger, T1 arg1, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.ToolCallError(String toolName, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.LogToolCallLifecycles(RequestContext`1 request, IReadOnlyList`1 lifecycles)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_0.<<BuildComposedCallToolHandler>b__0>d.MoveNext()
+warn: ModelContextProtocol.Server.McpServer[975074943]
+      Server (PoliticalAI 1.0.0.0) method 'tools/call' request handler failed in 25.315ms.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eriüim engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger`1.Microsoft.Extensions.Logging.ILogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerMessage.<>c__DisplayClass10_0`1.<Define>g__Log|0(ILogger logger, T1 arg1, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.ToolCallError(String toolName, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.LogToolCallLifecycles(RequestContext`1 request, IReadOnlyList`1 lifecycles)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_0.<<BuildComposedCallToolHandler>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass94_0`2.<<SetWithAlternateHandler>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.RequestHandlers.<>c__DisplayClass1_0`2.<<SetWithAlternate>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.InvokeWithInputRequiredResultHandlingAsync(Func`3 handler, JsonRpcRequest request, CancellationToken cancellationToken)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass114_0.<<WrapHandlerWithMrtr>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.McpSessionHandler.HandleRequestAsync(JsonRpcRequest request, CancellationToken cancellationToken)
+         at ModelContextProtocol.McpSessionHandler.HandleMessageCoreAsync(JsonRpcMessage message, CancellationToken cancellationToken)

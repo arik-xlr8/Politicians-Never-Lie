@@ -105,7 +105,7 @@ public sealed class SpeechTests
         Assert.Throws<SpeechException>(() => SpeechEvaluator.ValidateRequest(Request() with { Text = " " }));
         Assert.Throws<SpeechException>(() => SpeechEvaluator.ValidateRequest(Request() with { Identity = null }));
         Assert.Throws<SpeechException>(() => SpeechEvaluator.ValidateRequest(Request() with { PreviousContext = new string('x', 3001) }));
-        Assert.Throws<SpeechException>(() => SpeechEvaluator.ValidateRequest(Request() with { Identity = Request().Identity! with { Segment = 4 } }));
+        Assert.Throws<SpeechException>(() => SpeechEvaluator.ValidateRequest(Request() with { Identity = Request().Identity! with { Segment = 6 } }));
         Assert.Throws<JsonException>(() => SpeechEvaluator.Parse(Valid.Replace("\"clarity\":65", "\"clarity\":65,\"clarity\":10"), null, 1, 1));
     }
 

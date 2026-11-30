@@ -18,7 +18,7 @@ public sealed class SpeechException(string message, int status) : Exception(mess
 
 // The existing evaluator/rubric, now shared by the diagnostic endpoint and gameplay.
 // No retries, score repair, response cache, or fallback scoring.
-public sealed class SpeechEvaluator(IHttpClientFactory factory, TimeProvider? timeProvider = null)
+public sealed class SpeechEvaluator(IHttpClientFactory factory, TimeProvider? timeProvider = null, PoliticalAI.Commander.AssistantAdmission? assistantAdmission = null)
 {
     private static readonly JsonSerializerOptions PromptJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     public const int CriticalTimeoutSeconds = 120;
@@ -32,21 +32,22 @@ public sealed class SpeechEvaluator(IHttpClientFactory factory, TimeProvider? ti
 
     public static void ValidateRequest(SpeechRequest request)
     {
-        // Four 2048-byte transcript segments plus three joining spaces.
-        if (string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > (request.Gameplay ? 8195 : 3000) ||
+        // Six 2048-byte transcript segments plus five joining spaces (M5: 90 seconds).
+        if (string.IsNullOrWhiteSpace(request.Text) || request.Text.Length > (request.Gameplay ? 12293 : 3000) ||
             (request.PreviousContext?.Length ?? 0) > 3000)
             throw new SpeechException("Speech/context length is invalid; no evaluation substituted.", 400);
         if (!request.Gameplay) return;
         var id = request.Identity;
         if (id == null || !Guid.TryParseExact(id.RequestId, "N", out _) || !Guid.TryParseExact(id.Match, "N", out _) ||
-            id.City is < 0 or > 4 || id.Speech is < 0 or > 5 || id.StartTick < 0 || id.Player <= 0 ||
-            id.Role is not ("Speaker" or "Counterpropagandist") || (id.Final ? id.Segment != -1 : id.Segment is < 0 or > 3))
+            id.City is < 0 or > 4 || id.Speech is < 0 or > 1 || id.StartTick < 0 || id.Player <= 0 ||
+            id.Role is not ("Speaker" or "Counterpropagandist") || (id.Final ? id.Segment != -1 : id.Segment is < 0 or > 5))
             throw new SpeechException("Gameplay evaluation identity is invalid.", 400);
     }
 
     public async Task<SpeechResult> EvaluateAsync(SpeechRequest request, CancellationToken cancellation)
     {
         ValidateRequest(request);
+        using var priority = assistantAdmission?.Critical();
         long began = clock.GetTimestamp();
         double Elapsed() => clock.GetElapsedTime(began).TotalSeconds;
         if (!await admission.WaitAsync(0, cancellation)) throw new SpeechException("Speech evaluator busy; bounded queue full.", 503);
@@ -136,6 +137,7 @@ public sealed class SpeechEvaluator(IHttpClientFactory factory, TimeProvider? ti
 
     public async Task<object> WarmupAsync(CancellationToken cancellation)
     {
+        using var priority = assistantAdmission?.Critical();
         if (!await warmup.WaitAsync(0, cancellation)) throw new SpeechException("Warm-up already in progress.", 503);
         try
         {

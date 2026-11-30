@@ -67,7 +67,7 @@ public sealed partial class PresentationAudio : MonoBehaviour
         if(gain>.001f&&!source.isPlaying&&source.clip!=null)source.Play();
         if(gain<=.001f&&source.isPlaying)source.Stop();
     }
-    public void BindVoice(AudioSource source) { source.outputAudioMixerGroup=Group(Bus.Voice);source.volume=VoiceGain;source.priority=0; }
+    public void BindVoice(AudioSource source, float distanceGain=1) { source.outputAudioMixerGroup=Group(Bus.Voice);source.volume=VoiceGain*Mathf.Clamp01(distanceGain);source.priority=0; }
     public void ResetSession()
     {
         foreach(var s in effects)s.Stop();reaction.Stop();music.Stop();ambience.Stop();celebration.Stop();

@@ -37,7 +37,7 @@ public static class RallyPhaseFChecks
         {
             var state = new RallyAudienceState(cities[city], city + 200, progress, city);
             string priorVotes = JsonConvert.SerializeObject(locked.Select(v => Enumerable.Range(0, 100).Select(v.Allegiance).ToArray()));
-            for (int turn = 0; turn < 6; turn++)
+            for (int turn = 0; turn < MatchController.SpeechesPerCity; turn++)
             {
                 string before = Fingerprint(state, progress);
                 var preview = state.PreviewTurn();
@@ -45,7 +45,7 @@ public static class RallyPhaseFChecks
                 preview.ApplySegment(turn + "/counter", 1 - turn % 2, true, Result(100), RallyAudienceState.Position(45));
                 preview.ApplySegment(turn + "/counter2", 1 - turn % 2, true, Result(100), RallyAudienceState.Position(45));
                 Require(Fingerprint(state, progress) == before, "Provisional turn spent support, budget, exposure, Overall or money.");
-                if (turn == 1 || turn == 5)
+                if (turn == 1)
                 {
                     invalid++; // Discard entire stage/counter preview; no CompleteStage or substitute result.
                     Require(Fingerprint(state, progress) == before, "Invalid slot changed prior successful state.");
@@ -64,7 +64,7 @@ public static class RallyPhaseFChecks
             bool rejected = false; try { state.PreviewTurn(); } catch (InvalidOperationException) { rejected = true; }
             Require(rejected, "Locked audience allowed a new turn.");
         }
-        Require(valid == 20 && invalid == 10 && locked.Count == 5, "Five-city slot accounting changed.");
+        Require(valid == 5 && invalid == 5 && locked.Count == 5, "Five-city slot accounting changed.");
         Require(AIManager.CriticalTimeoutSeconds == 120 && AIManager.TimeoutMessage == "AI değerlendirmesi zaman aşımına uğradı — bu tur etkisiz.", "Approved timeout/message mismatch.");
         var identity = new RallyAIIdentity { requestId = "test", match = "test", city = 0, speech = 0, startTick = 1, player = 1, role = "Speaker" };
         foreach (float age in new[] { 119f, 119.99f, 120f, 120.01f })
@@ -77,7 +77,7 @@ public static class RallyPhaseFChecks
         typeof(RallyEvaluationRecord).GetProperty("Status").SetValue(invalidRecord, RallyAIStatus.Invalid);
         Require(!invalidRecord.TryApply(identity, Result(75), 1) && RallyEvaluationView.From(invalidRecord).quality == -1,
             "Invalid slot accepted a late score or fabricated zero.");
-        Debug.Log("PHASE F PASS: 30 atomic slots / 5 cities (20 valid, 10 invalid); support, exposure, cap budget, Overall, finances, immutable votes; 119/119.99/120/120+ deadlines; invalid late result rejected.");
+        Debug.Log("PHASE F PASS: 10 atomic slots / 5 cities (5 valid, 5 invalid); support, exposure, cap budget, Overall, finances, immutable votes; 119/119.99/120/120+ deadlines; invalid late result rejected.");
         Debug.Log("PHASE F CHECKS PASSED");
     }
     public static string Fingerprint(RallyAudienceState state, RallyPoliticalProgress progress)

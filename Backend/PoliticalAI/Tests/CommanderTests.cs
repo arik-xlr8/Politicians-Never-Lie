@@ -28,7 +28,7 @@ public sealed class CommanderTests : IAsyncLifetime
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
-        builder.Services.AddMcpServer().WithHttpTransport().WithTools<GameTools>();
+        builder.Services.AddMcpServer().WithHttpTransport().WithTools<LegacyMockGameTools>();
         server = builder.Build();
         server.Use(async (ctx, next) =>
         {

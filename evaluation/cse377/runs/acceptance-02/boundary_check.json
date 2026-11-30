@@ -1,0 +1,6 @@
+{
+  "model_requests": 0,
+  "canary_values_absent": true,
+  "credential_check": true,
+  "gameplay_execution": "not available in HTTP harness; actual Host mutation tests separate"
+}

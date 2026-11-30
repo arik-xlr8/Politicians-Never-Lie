@@ -3,13 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace PoliticalAI.Commander;
 
-// This is a local, mock-player policy, NOT authentication. Before real game-state
-// integration, authorize each invocation using a server-derived player identity.
+// Argument policy is NOT authentication: LiveEndpoints authenticates the session,
+// and LiveToolContext validates the current revision on every production invocation.
+// Legacy mock names remain for pre-M1 regression fixtures only; no production MCP
+// registration exposes those names, and Commander intersects this list with discovery.
 // Never accept a player ID, session credentials, or an MCP URL from the model.
 public static class CommanderToolPolicy
 {
     public static bool IsAllowed(string name) => name is
-        "get_player_budget" or "get_player_overall" or "get_city_intelligence" or "search_game_knowledge";
+        "get_player_budget" or "get_player_overall" or "get_city_intelligence" or "search_game_knowledge" || PoliticalAI.Live.LiveEndpoints.Tools.Contains(name);
 
     public static Dictionary<string, object?> Validate(
         string name, JsonElement schema, JsonElement arguments)

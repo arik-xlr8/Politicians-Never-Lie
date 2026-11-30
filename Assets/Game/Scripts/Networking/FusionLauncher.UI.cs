@@ -3,7 +3,7 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum RallyHudPanel { None, Overall, SpeechResults, Economy, CitySummary, Audio }
+public enum RallyHudPanel { None, Overall, SpeechResults, Economy, CitySummary, Audio, Assistant }
 
 // Local presentation only. Reads public match state and owner-targeted display data.
 // Never reads the host evaluator records, audience allegiances or vote snapshots.
@@ -68,10 +68,12 @@ public partial class FusionLauncher
     private readonly System.Collections.Generic.List<Texture2D> themeTextures = new System.Collections.Generic.List<Texture2D>();
     public const float HudWidth = 1280, HudHeight = 720;
     public static Rect HudHeader => new Rect(24, 20, 1232, 90);
-    // HudHeader remains the layout envelope; only these three independent surfaces are drawn.
+    // Independent city/role cards, private local credits and the compact timer.
     public static Rect HudCityCard => new Rect(24, 20, 270, 90);
     public static Rect HudRoleCard => new Rect(310, 20, 380, 90);
     public static Rect HudTimerCard => new Rect(1108, 20, 148, 102);
+    public static Rect HudCreditsCard => new Rect(932, 20, 160, 102);
+    public static Rect HudAssistantButton => new Rect(706, 36, 210, 58);
     public static Rect TimerHeadingRect => new Rect(HudTimerCard.x + 10, HudTimerCard.y + 8, 128, 34);
     public static Rect TimerDigitsRect => new Rect(HudTimerCard.x + 47, HudTimerCard.y + 48, 86, 40);
     public static Rect TimerClockRect => new Rect(TimerDigitsRect.x - 32, TimerDigitsRect.center.y - 12, 24, 24);
@@ -84,6 +86,7 @@ public partial class FusionLauncher
 
     private void SelectPanel(RallyHudPanel panel)
     {
+        if (selectedPanel == RallyHudPanel.Assistant && panel != RallyHudPanel.Assistant && match != null) match.CancelAssistant();
         if (phoneMenuOpen || phoneOpenRequested) ClosePhoneMenu(false);
         ReleaseGameplayInput();
         detailTitle = detailText = null;
@@ -204,16 +207,16 @@ public partial class FusionLauncher
     {
         if (string.IsNullOrEmpty(id)) return 0;
         if (id == "leave-session" || id == "leave-connection") return 5;
-        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready") return 4;
-        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
-        if (id == "create-room" || id == "join-room" || id == "panel-results" || id == "panel-economy" || id == "panel-summary") return 1;
+        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready" || id == "assistant-cancel" || id == "plan-reject" || id == "plan-back") return 4;
+        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id == "plan-approve" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
+        if (id == "create-room" || id == "join-room" || id == "panel-results" || id == "panel-economy" || id == "panel-summary" || id == "assistant-open" || id == "assistant-ask") return 1;
         if (id.StartsWith("history-", StringComparison.Ordinal) || id == "panel-overall" || id == "panel-debug" ||
-            id == "end-speech" || id == "retry-ai" || id == "microphone-select" || id == "reset-performance") return 3;
+            id == "end-speech" || id == "retry-ai" || id == "microphone-select" || id == "reset-performance" || id == "assistant-evidence") return 3;
         return 0;
     }
     private GUIStyle ButtonStyle(string id, bool enabled, bool selected)
     {
-        if (IsPregameUI) return PregameButtonStyle(id, enabled);
+        if (IsPregameUI && selectedPanel != RallyHudPanel.Assistant) return PregameButtonStyle(id, enabled);
         if (!enabled) return hudSkin.button;
         GUIStyle style;
         switch (ButtonTone(id))
@@ -383,9 +386,10 @@ public partial class FusionLauncher
                     match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.ElectionNightPending || match.Phase == MatchPhase.ElectionCounting || match.InVictory)
                     SelectPanel(RallyHudPanel.None);
             }
-            if (IsPregameUI) { DrawLobbyCard(); return; }
+            if (IsPregameUI) { if (selectedPanel == RallyHudPanel.Assistant) DrawAssistant(); else DrawLobbyCard(); return; }
             GUI.enabled = oldEnabled && !DetailOpen;
             DrawHudHeader(); DrawHudFooter(); DrawCityProfile(); DrawOverallBox();
+            if (!gameplayCaptured && GUI.Button(HudAssistantButton, "AI Campaign\nAssistant", primaryButton)) TogglePanel(RallyHudPanel.Assistant);
             if (phoneMenuOpen) DrawPhoneMenu();
             else if (showDebug) DrawDebugPanel();
             else if (selectedPanel != RallyHudPanel.None) DrawSecondaryPanel();
@@ -463,8 +467,12 @@ public partial class FusionLauncher
         GUILayout.Label("YOUR ROLE", caption);
         GUILayout.Label(FittedContent(match.InVictory ? (runner.LocalPlayer == match.ElectionWinner ? (match.InWarehouse ? "Winner / finale actor" : "Winner / balcony speaker") : "Observer") : speechPhase ? (runner.LocalPlayer == match.CurrentSpeaker ? "Stage speaker" : "Counterpropaganda") : PlayerLabel(runner.LocalPlayer), roleHeading, 340), roleHeading);
         if (match.CurrentSpeechIndex >= 0 && speechPhase)
-            GUILayout.Label(FittedContent("Speech " + (match.CurrentSpeechIndex + 1) + "/6 • " + PlayerLabel(match.CurrentSpeaker), headerNameStyle, 340), headerNameStyle);
+            GUILayout.Label(FittedContent("Speech " + (match.CurrentSpeechIndex + 1) + "/" + MatchController.SpeechesPerCity + " • " + PlayerLabel(match.CurrentSpeaker), headerNameStyle, 340), headerNameStyle);
         else GUILayout.Label(FittedContent(match.InVictory ? "Winner: " + PlayerLabel(match.ElectionWinner) : match.IsRunoff ? "Runoff " + (match.RunoffOrdinal + 1) + "/2 / " + PlayerLabel(match.RunoffSpeaker) : match.InElectionRoom ? "Election night / no active speech" : "No active speech", muted, 340), muted);
+        GUILayout.EndArea();
+        Surface(HudCreditsCard); GUILayout.BeginArea(HudCreditsCard, headerPadding);
+        GUILayout.Label("PARTYCREDITS", caption);
+        GUILayout.Label(match.OwnPartyCredits.ToString("N0") + " PC", heading);
         GUILayout.EndArea();
         Surface(HudTimerCard);
         phaseCaption.normal.textColor = PhaseTextColor(match.Phase, match.CurrentSlotOutcome == RallySlotOutcome.Invalid, match.CityReadyFor(runner.LocalPlayer));
@@ -559,6 +567,7 @@ public partial class FusionLauncher
     {
         if(pregameAudio){DrawPregameAudio();return;}
         BeginPregame(); GUILayout.Label("YOUR CAMPAIGN", pregameHeading);
+        if (ActionButton("AI Campaign Assistant", "assistant-open")) SelectPanel(RallyHudPanel.Assistant);
         GUILayout.Label(PlayerLabel(match.PlayerOne) + " / " + (match.PlayerOneReady ? "READY" : "Not ready"), pregameLabel);
         GUILayout.Label(PlayerLabel(match.PlayerTwo) + " / " + (match.PlayerTwoReady ? "READY" : "Not ready"), pregameLabel);
         GUILayout.Space(12);
@@ -618,6 +627,7 @@ public partial class FusionLauncher
     }
     private void DrawSecondaryPanel()
     {
+        if (selectedPanel == RallyHudPanel.Assistant) { DrawAssistant(); return; }
         DrawNotebook(); GUILayout.BeginHorizontal();
         GUILayout.Label(selectedPanel == RallyHudPanel.SpeechResults ? "Your speech history" : selectedPanel == RallyHudPanel.CitySummary ? "City summary" : selectedPanel == RallyHudPanel.Overall ? "Profile evidence" : selectedPanel.ToString(), panelHeadings[(int)selectedPanel]);
         if (ActionButton("Close", "close-panel", true)) SelectPanel(RallyHudPanel.None);
@@ -725,7 +735,7 @@ public partial class FusionLauncher
         if (ActionButton((historyCounter ? "• " : "") + "My counterpropaganda", "history-counter"))
         { historyCounter = true; panelScroll = Vector2.zero; }
         GUILayout.EndHorizontal(); GUILayout.BeginHorizontal();
-        for (int ordinal = 0; ordinal < 3; ordinal++)
+        for (int ordinal = 0; ordinal < MatchController.SpeechesPerCity / 2; ordinal++)
         {
             int speech = SelectedHistorySpeech(ordinal);
             string label = (ordinal == historyOrdinal ? "• " : "") + (historyCounter ? "Counterpropaganda " : "My stage speech ") +
@@ -737,7 +747,6 @@ public partial class FusionLauncher
     private void DrawOwnEconomy()
     {
         GUILayout.Label("YOUR PARTY FINANCES", caption);
-        GUILayout.Label(match.OwnPartyCredits.ToString("N0") + " PartyCredits", heading);
         GUILayout.Label("Earned donations: " + match.OwnDonationReceipts.Sum(r => r.Earned).ToString("N0") + " PC");
         GUILayout.Space(12);
         if (match.OwnDonationReceipts.Count == 0) GUILayout.Label("No donation receipts yet.", muted);
@@ -750,7 +759,7 @@ public partial class FusionLauncher
         GUILayout.Label("YOUR STAGE SPEECHES • " + CityLabel(match.CurrentCityIndex), caption);
         var receipts = match.OwnDonationReceipts.Where(r => r.City == match.CurrentCityIndex).ToArray();
         bool first = match.CityFirstSpeakers[match.CurrentCityIndex] == runner.LocalPlayer;
-        for (int slot = 0; slot < 3; slot++)
+        for (int slot = 0; slot < MatchController.SpeechesPerCity / 2; slot++)
         {
             int index = slot * 2 + (first ? 0 : 1); var receipt = receipts.FirstOrDefault(r => r.Speech == index);
             GUILayout.Label("Stage speech " + (slot + 1) + " (turn " + (index + 1) + ")  •  " +

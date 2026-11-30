@@ -39,7 +39,8 @@ public static class RallyAudienceChecks
         Require(RallyAudienceState.Reaction(0) == 1 && RallyAudienceState.Reaction(39.999) == 1 &&
             RallyAudienceState.Reaction(40) == 0 && RallyAudienceState.Reaction(59.999) == 0 && RallyAudienceState.Reaction(60) == 2, "Reaction thresholds.");
         var sampleCity = MatchCityGenerator.Generate(new System.Random(71))[0];
-        var model = new RallyAudienceState(sampleCity, 33);
+        var progression = new RallyPoliticalProgress();
+        var model = new RallyAudienceState(sampleCity, 33, progression, 0);
         var before = Enumerable.Range(0, 100).Select(model.Visual).ToArray();
         Require(!model.HasOverall(0) && !model.HasOverall(1) && before.All(v => v == 0), "Fabricated initial scores.");
         model.ApplySegment("stage", 0, false, Fixture(100, 100), null);
@@ -47,7 +48,8 @@ public static class RallyAudienceChecks
         Require(!model.ApplySegment("stage", 0, false, Fixture(0, 0), null) && model.Visual(0) == 2, "Duplicate changed response.");
         var first = model.CompleteStage(0, 0, Fixture(100, 100));
         Require(first.Earned == 1000 && model.Overall(0, 0) == 100 && model.CompleteStage(0, 0, Fixture(100, 100)) == null, "First Overall / duplicate donation.");
-        var second = model.CompleteStage(2, 0, Fixture(0, 0));
+        model = new RallyAudienceState(MatchCityGenerator.Generate(new System.Random(71))[1], 34, progression, 1);
+        var second = model.CompleteStage(0, 0, Fixture(0, 0));
         Require(Math.Abs(model.Overall(0, 0) - 80) < .00001 && second.Earned >= 0 && second.Earned <= 1000, "80/20 update.");
         var silent = model.CompleteStage(1, 1, null);
         Require(silent.Earned == 0 && silent.Quality == -1 && !model.HasOverall(1), "Silence fabricated Overall or money.");

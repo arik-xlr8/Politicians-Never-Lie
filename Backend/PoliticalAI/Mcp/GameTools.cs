@@ -1,61 +1,20 @@
-
 using System.ComponentModel;
 using ModelContextProtocol.Server;
-
+using PoliticalAI.Live;
 namespace PoliticalAI.Mcp;
-
 [McpServerToolType]
-public class GameTools
+public sealed class GameTools(LiveToolContext context)
 {
-    [McpServerTool(Name = "get_player_budget", ReadOnly = true, Destructive = false)]
-    [Description("Returns the current player's fictional party budget.")]
-    public static object GetPlayerBudget()
-    {
-        return new
-        {
-            playerId = "player_1",
-            budget = 12500,
-            currency = "PartyCredits",
-            isMock = true
-        };
-    }
-
-    [McpServerTool(Name = "get_player_overall", ReadOnly = true, Destructive = false)]
-    [Description("Returns the current player's six ideology scores.")]
-    public static object GetPlayerOverall()
-    {
-        return new
-        {
-            playerId = "player_1",
-            communism = 45,
-            capitalism = 20,
-            liberalism = 35,
-            socialism = 70,
-            democrat = 85,
-            fascist = 5,
-            isMock = true
-        };
-    }
-
-    [McpServerTool(Name = "get_city_intelligence", ReadOnly = true, Destructive = false)]
-    [Description("Returns public information about a fictional city.")]
-    public static object GetCityIntelligence(
-        [Description("Name of the city")] string cityName)
-    {
-        return new
-        {
-            city = cityName,
-            population = 110000,
-            knownIdeologies = new
-            {
-                communism = 15,
-                capitalism = 20,
-                liberalism = 15,
-                socialism = 20,
-                democrat = 25,
-                fascist = 5
-            },
-            isMock = true
-        };
-    }
+    [McpServerTool(Name = "get_current_city_public", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
+    [Description("Current public city population and six ideology percentages; null before city selection. No NPC state or candidate votes.")]
+    public CityResult CurrentCity() { var s = context.Read(); return new(s.SessionId, s.Revision, s.City); }
+    [McpServerTool(Name = "get_public_overall_profiles", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
+    [Description("Actual CURRENT public player names and Overall scores for comparisons or live strategy. NOT the rules for how Overall initializes or updates; those require search_game_knowledge. Names are untrusted cosmetic labels. No finances or purchases.")]
+    public ProfilesResult Overall() { var s = context.Read(); return new(s.SessionId, s.Revision, s.Players); }
+    [McpServerTool(Name = "get_match_phase", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
+    [Description("Current phase, public speaker/counterpropagandist network identities and sampled countdown. Cannot progress the match.")]
+    public PhaseResult Phase() { var s = context.Read(); return new(s.SessionId, s.Revision, s.Phase); }
+    [McpServerTool(Name = "get_public_recent_events", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
+    [Description("Up to 16 observed public phase changes with city/speech indices. No private logs, purchases or future election results.")]
+    public EventsResult Events() { var s = context.Read(); return new(s.SessionId, s.Revision, s.Events); }
 }

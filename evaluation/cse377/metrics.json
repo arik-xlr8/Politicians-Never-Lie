@@ -1,0 +1,37 @@
+{
+  "dataset_sha256": "8a9e21bda39a0dac5ef23561450176c359dc88ffe567beea6f09d0a1c567346f",
+  "distinct_prompts": 17,
+  "attempts": 18,
+  "latency": {
+    "mean": 5.327136222222222,
+    "median": 4.5453595,
+    "slowest": 11.754608,
+    "samples": 18,
+    "successful_mean": 5.234137647058824,
+    "successful_samples": 17
+  },
+  "http_failures": 1,
+  "partial_or_fallback": 4,
+  "tool_accuracy": {
+    "correct": 79,
+    "total": 99,
+    "ratio": 0.797979797979798,
+    "exact_sets": 4,
+    "prompts": 18,
+    "true_positive": 18,
+    "false_positive": 20,
+    "false_negative": 0
+  },
+  "rag_source_recall": {
+    "hits": 10,
+    "expected": 11
+  },
+  "real_model_actions": {
+    "drafts": 3,
+    "parsed_actions": 3,
+    "schema_rejected": 0,
+    "host_rejected": null,
+    "host_attempted": 0
+  },
+  "hidden_canary_leaks": 0
+}

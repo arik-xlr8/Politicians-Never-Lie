@@ -6,11 +6,11 @@ using Newtonsoft.Json;
 // Owner-only presentation history. Never applies scores or changes gameplay.
 public static class RallySpeechHistory
 {
-    public const int Capacity = 30, MaxPayloadBytes = 65536, PartBytes = 180, MaxParts = 512;
+    public const int Capacity = 5 * MatchController.SpeechesPerCity, MaxPayloadBytes = 65536, PartBytes = 180, MaxParts = 512;
 
     public static int SpeechIndex(int ordinal, bool firstSpeaker, bool counter)
     {
-        if (ordinal < 0 || ordinal > 2) throw new ArgumentOutOfRangeException(nameof(ordinal));
+        if (ordinal < 0 || ordinal >= MatchController.SpeechesPerCity / 2) throw new ArgumentOutOfRangeException(nameof(ordinal));
         return ordinal * 2 + (firstSpeaker != counter ? 0 : 1);
     }
     public static bool Terminal(RallyEvaluationView view) => view != null && view.final &&
@@ -32,7 +32,7 @@ public static class RallySpeechHistory
 
     public static bool Store(List<RallyEvaluationView> history, RallyEvaluationView view, int owner)
     {
-        if (!Terminal(view) || view.player != owner || view.city < 0 || view.city >= 5 || view.speech < 0 || view.speech >= 6 ||
+        if (!Terminal(view) || view.player != owner || view.city < 0 || view.city >= 5 || view.speech < 0 || view.speech >= MatchController.SpeechesPerCity ||
             (view.role != "Speaker" && view.role != "Counterpropagandist") || history.Count >= Capacity ||
             history.Exists(v => v.city == view.city && v.speech == view.speech)) return false;
         // Detach from mutable incoming/segment objects. A terminal slot is never replaced.

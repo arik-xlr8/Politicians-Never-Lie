@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -26,6 +27,14 @@ public sealed class LocalDeployment : MonoBehaviour
     }
     void StartSupervisor()
     {
+        // Process-local bootstrap only; never serialize this credential into a package or log.
+        // Respect an explicitly configured key for compatible externally owned service reuse.
+        if (HostPackage && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")))
+        {
+            var bytes = new byte[32];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(bytes);
+            Environment.SetEnvironmentVariable("PNL_MCP_HOST_KEY", BitConverter.ToString(bytes).Replace("-", ""));
+        }
         session=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PoliticiansNeverLie","Deployment",Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(session);
         var parent=Process.GetCurrentProcess();string token=Path.GetFileName(session);

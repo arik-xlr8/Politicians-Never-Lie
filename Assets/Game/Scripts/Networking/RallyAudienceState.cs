@@ -136,7 +136,7 @@ public sealed class RallyAudienceState
     public RallyDonationReceipt CompleteStage(int speech, int player, RallyAIResult result)
     {
         if (LockedVotes != null || paidSpeeches.Contains(speech) || progress.Paid.Contains(City.CityId + "/" + speech)) return null;
-        if (player < 0 || player > 1 || speech < 0 || speech >= 6) throw new ArgumentException("Invalid speech.");
+        if (player < 0 || player > 1 || speech < 0 || speech >= MatchController.SpeechesPerCity) throw new ArgumentException("Invalid speech.");
         if (result != null) Validate(player, result);
         paidSpeeches.Add(speech);
         progress.Paid.Add(City.CityId + "/" + speech);

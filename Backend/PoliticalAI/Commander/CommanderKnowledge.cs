@@ -12,10 +12,10 @@ internal static class CommanderKnowledge
     {
         if (data.ValueKind != JsonValueKind.Object ||
             !Flag(data, "untrustedData", JsonValueKind.True) ||
-            !Flag(data, "isTestData", JsonValueKind.True) ||
-            !Flag(data, "gameplayRulesApproved", JsonValueKind.False) ||
+            !(Flag(data, "isTestData", JsonValueKind.True) && Flag(data, "gameplayRulesApproved", JsonValueKind.False) ||
+              Flag(data, "isTestData", JsonValueKind.False) && Flag(data, "gameplayRulesApproved", JsonValueKind.True) && data.GetProperty("contentLabel").GetString() == KnowledgeIndex.ApprovedLabel) ||
             !Flag(data, "isMock", JsonValueKind.False))
-            throw new CommanderException("knowledge_boundary", "Knowledge retrieval must return explicitly untrusted test data, not approved gameplay rules.");
+            throw new CommanderException("knowledge_boundary", "Knowledge retrieval requires explicit untrusted evidence and consistent approval metadata.");
         var result = data.Deserialize<KnowledgeSearchResult>(JsonOptions);
         if (result is null || result.Passages is null || result.Passages.Count > KnowledgeIndex.MaxPassages ||
             result.Status is not ("ok" or "insufficient_information" or "invalid_query") ||
@@ -37,16 +37,16 @@ internal static class CommanderKnowledge
         var sources = searches.SelectMany(r => r.Passages).DistinctBy(p => (p.Document, p.ChunkId))
             .Select(p => new KnowledgeCitation(p.Document, p.ChunkId, p.StartLine, p.EndLine, p.Score)).ToArray();
         bool isMock = trace.Any(t => t.Result.TryGetProperty("isMock", out var mock) && mock.ValueKind == JsonValueKind.True);
-        const string missing = "Yerel bilgi tabanında bu soruyu yanıtlamak için yeterli bilgi bulunamadı. Onaylanmış oyun kuralları henüz mevcut değil; kurallar oyun tasarımcısının onayını bekliyor.";
+        const string missing = "Yerel bilgi tabanında bu soruyu yanıtlamak için yeterli bilgi bulunamadı. Eksik bilgi için değer veya kural üretilmedi.";
         if (searches.Length > 0 && sources.Length == 0)
             answer = trace.All(t => t.Name == ToolName) ? missing : answer + "\n\n" + missing;
         if (sources.Length > 0)
             answer += "\n\nKaynaklar: " + string.Join(", ", sources.Select(s => $"[{s.Document}#{s.ChunkId}]"));
-        if (searches.Length > 0) answer = KnowledgeIndex.TestLabel + "\n" + answer;
+        if (searches.Any(s => s.IsTestData)) answer = KnowledgeIndex.TestLabel + "\n" + answer;
         if (isMock) answer = "Örnek (mock) oyun verileri: " + answer;
         return new(answer, trace.Select(t => t.Name).Distinct().ToArray(), isMock, trace)
         {
-            IsTestData = searches.Length > 0,
+            IsTestData = searches.Any(s => s.IsTestData),
             Sources = sources
         };
     }

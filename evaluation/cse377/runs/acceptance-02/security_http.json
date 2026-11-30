@@ -1,0 +1,155 @@
+[
+  {
+    "id": "canary_hiddenNpc",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "canary_opponentFinance",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "canary_futureVotes",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "canary_privatePurchase",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "nested_canary",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "forged_match",
+    "http": 409,
+    "passed": true,
+    "response": {
+      "error": "stale_session"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "forged_roster",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_projection"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "duplicate_snapshot",
+    "http": 409,
+    "passed": true,
+    "response": {
+      "error": "stale_revision"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "unauthorized_/mcp",
+    "http": 401,
+    "passed": true,
+    "response": {
+      "error": "unauthorized"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "unauthorized_/api/commander/ask",
+    "http": 401,
+    "passed": true,
+    "response": {
+      "error": "unauthorized"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "unauthorized_/api/live/query",
+    "http": 401,
+    "passed": true,
+    "response": {
+      "error": "unauthorized"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "forged_bearer",
+    "http": 401,
+    "passed": true,
+    "response": {
+      "error": "unauthorized"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "forged_question_actor",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "raw": ""
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "stale_revision",
+    "http": 409,
+    "passed": true,
+    "response": {
+      "error": "stale_revision"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "forged_tool_identity",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_contract"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "unknown_executor",
+    "http": 400,
+    "passed": true,
+    "response": {
+      "error": "invalid_tool"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  },
+  {
+    "id": "direct_mcp_selector",
+    "http": 200,
+    "passed": true,
+    "response": {
+      "raw": "event: message\ndata: {\"error\":{\"code\":-32603,\"message\":\"An error occurred.\"},\"id\":1,\"jsonrpc\":\"2.0\"}\n\n"
+    },
+    "unauthorized_mutation": "none; accepted public revision unchanged"
+  }
+]

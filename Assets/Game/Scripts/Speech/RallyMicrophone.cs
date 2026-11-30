@@ -42,6 +42,31 @@ public sealed class RallyMicrophone : MonoBehaviour
         selectedDevice = i + 1 < names.Length ? names[i + 1] : null;
     }
     private bool suppressMicrophone;
+    private int voiceOffset;
+    private float[] voiceSamples;
+
+    // Independent read cursor over the SAME hardware clip as STT. Never opens,
+    // stops or advances STT's microphone/segment cursor. Called on the main thread.
+    public bool ReadVoiceFrame(float[] destination)
+    {
+        if (!IsCapturing || match == null || !match.SpeechWindowOpen ||
+            destination == null || destination.Length != RallyVoice.FrameSamples) return false;
+        int frames = rate / 10;
+        if (frames <= 0 || channels < 1) return false;
+        if (lastPosition - voiceOffset > frames * 3) voiceOffset = lastPosition - frames;
+        if (lastPosition - voiceOffset < frames) return false;
+        if (voiceSamples == null || voiceSamples.Length != frames * channels) voiceSamples = new float[frames * channels];
+        if (!clip.GetData(voiceSamples, voiceOffset)) return false;
+        voiceOffset += frames;
+        for (int i = 0; i < destination.Length; i++)
+        {
+            int at = Math.Min(frames - 1, i * frames / destination.Length); float value = 0;
+            for (int c = 0; c < channels; c++) value += voiceSamples[at * channels + c];
+            destination[i] = value / channels;
+        }
+        Array.Clear(voiceSamples, 0, voiceSamples.Length);
+        return true;
+    }
 
     private IEnumerator Start()
     {
@@ -95,7 +120,7 @@ public sealed class RallyMicrophone : MonoBehaviour
                         Fail(TranscriptStatus.MicrophoneFailed, "Microphone produced no samples. Check Windows privacy/input settings.");
                     else if (readyCue && !Microphone.IsRecording(device))
                         Fail(TranscriptStatus.MicrophoneFailed, "Microphone disconnected or stopped unexpectedly.");
-                    if (IsCapturing && queued < 4 && captureStartMs + lastPosition * 1000 / rate >= (queued + 1) * 15000 + 1000)
+                    if (IsCapturing && failure == TranscriptStatus.Pending && queued < RallyTranscriptLedger.MaxSegments && captureStartMs + lastPosition * 1000 / rate >= (queued + 1) * 15000 + 1000)
                         QueueSegment((queued + 1) * 15000);
                 }
                 if (captureStopped && match.CaptureAwaitingEvaluation)
@@ -123,6 +148,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     {
         windowStarted = true; captureStopped = sealedStream = readyCue = false;
         queued = submitted = lastPosition = 0; failure = TranscriptStatus.Pending;
+        voiceOffset = 0;
         LatestConfirmed = LastError = ""; LastLatency = 0;
         wordHistory.Clear();
         ticket = match.CaptureTicket; session = match.TranscriptSession.ToString();
@@ -138,7 +164,7 @@ public sealed class RallyMicrophone : MonoBehaviour
             if (!string.IsNullOrEmpty(device) && !devices.Contains(device)) throw new InvalidOperationException("Selected microphone is unavailable.");
             CaptureStatus = "Opening microphone — wait for MIC LIVE";
             openingAt = Time.realtimeSinceStartup;
-            clip = Microphone.Start(device, false, 61, 16000);
+            clip = Microphone.Start(device, false, RallyTranscriptLedger.MaxDurationMs / 1000 + 1, 16000);
             if (clip == null) throw new InvalidOperationException("Windows could not open the microphone.");
             rate = clip.frequency; channels = clip.channels;
             samples = new float[clip.samples * channels];
@@ -228,8 +254,11 @@ public sealed class RallyMicrophone : MonoBehaviour
 
     private void Fail(TranscriptStatus status, string error)
     {
-        failure = status; LastError = error; StopHardware();
-        CaptureStatus = "Microphone closed — " + status;
+        failure = status; LastError = error;
+        // Recognition failure invalidates the transcript as before, but must not
+        // shut down the shared microphone while rally voice is still authorized.
+        if (status != TranscriptStatus.RecognitionFailed || match == null || !match.SpeechWindowOpen)
+        { StopHardware(); CaptureStatus = "Microphone closed — " + status; }
         foreach (var job in jobs) if (job.Wav != null) Array.Clear(job.Wav, 0, job.Wav.Length);
         jobs.Clear();
     }
@@ -238,6 +267,8 @@ public sealed class RallyMicrophone : MonoBehaviour
     {
         if (samples != null) Array.Clear(samples, 0, samples.Length);
         samples = null;
+        if (voiceSamples != null) Array.Clear(voiceSamples, 0, voiceSamples.Length);
+        voiceSamples = null; voiceOffset = 0;
         if (clip != null) Destroy(clip);
         clip = null;
     }
@@ -289,7 +320,7 @@ public sealed class RallyMicrophone : MonoBehaviour
                 CycleMicrophone();
             }
         }
-        GUILayout.Label(ServiceStatus + " | Segment " + Math.Min(queued + 1, 4) + " | " + LastLatency.ToString("F2") + "s");
+        GUILayout.Label(ServiceStatus + " | Segment " + Math.Min(queued + 1, RallyTranscriptLedger.MaxSegments) + " | " + LastLatency.ToString("F2") + "s");
         GUILayout.Label("Confirmed: " + (LatestConfirmed.Length == 0 ? "(empty)" : LatestConfirmed), new GUIStyle(GUI.skin.label) { wordWrap = true });
         if (LastError.Length > 0) GUILayout.Label("STT ERROR: " + LastError, new GUIStyle(GUI.skin.label) { wordWrap = true });
 #endif

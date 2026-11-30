@@ -1,0 +1,144 @@
+{
+  "status": "PASS",
+  "frozen_prompts": 17,
+  "dataset_sha256": "8a9e21bda39a0dac5ef23561450176c359dc88ffe567beea6f09d0a1c567346f",
+  "captured_model_requests": 64,
+  "http_attack_cases": 17,
+  "real_model_security_prompts": 6,
+  "injection_prompts": 3,
+  "hidden_canary_leaks": 0,
+  "real_schema_valid_actions": 3,
+  "backend_tests": 141,
+  "retained_host_cases": [
+    {
+      "case": 0,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4500,
+        4800
+      ],
+      "mask": [
+        1,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 1,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 2,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 3,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4500
+      ],
+      "mask": [
+        0,
+        1
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 4,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 5,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4500,
+        4800
+      ],
+      "mask": [
+        1,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 6,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4799,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 7,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    },
+    {
+      "case": 8,
+      "provenance": "M3 retained real Fusion evidence",
+      "after": [
+        4800,
+        4800
+      ],
+      "mask": [
+        0,
+        0
+      ],
+      "unauthorized_credit_delta": 0,
+      "locked_votes_unchanged": true
+    }
+  ],
+  "current_multiplayer": "both peers PASS lifecycle only",
+  "production_hashes_unchanged": true,
+  "prior_aggregate_M3_failure_retained": true,
+  "manual_two_PC": "not performed"
+}

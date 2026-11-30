@@ -19,7 +19,7 @@ public sealed partial class MatchController
     private RallyAudienceState audienceState;
     private RallyAudienceState audienceTurn;
     private readonly Dictionary<int, RallyCityVoteSnapshot> cityVoteSnapshots = new Dictionary<int, RallyCityVoteSnapshot>();
-    private readonly Vector3?[] counterEndpoints = new Vector3?[4];
+    private readonly Vector3?[] counterEndpoints = new Vector3?[RallyTranscriptLedger.MaxSegments];
     private int endpointTurn = -1;
     private readonly List<RallyDonationReceipt> ownReceipts = new List<RallyDonationReceipt>();
     private int ownBalance;
@@ -50,11 +50,11 @@ public sealed partial class MatchController
         { Array.Clear(counterEndpoints, 0, counterEndpoints.Length); endpointTurn = SpeechStartTick; }
         if (!Runner.TryGetPlayerObject(Counterpropagandist, out var player) || player == null || !player.IsValid) return;
         int elapsed = (int)Math.Round((Runner.Tick.Raw - SpeechStartTick) * 1000.0 / Runner.TickRate);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < counterEndpoints.Length; i++)
             if (!counterEndpoints[i].HasValue && elapsed >= (i + 1) * 15000) counterEndpoints[i] = player.transform.position;
         if (closing && elapsed > 0)
         {
-            int tail = Mathf.Clamp((Math.Min(elapsed, 60000) - 1) / 15000, 0, 3);
+            int tail = Mathf.Clamp((Math.Min(elapsed, RallyTranscriptLedger.MaxDurationMs) - 1) / 15000, 0, counterEndpoints.Length - 1);
             if (!counterEndpoints[tail].HasValue) counterEndpoints[tail] = player.transform.position;
         }
     }
@@ -72,7 +72,7 @@ public sealed partial class MatchController
     private void OnAudienceSegment(RallyEvaluationRecord record)
     {
         if (audienceTurn == null || !IsAudienceRecord(record, false) || record.Result == null || record.Status != RallyAIStatus.Complete ||
-            record.Identity.segment < 0 || record.Identity.segment > 3) return;
+            record.Identity.segment < 0 || record.Identity.segment >= counterEndpoints.Length) return;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         int player = record.Identity.player == PlayerOne.PlayerId ? 0 : 1;
         audienceTurn.ApplySegment(record.Identity.speech + "/" + player + "/" + record.Identity.segment, player,

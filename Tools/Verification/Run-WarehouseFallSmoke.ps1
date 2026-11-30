@@ -1,8 +1,8 @@
-﻿param([string]$Mode = 'manual', [switch]$Headless, [switch]$Baseline)
+﻿param([string]$Mode = 'manual', [switch]$Headless, [switch]$Baseline, [string]$PlayerPath, [string]$OutputRoot)
 $ErrorActionPreference = 'Stop'
 $buildName = if($Baseline){'VisualPhase3Baseline'}else{'WarehouseFallVerification2'}
-$player = (Resolve-Path -LiteralPath ('Logs/Task6/CleanProject/Builds/'+$buildName+'/PoliticiansNeverLie.exe')).Path
-$folder = Join-Path $PWD ('Logs/WarehouseFall/finale/' + $(if($Baseline){'baseline-'}else{'integrated-'}) + $Mode + '-' + [Guid]::NewGuid().ToString('N'))
+$player = (Resolve-Path -LiteralPath $(if($PlayerPath){$PlayerPath}else{'Logs/Task6/CleanProject/Builds/'+$buildName+'/PoliticiansNeverLie.exe'})).Path
+$folder = Join-Path $(if($OutputRoot){$OutputRoot}else{Join-Path $PWD 'Logs/WarehouseFall/finale'}) ( $(if($Baseline){'baseline-'}else{'integrated-'}) + $Mode + '-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $folder -Force | Out-Null
 $room = 'FUX-' + [Guid]::NewGuid().ToString('N').Substring(0,12)
 $peers = @()

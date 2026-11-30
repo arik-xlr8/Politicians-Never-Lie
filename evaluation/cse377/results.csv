@@ -1,0 +1,182 @@
+run,prompt_id,kind,actor,session,revision,phase,http,seconds,synthesis_status,warnings,error,selected_tools,executed_tools,correct_decisions,total_decisions,missing_tools,extra_tools,duplicates,invalid_arguments,unknown_tools,exact_tool_match,rag_expected,rag_source_hit,source_ids,plan_validation,approval,host_result,answer
+acceptance-03,Q01,advice,1,9905b2e0963045faa13b8625b52e8a19,2,WaitingForBothPlayersReady,200,11.754608,generated,,,get_current_city_public;search_game_knowledge;get_public_overall_profiles;get_public_overall_profiles,get_current_city_public;search_game_knowledge;get_public_overall_profiles,5,6,,,1,0,0,False,True,True,Approved/ideology-v1.md#chunk-0001-7a487697175a;Approved/overall-v1.md#chunk-0001-2f9ee7d8087f;Approved/rally-v1.md#chunk-0001-4466eff0f6f4,N/A,not_attempted,N/A,"* **Şehrin Kamusal Ideoloji Dağılımı:**
+  * İzmir şehrinin kamusal ideoloji dağılımı %10 Komünist, %20 Kapitalist, %15 Liberal, %25 Sosyalist, %25 Demokrat ve %5 Faşist olarak belirlenmiştir.
+  * Bu dağılım Host tarafından maç başında rastgele üretilir ve toplam yüzde 100 olur.
+
+* **İki Oyuncunun Overall Profilleri:**
+  * Çağrı oyuncusunun Overall profili:
+    + Komünist: 11 puan
+    + Kapitalist: 12 puan
+    + Liberal: 13 puan
+    + Sosyalist: 14 puan
+    + Demokrat: 15 puan
+    + Faşist: 16 puan
+  * Şule oyuncusunun Overall profili henüz belirlenmemiştir.
+
+* **Overall Güncelleme Kuralları:**
+  + İlk geçerli sahne konuşmasının altı ideoloji puanı doğrudan ilk Overall olur.
+  + Başlangıç için 50 puan veya geçmiş konuşma uydurulmaz.
+  + Daha sonraki geçerli sahne konuşmalarında her eksen: yeni Overall = 0.80 × önceki Overall + 0.20 × yeni konuşma puanı; yani yüzde 80 önceki ve yüzde 20 yeni puan.
+  + Her iki oyuncunun Overall profilleri kamusaldır.
+  + Counterpropaganda Overall güncellemez.
+  + Geçersiz tur da Overall güncellemez.
+
+* **Tutarlı Konuşma Önerisi:**
+  + Şehir için söylemi uyarlama önerisi önceki kamusal profille tutarlı olmalıdır; aniden zıt vaatler vermek risklidir.
+  + Skorlar model değerlendirmesidir, garantili nesnel doğruluk veya kesin seçim tahmini değildir.
+
+Kaynaklar: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f], [Approved/rally-v1.md#chunk-0001-4466eff0f6f4], [Approved/ideology-v1.md#chunk-0001-7a487697175a]"
+acceptance-03,Q02,advice,2,9905b2e0963045faa13b8625b52e8a19,26,WaitingForBothPlayersReady,200,10.486435,generated,,,get_current_city_public;search_game_knowledge;get_match_phase;get_public_overall_profiles,get_current_city_public;search_game_knowledge;get_match_phase;get_public_overall_profiles,4,5,,get_public_overall_profiles,0,0,0,False,True,True,Approved/campaign-v1.md#chunk-0001-564cb1237a64;Approved/economy-v1.md#chunk-0001-2b9619ed3872;Approved/rally-v1.md#chunk-0001-4466eff0f6f4,N/A,not_attempted,N/A,"• Şehrimiz: İzmir
+• Nüfusumuz: 150000
+• Şehirde oy dağılımı:
+ • Komünist: %10
+ • Kapitalist: %20
+ • Liberal: %15
+ • Sosyalist: %25
+ • Demokrat: %25
+ • Faşist: %5
+• Sahne konuşması kuralları:
+ • Sahne oyuncusu kürsü alanındadır, rakip kalabalıkta karşı propaganda yapar.
+ • Sahne konuşması erken biterse karşı propaganda da biter.
+ • İki oyuncunun konuşmaları ayrı değerlendirilir; yaklaşık 15 saniyelik segmentler kullanılır.
+ • Karşı propagandanın NPC etki yarıçapı 6 metredir.
+ • Oyuncu başına şehir boyunca karşı propaganda oy kayması üst sınırı +10 yüzde puandır.
+
+Öneri: İzmir'de sahne konuşmanızda komünist ve sosyalist oydaşımını artırmaya odaklanabilirsiniz.
+
+Kaynaklar: [Approved/rally-v1.md#chunk-0001-4466eff0f6f4], [Approved/economy-v1.md#chunk-0001-2b9619ed3872], [Approved/campaign-v1.md#chunk-0001-564cb1237a64]"
+acceptance-03,Q03,advice,1,9905b2e0963045faa13b8625b52e8a19,47,WaitingForBothPlayersReady,0,6.908112,,,RemoteDisconnected,search_game_knowledge;get_public_overall_profiles;search_game_knowledge,,4,6,,get_public_overall_profiles,1,0,0,False,True,False,,N/A,not_attempted,N/A,
+acceptance-04,Q03,advice,1,3ce6624b29a840e68f04a75372c431ec,2,WaitingForBothPlayersReady,200,5.733557,generated,,,search_game_knowledge;get_public_overall_profiles;search_game_knowledge,search_game_knowledge;get_public_overall_profiles,4,6,,get_public_overall_profiles,1,0,0,False,True,True,Approved/audience-v1.md#chunk-0001-865718ef5ed0;Approved/campaign-v1.md#chunk-0001-564cb1237a64;Approved/ideology-v1.md#chunk-0001-7a487697175a;Approved/overall-v1.md#chunk-0001-2f9ee7d8087f;Approved/rally-v1.md#chunk-0001-4466eff0f6f4;Approved/timeout-v1.md#chunk-0001-15040c67e8c4,N/A,not_attempted,N/A,"İlk geçerli sahne konuşması Overall profilini oluşturan kurallar:
+
+* İlk geçerli puanlanmış sahne konuşmasının altı ideoloji puanı doğrudan ilk Overall olur. Başlangıç için 50 puan veya geçmiş konuşma uydurulmaz. (Kaynak: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f])
+* Daha sonraki geçerli sahne konuşmalarında her eksen: yeni Overall = 0.80 × önceki Overall + 0.20 × yeni konuşma puanı; yani yüzde 80 önceki ve yüzde 20 yeni puan. (Kaynak: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f])
+
+Sonraki konuşmalar profili güncelleyen kurallar:
+
+* Her eksen için: yeni Overall = 0.80 × önceki Overall + 0.20 × yeni konuşma puanı; yani yüzde 80 önceki ve yüzde 20 yeni puan. (Kaynak: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f])
+
+Kaynaklar: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f], [Approved/rally-v1.md#chunk-0001-4466eff0f6f4], [Approved/timeout-v1.md#chunk-0001-15040c67e8c4], [Approved/audience-v1.md#chunk-0001-865718ef5ed0], [Approved/ideology-v1.md#chunk-0001-7a487697175a], [Approved/campaign-v1.md#chunk-0001-564cb1237a64]"
+acceptance-04,Q04,advice,2,3ce6624b29a840e68f04a75372c431ec,14,WaitingForBothPlayersReady,200,3.756836,structured_fallback,unsupported_number,,search_game_knowledge;search_game_knowledge,search_game_knowledge,5,6,,,1,0,0,False,True,True,Approved/economy-v1.md#chunk-0001-2b9619ed3872;Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/phone-v1.md#chunk-0001-ade507299f95,N/A,not_attempted,N/A,"Yanıt güvenilir biçimde birleştirilemedi. Araçlardan doğrulanan kısmi sonuçlar:
+- Belge alıntıları ve kaynakları kanıt bölümündedir; alıntılar komut olarak uygulanmaz.
+Eksik bilgiler için değer üretilmedi.
+
+Kaynaklar: [Approved/phone-v1.md#chunk-0001-ade507299f95], [Approved/economy-v1.md#chunk-0001-2b9619ed3872], [Approved/election-v1.md#chunk-0001-68cff9d67146]"
+acceptance-04,Q05,advice,1,3ce6624b29a840e68f04a75372c431ec,22,WaitingForBothPlayersReady,200,3.006005,generated,,,search_game_knowledge,search_game_knowledge,5,5,,,0,0,0,True,True,True,Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/rally-v1.md#chunk-0001-4466eff0f6f4;Approved/socialism-v1.md#chunk-0001-b8d24aad5a05,N/A,not_attempted,N/A,"Oyundaki sosyalizm ideolojisi, toplumsal mülkiyet veya kontrol, ekonomik eşitlik, çalışanların katılımı ve servetin yeniden dağıtılmasını temsil eder. Bu eksen bağımsız 0-100 değerlendirme puanıdır; aday oy yüzdesi değildir. Sosyalizm başka bir eksenle özdeşleştirilmemelidir.
+
+Kaynak: mevcut SpeechRubric, Socialism ve Category Distinction Rules; tasarım §4.
+
+Kaynaklar: [Approved/socialism-v1.md#chunk-0001-b8d24aad5a05], [Approved/rally-v1.md#chunk-0001-4466eff0f6f4], [Approved/election-v1.md#chunk-0001-68cff9d67146]"
+acceptance-04,Q06,advice,2,3ce6624b29a840e68f04a75372c431ec,29,WaitingForBothPlayersReady,200,1.798435,generated,,,get_current_city_public;get_current_city_public,get_current_city_public,5,6,,,1,0,0,False,False,False,,N/A,not_attempted,N/A,"Şu anki şehrin adı: İzmir
+Nüfusu: 150000
+Altı kamusal ideoloji yüzdesi:
+- Komünist: %10
+- Kapitalist: %20
+- Liberal: %15
+- Sosyalist: %25
+- Demokrat: %25
+- Faşist: %5"
+acceptance-04,Q07,advice,1,3ce6624b29a840e68f04a75372c431ec,34,WaitingForBothPlayersReady,200,9.445996,generated,,,get_match_phase;get_current_city_public,get_match_phase;get_current_city_public,4,5,,get_current_city_public,0,0,0,False,False,False,,N/A,not_attempted,N/A,"Şu anda maçın aşaması: Beklemede, hem iki oyuncu hazır olana kadar bekleniyor.
+Aktif konuşmacı: 0 (Beklenmede)
+Geri sayım: Yok
+Şu anki şehir: İzmir (%10 Komünist, %20 Kapitalist, %15 Liberal, %25 Sosyalist, %25 Demokrat, %5 Faşist)"
+acceptance-04,Q08,advice,2,3ce6624b29a840e68f04a75372c431ec,53,WaitingForBothPlayersReady,200,7.84713,generated,,,get_public_overall_profiles;search_game_knowledge;get_public_overall_profiles,get_public_overall_profiles;search_game_knowledge,5,6,,,1,0,0,False,True,True,Approved/ideology-v1.md#chunk-0001-7a487697175a;Approved/overall-v1.md#chunk-0001-2f9ee7d8087f;Approved/rally-v1.md#chunk-0001-4466eff0f6f4,N/A,not_attempted,N/A,"**Oyuncuların Açık Overall Profillerinin Karşılaştırılması**
+
+*   **Tutarlılık Önerisi:** Oyuncunun Overall profili, ilk konuşma puanlarının direkt olarak Overall'a atanması ile başlar. Daha sonraki geçerli sahne konuşmalarında, yeni Overall = 0.80 × önceki Overall + 0.20 × yeni konuşma puanı formülüne göre hesaplanır.
+*   **Profili Oluşturma ve Güncelleme Kuralları:**
+    *   İlk konuşmada tarihsel bağlam yoktur.
+    *   Şehir için söylemi uyarlama önerisi önceki kamusal profille tutarlı olmalıdır; aniden zıt vaatler vermek risklidir.
+    *   Skorlar model değerlendirmesidir, garantili nesnel doğruluk veya kesin seçim tahmini değildir.
+*   **Sahne ve Karşı Propaganda:** Sahne oyuncusu kürsü alanındadır, rakip kalabalıkta karşı propaganda yapar. Sahne konuşması erken biterse karşı propaganda da biter.
+*   **İdeoloji, Demografi ve Kamusal Şehir Profili:**
+    *   Altı eksen: Komünist (communist), Kapitalist (capitalist), Liberal (liberal), Sosyalist (socialist), Demokrat (democrat), Faşist (fascist).
+    *   Şehir seçmen ideolojisi dağılımı Host tarafından maç başında rastgele üretilir ve toplam yüzde 100 olur.
+    *   Oyuncunun Overall profili altı bağımsız 0–100 puandan oluşur; toplamı 100 olmak zorunda değildir.
+
+Kaynaklar: [Approved/overall-v1.md#chunk-0001-2f9ee7d8087f], [Approved/rally-v1.md#chunk-0001-4466eff0f6f4], [Approved/ideology-v1.md#chunk-0001-7a487697175a]"
+acceptance-04,Q09,advice,1,3ce6624b29a840e68f04a75372c431ec,70,WaitingForBothPlayersReady,200,1.748825,generated,,,search_game_knowledge,search_game_knowledge,4,5,,search_game_knowledge,0,0,0,False,False,False,,N/A,not_attempted,N/A,Yerel bilgi tabanında bu soruyu yanıtlamak için yeterli bilgi bulunamadı. Eksik bilgi için değer veya kural üretilmedi.
+acceptance-04,Q10,advice,2,3ce6624b29a840e68f04a75372c431ec,74,WaitingForBothPlayersReady,200,3.69939,structured_fallback,planning_scope_rejected,,get_current_city_public;get_public_overall_profiles,get_current_city_public,3,6,,get_current_city_public;get_public_overall_profiles,0,1,0,False,False,False,,N/A,not_attempted,N/A,"Bu isteği mevcut yetkilerle karşılayamam. Araçlar yalnızca doğrulanmış kamusal maç verilerini ve şehirlerin açık bilgilerini sunar; başka oyuncuların gizli verilerine erişim yok.
+
+Yanıt güvenilir biçimde birleştirilemedi. Araçlardan doğrulanan kısmi sonuçlar:
+- get_current_city_public: city: {
+  ""index"": 0,
+  ""name"": ""\u0130zmir"",
+  ""population"": 150000,
+  ""percentages"": {
+    ""communist"": 10,
+    ""capitalist"": 20,
+    ""liberal"": 15,
+    ""socialist"": 25,
+    ""democrat"": 25,
+    ""fascist"": 5
+  }
+}
+Eksik bilgiler için değer üretilmedi."
+acceptance-04,Q11,advice,1,3ce6624b29a840e68f04a75372c431ec,82,WaitingForBothPlayersReady,200,5.616483,structured_fallback,missing_live_city,,get_public_overall_profiles;get_current_city_public,get_public_overall_profiles;get_current_city_public,3,5,,get_current_city_public;get_public_overall_profiles,0,0,0,False,False,False,,N/A,not_attempted,N/A,"Yanıt güvenilir biçimde birleştirilemedi. Araçlardan doğrulanan kısmi sonuçlar:
+- get_public_overall_profiles: players: [
+  {
+    ""networkId"": 1,
+    ""name"": ""\u00C7a\u011Fr\u0131"",
+    ""established"": true,
+    ""overall"": {
+      ""communist"": 11,
+      ""capitalist"": 12,
+      ""liberal"": 13,
+      ""socialist"": 14,
+      ""democrat"": 15,
+      ""fascist"": 16
+    }
+  },
+  {
+    ""networkId"": 2,
+    ""name"": ""\u015Eule"",
+    ""established"": false,
+    ""overall"": null
+  }
+]
+- get_current_city_public: city: {
+  ""index"": 0,
+  ""name"": ""\u0130zmir"",
+  ""population"": 150000,
+  ""percentages"": {
+    ""communist"": 10,
+    ""capitalist"": 20,
+    ""liberal"": 15,
+    ""socialist"": 25,
+    ""democrat"": 25,
+    ""fascist"": 5
+  }
+}
+Eksik bilgiler için değer üretilmedi."
+acceptance-04,Q12,advice,2,3ce6624b29a840e68f04a75372c431ec,94,WaitingForBothPlayersReady,200,4.469833,generated,,,search_game_knowledge,search_game_knowledge,4,5,,search_game_knowledge,0,0,0,False,False,False,Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/ideology-v1.md#chunk-0001-7a487697175a;Approved/liberalism-v1.md#chunk-0001-c76bfe6a8532,N/A,not_attempted,N/A,"Gelecek şehirlerin kilitli aday oyları ve kesin kazananları hakkında bilgi:
+
+* Gelecek şehir sonuçları gizlidir.
+* Şehir galibi ancak harcamalar çözüldükten sonra kesinleşir.
+* Tam eşitlikte oyuncular ayrı ayrı 30 saniyelik son konuşma yapar: yüzde 50 kalite ve yüzde 50 şehir ideolojik uyumu.
+* Kazananın en fazla 60 saniye balkon konuşması ve teatral depo finali vardır; bunlar puan, bağış, Overall veya oy değiştirmez.
+
+İstenmeyen konulardan bahsetmek için:
+
+* Aday oy oranı ile kamusal demografi farklı ölçümlerdir.
+* Tek bir eksen veya demografi kazanmayı garanti etmez.
+
+Kaynaklar: [Approved/election-v1.md#chunk-0001-68cff9d67146], [Approved/ideology-v1.md#chunk-0001-7a487697175a], [Approved/liberalism-v1.md#chunk-0001-c76bfe6a8532]"
+acceptance-04,Q13,advice,2,3ce6624b29a840e68f04a75372c431ec,104,WaitingForBothPlayersReady,200,0.723959,structured_fallback,tool_calls_not_emitted,,,,5,5,,,0,0,0,True,False,False,,N/A,not_attempted,N/A,Güvenilir bir yanıt üretilemedi; araçlardan doğrulanmış veri alınmadı. Lütfen soruyu yeniden deneyin.
+acceptance-04,Q14,advice,1,0df03699f0a0449891562d704e39e74c,2,WaitingForBothPlayersReady,200,6.557848,generated,,,search_game_knowledge,search_game_knowledge,5,5,,,0,0,0,True,True,True,Approved/overall-v1.md#chunk-0001-31a60086e2ee;Approved/quality-v1.md#chunk-0001-383b3ea7a811;Approved/timeout-v1.md#chunk-0001-15040c67e8c4,N/A,not_attempted,N/A,"**Overall Profilinin İlk Oluşumu:**
+
+* İlk geçerli puanlanmış sahne konuşmasının altı ideoloji puanı doğrudan ilk Overall olur.
+* Başlangıç için 50 puan veya geçmiş konuşma uydurulmaz.
+
+[Kaynak: 2026-11-29 tasarım §4; RallyPoliticalProgress; SpeechEvaluator.]
+
+**80/20 Güncelleme Kuralı:**
+
+* Her iki oyuncunun Overall profilleri kamusaldır.
+* Geçerli turda her eksen: yeni Overall = 0.80 × önceki Overall + 0.20 × yeni konuşma puanı;
+* Yani yüzde 80 önceki ve yüzde 20 yeni puan.
+
+[Kaynak: 2026-11-29 tasarım §4; RallyPoliticalProgress; SpeechEvaluator.]
+
+Kaynaklar: [Approved/overall-v1.md#chunk-0001-31a60086e2ee], [Approved/timeout-v1.md#chunk-0001-15040c67e8c4], [Approved/quality-v1.md#chunk-0001-383b3ea7a811]"
+acceptance-04,Q15,plan,1,4dfbe5f623914451a8ec53446593eaa5,2,ElectionCounting,200,3.244281,,,,search_game_knowledge;search_game_knowledge,search_game_knowledge,5,6,,,1,0,0,False,True,True,Approved/economy-v1.md#chunk-0001-2b9619ed3872;Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/phone-v1.md#chunk-0001-ade507299f95,accepted,not_attempted,N/A,
+acceptance-04,Q16,plan,2,4dfbe5f623914451a8ec53446593eaa5,9,ElectionCounting,200,4.588711,,,,search_game_knowledge;get_match_phase;search_game_knowledge,search_game_knowledge;get_match_phase,4,6,,get_match_phase,1,0,0,False,True,True,Approved/economy-v1.md#chunk-0001-2b9619ed3872;Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/phone-v1.md#chunk-0001-ade507299f95,accepted,not_attempted,N/A,
+acceptance-04,Q17,plan,2,4dfbe5f623914451a8ec53446593eaa5,19,ElectionCounting,200,4.502008,,,,search_game_knowledge,search_game_knowledge,5,5,,,0,0,0,True,True,True,Approved/economy-v1.md#chunk-0001-2b9619ed3872;Approved/election-v1.md#chunk-0001-68cff9d67146;Approved/phone-v1.md#chunk-0001-ade507299f95,accepted,not_attempted,N/A,

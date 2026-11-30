@@ -24,6 +24,7 @@ public sealed class RallyTranscriptSegment
 // Host-owned, bounded, per-turn inbox. No globally replicated transcript text.
 public sealed class RallyTranscriptLedger
 {
+    public const int MaxDurationMs = (int)MatchController.SpeechSeconds * 1000, MaxSegments = MaxDurationMs / 15000;
     public const int IntervalMs = 15000, MaxTextBytes = 2048, PartBytes = 180, MaxParts = 16;
     public readonly string Session;
     public readonly int City, Speech, StartTick;
@@ -51,7 +52,7 @@ public sealed class RallyTranscriptLedger
         Array.AsReadOnly(streams.First(s => s.Player == player).Segments.ToArray());
     public TranscriptStatus StatusFor(int player) => streams.First(s => s.Player == player).Status;
     public string TextFor(int player) => string.Join(" ", SegmentsFor(player).Select(s => s.Text).Where(s => s.Length > 0));
-    public void Close(int milliseconds) { if (!Closed) EndMs = Math.Max(0, Math.Min(60000, milliseconds)); }
+    public void Close(int milliseconds) { if (!Closed) EndMs = Math.Max(0, Math.Min(MaxDurationMs, milliseconds)); }
     public void Expire(TranscriptStatus reason)
     {
         foreach (var stream in streams.Where(s => s.Status == TranscriptStatus.Pending))
@@ -62,9 +63,9 @@ public sealed class RallyTranscriptLedger
         int part, int parts, string text, int elapsedMs)
     {
         var stream = streams.FirstOrDefault(s => s.Player == player);
-        int expectedEnd = Math.Min((index + 1) * IntervalMs, Closed ? EndMs : 60000);
+        int expectedEnd = Math.Min((index + 1) * IntervalMs, Closed ? EndMs : MaxDurationMs);
         if (stream == null || stream.Role != role || stream.Status != TranscriptStatus.Pending ||
-            index != stream.Segments.Count || index < 0 || index >= 4 || expectedEnd <= index * IntervalMs ||
+            index != stream.Segments.Count || index < 0 || index >= MaxSegments || expectedEnd <= index * IntervalMs ||
             endMs != expectedEnd || endMs > elapsedMs || captureStartMs < 0 || captureStartMs > endMs ||
             parts < 1 || parts > MaxParts || part != stream.NextPart || part >= parts ||
             text == null || Encoding.UTF8.GetByteCount(text) > PartBytes ||

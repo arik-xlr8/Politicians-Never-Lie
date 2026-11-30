@@ -1,0 +1,527 @@
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:59993
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\evaluation\cse377\runs\acceptance-03\runtime
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+fail: ModelContextProtocol.Server.McpServer[1433779783]
+      "get_public_overall_profiles" threw an unhandled exception.
+      ModelContextProtocol.McpException: Invalid tool arguments; identity and session selectors are prohibited.
+         at PoliticalAI.Live.LiveEndpoints.<>c__DisplayClass2_0.<<AddLiveMcp>b__3>d.MoveNext() in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Live\LiveEndpoints.cs:line 45
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_1.<<BuildComposedCallToolHandler>g__InvokeOrdinaryPipelineAsync|1>d.MoveNext()
+fail: ModelContextProtocol.Server.McpServer[1433779783]
+      "get_public_overall_profiles" threw an unhandled exception.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger`1.Microsoft.Extensions.Logging.ILogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerMessage.<>c__DisplayClass10_0`1.<Define>g__Log|0(ILogger logger, T1 arg1, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.ToolCallError(String toolName, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.LogToolCallLifecycles(RequestContext`1 request, IReadOnlyList`1 lifecycles)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_0.<<BuildComposedCallToolHandler>b__0>d.MoveNext()
+warn: ModelContextProtocol.Server.McpServer[975074943]
+      Server (PoliticalAI 1.0.0.0) method 'tools/call' request handler failed in 24.9861ms.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger`1.Microsoft.Extensions.Logging.ILogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerMessage.<>c__DisplayClass10_0`1.<Define>g__Log|0(ILogger logger, T1 arg1, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.ToolCallError(String toolName, Exception exception)
+         at ModelContextProtocol.Server.McpServerImpl.LogToolCallLifecycles(RequestContext`1 request, IReadOnlyList`1 lifecycles)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass85_0.<<BuildComposedCallToolHandler>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass94_0`2.<<SetWithAlternateHandler>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.RequestHandlers.<>c__DisplayClass1_0`2.<<SetWithAlternate>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.Server.McpServerImpl.InvokeWithInputRequiredResultHandlingAsync(Func`3 handler, JsonRpcRequest request, CancellationToken cancellationToken)
+         at ModelContextProtocol.Server.McpServerImpl.<>c__DisplayClass114_0.<<WrapHandlerWithMrtr>b__0>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at ModelContextProtocol.McpSessionHandler.HandleRequestAsync(JsonRpcRequest request, CancellationToken cancellationToken)
+         at ModelContextProtocol.McpSessionHandler.HandleMessageCoreAsync(JsonRpcMessage message, CancellationToken cancellationToken)
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 14.2096ms.
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 1.7658ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 28.2219ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 32.1728ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_match_phase" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 11.8364ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 13.7044ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 13.7563ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 0.1049ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.7028ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.7538ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 0.6284ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.0905ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.1332ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 4522.4292ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 4522.4791ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_current_city_public" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 1.9366ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 2.815ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 2.8614ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: get_current_city_public
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 11.3809ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 11.9758ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 12.0183ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 2: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_public_overall_profiles" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.9858ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.4921ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.5211ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 3: get_public_overall_profiles
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 359.018ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 359.0761ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 6765.9487ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 6766.006ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 0.0865ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.6425ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.6804ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 0.2216ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.589ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.6093ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 3780.1502ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 3780.2335ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_current_city_public" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.3157ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.1141ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.1505ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: get_current_city_public
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.7552ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.0732ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.0976ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 2: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_match_phase" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.1494ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.4131ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.4327ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 3: get_match_phase
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 361.5886ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 361.6719ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_public_overall_profiles" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.3078ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.8342ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.8797ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 4: get_public_overall_profiles
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 2580.8331ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 2580.8874ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 3745.6733ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 3745.7299ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'server/discover' request handler completed in 0.0662ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.4523ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.4904ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler called.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/list' request handler completed in 0.1491ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.4268ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.4457ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 788.9216ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 788.9583ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 1.6396ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 2.1459ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 2.1787ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 1: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 315.4707ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 315.5091ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "get_public_overall_profiles" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.2644ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 0.7293ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 0.7565ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 2: get_public_overall_profiles
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 476.4059ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 476.4461ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59993/mcp
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59993/mcp
+info: ModelContextProtocol.Server.McpServer[570385771]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler called.
+info: ModelContextProtocol.Server.McpServer[2065726448]
+      "search_game_knowledge" completed. IsError = False.
+info: ModelContextProtocol.Server.McpServer[1867955179]
+      Server (PoliticalAI 1.0.0.0), Client (PoliticalAI 1.0.0.0) method 'tools/call' request handler completed in 0.4356ms.
+info: System.Net.Http.HttpClient.CommanderMcp.ClientHandler[101]
+      Received HTTP response headers after 1.0172ms - 200
+info: System.Net.Http.HttpClient.CommanderMcp.LogicalHandler[101]
+      End processing HTTP request after 1.0585ms - 200
+info: PoliticalAI.Commander.CommanderService[0]
+      Commander MCP call 3: search_game_knowledge
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 1084.3988ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 1084.4443ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[100]
+      Start processing HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[100]
+      Sending HTTP request POST http://127.0.0.1:59992/api/chat
+info: System.Net.Http.HttpClient.CommanderOllama.ClientHandler[101]
+      Received HTTP response headers after 4227.0768ms - 200
+info: System.Net.Http.HttpClient.CommanderOllama.LogicalHandler[101]
+      End processing HTTP request after 4227.1159ms - 200
+warn: PoliticalAI.Commander.CommanderService[0]
+      Commander synthesis rejected: repeated_text
+fail: Microsoft.AspNetCore.Server.Kestrel[13]
+      Connection id "0HNQEI68BHRHQ", Request id "0HNQEI68BHRHQ:00000001": An unhandled exception was thrown by the application.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger`1.Microsoft.Extensions.Logging.ILogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerExtensions.Log(ILogger logger, LogLevel logLevel, EventId eventId, Exception exception, String message, Object[] args)
+         at Microsoft.Extensions.Logging.LoggerExtensions.Log(ILogger logger, LogLevel logLevel, String message, Object[] args)
+         at Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(ILogger logger, String message, Object[] args)
+         at PoliticalAI.Commander.CommanderService.SynthesizeAsync(String question, List`1 trace, CancellationToken ct) in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderService.cs:line 286
+         at PoliticalAI.Commander.CommanderService.AskAsync(String question, CancellationToken cancellationToken, Boolean evidenceOnly) in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderService.cs:line 138
+         at PoliticalAI.Commander.CommanderService.AskAsync(String question, CancellationToken cancellationToken, Boolean evidenceOnly) in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderService.cs:line 122
+         at PoliticalAI.Commander.CommanderService.AskAsync(String question, CancellationToken cancellationToken, Boolean evidenceOnly) in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderService.cs:line 122
+         at PoliticalAI.Commander.CommanderEndpoints.<>c.<<MapLocalCommander>b__1_1>d.MoveNext() in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderEndpoints.cs:line 75
+      --- End of stack trace from previous location ---
+         at PoliticalAI.Commander.CommanderEndpoints.<>c.<<MapLocalCommander>b__1_1>d.MoveNext() in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderEndpoints.cs:line 82
+      --- End of stack trace from previous location ---
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.ExecuteTaskResult[T](Task`1 task, HttpContext httpContext)
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.<>c__DisplayClass101_2.<<HandleRequestBodyAndCompileRequestDelegateForJson>b__2>d.MoveNext()
+      --- End of stack trace from previous location ---
+         at PoliticalAI.Commander.CommanderEndpoints.<>c.<<MapLocalCommander>b__1_0>d.MoveNext() in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Commander\CommanderEndpoints.cs:line 55
+      --- End of stack trace from previous location ---
+         at PoliticalAI.Live.LiveEndpoints.<>c.<<MapLiveMcp>b__3_0>d.MoveNext() in C:\Users\yagiz\Masa《t―Politicians Never Lie\Politicians Never Lie\Backend\PoliticalAI\Live\LiveEndpoints.cs:line 76
+      --- End of stack trace from previous location ---
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequests[TContext](IHttpApplication`1 application)
+warn: Microsoft.AspNetCore.Server.Kestrel[0]
+      Connection processing ended abnormally.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerMessage.<>c__DisplayClass12_0`2.<Define>g__Log|0(ILogger logger, T1 arg1, T2 arg2, Exception exception)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelTrace.GeneralLog.ApplicationError(ILogger logger, String connectionId, String traceIdentifier, Exception ex)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequests[TContext](IHttpApplication`1 application)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequestsAsync[TContext](IHttpApplication`1 application)
+crit: Microsoft.AspNetCore.Server.Kestrel[0]
+      Unexpected exception in HttpConnection.ProcessRequestsAsync.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelTrace.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerExtensions.Log(ILogger logger, LogLevel logLevel, EventId eventId, Exception exception, String message, Object[] args)
+         at Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(ILogger logger, EventId eventId, Exception exception, String message, Object[] args)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequestsAsync[TContext](IHttpApplication`1 application)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequestsAsync[TContext](IHttpApplication`1 application)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.HttpConnection.ProcessRequestsAsync[TContext](IHttpApplication`1 httpApplication)
+fail: Microsoft.AspNetCore.Server.Kestrel[0]
+      Unhandled exception while processing 0HNQEI68BHRHQ.
+      System.AggregateException: An error occurred while writing to logger(s). (Cannot open log for source '.NET Runtime'. You may not have write access.)
+       ---> System.InvalidOperationException: Cannot open log for source '.NET Runtime'. You may not have write access.
+       ---> System.ComponentModel.Win32Exception (5): Eri殃m engellendi.
+         --- End of inner exception stack trace ---
+         at System.Diagnostics.EventLogInternal.OpenForWrite(String currentMachineName)
+         at System.Diagnostics.EventLogInternal.InternalWriteEvent(UInt32 eventID, UInt16 category, EventLogEntryType type, String[] strings, Byte[] rawData, String currentMachineName)
+         at System.Diagnostics.EventLogInternal.WriteEvent(EventInstance instance, Byte[] data, Object[] values)
+         at Microsoft.Extensions.Logging.EventLog.WindowsEventLog.WriteEntry(String message, EventLogEntryType type, Int32 eventID, Int16 category)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.WriteMessage(String message, EventLogEntryType eventLogEntryType, Int32 eventId)
+         at Microsoft.Extensions.Logging.EventLog.EventLogLogger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.Logger.<Log>g__LoggerLog|14_0[TState](LogLevel logLevel, EventId eventId, ILogger logger, Exception exception, Func`3 formatter, List`1& exceptions, TState& state)
+         --- End of inner exception stack trace ---
+         at Microsoft.Extensions.Logging.Logger.ThrowLoggingError(List`1 exceptions)
+         at Microsoft.Extensions.Logging.Logger.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelTrace.Log[TState](LogLevel logLevel, EventId eventId, TState state, Exception exception, Func`3 formatter)
+         at Microsoft.Extensions.Logging.LoggerExtensions.Log(ILogger logger, LogLevel logLevel, EventId eventId, Exception exception, String message, Object[] args)
+         at Microsoft.Extensions.Logging.LoggerExtensions.LogCritical(ILogger logger, EventId eventId, Exception exception, String message, Object[] args)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.HttpConnection.ProcessRequestsAsync[TContext](IHttpApplication`1 httpApplication)
+         at Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelConnection`1.ExecuteAsync()

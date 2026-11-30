@@ -26,6 +26,7 @@ public partial class FusionLauncher
     private void ClosePhoneMenu(bool returnToFPS)
     {
         bool hadPhone = phoneMenuOpen || phoneOpenRequested;
+        phonePlanReview = false;
         phoneMenuOpen = phoneOpenRequested = false;
         if (hadPhone && match != null && match.IsUsable) match.UseLocalPhone(false);
         if (!hadPhone) return;
@@ -37,6 +38,7 @@ public partial class FusionLauncher
     public static Rect PhoneActionRect(int action) => new Rect(22, 104 + action * 50, 902, 46);
     private void DrawPhoneMenu()
     {
+        if (DrawPhonePlanReview()) return;
         Surface(HudContent); GUI.BeginGroup(HudContent);
         GUI.Label(new Rect(22,16,902,22), "PRIVATE PHONE / " + CityLabel(match.ElectionCityIndex), blueCaption);
         GUI.Label(new Rect(22,41,902,32), "Your balance: " + (match.OwnPhoneStateAvailable ? match.OwnPartyCredits + " PartyCredits" : "synchronizing..."), heading);
@@ -61,7 +63,10 @@ public partial class FusionLauncher
             "Using the phone alone does not spend credits or change votes.";
         GUI.Label(new Rect(22,382,902,20), status, match.OwnPhoneStatus == PhonePurchaseStatus.InsufficientFunds ? warningNote : muted);
         GUILayout.BeginArea(PhoneCloseRect);
+        GUILayout.BeginHorizontal();
+        if (match.OwnActionPlan != null && ActionButton("AI proposal / review", "plan-review")) phonePlanReview = true;
         if (ActionButton("Close phone / FPS", "phone-close")) ClosePhoneMenu(true);
+        GUILayout.EndHorizontal();
         GUILayout.EndArea(); GUI.EndGroup();
     }
 }

@@ -23,9 +23,9 @@ public sealed partial class MatchController : NetworkBehaviour
 {
     public const float LobbyCountdownSeconds = 5;
     public const float PreparationSeconds = 15;
-    public const float SpeechSeconds = 60;
+    public const float SpeechSeconds = 90;
     public const float RoleTransitionSeconds = 30;
-    public const int SpeechesPerCity = 6;
+    public const int SpeechesPerCity = 2;
 
     [Networked] public MatchPhase Phase { get; private set; }
     [Networked] public PlayerRef PlayerOne { get; private set; }
@@ -50,8 +50,8 @@ public sealed partial class MatchController : NetworkBehaviour
     [Networked] public NetworkBool TestEvaluationEnabled { get; private set; }
     [Networked] public NetworkString<_128> CancellationReason { get; private set; }
     // Public slot validity only. No score, finances, NPC allegiance or vote data.
-    [Networked, Capacity(30)] public NetworkArray<byte> SlotOutcomes => default;
-    public RallySlotOutcome SlotOutcome(int city, int speech) => city < 0 || city >= 5 || speech < 0 || speech >= 6 ?
+    [Networked, Capacity(10)] public NetworkArray<byte> SlotOutcomes => default;
+    public RallySlotOutcome SlotOutcome(int city, int speech) => city < 0 || city >= 5 || speech < 0 || speech >= SpeechesPerCity ?
         RallySlotOutcome.Pending : (RallySlotOutcome)SlotOutcomes[city * SpeechesPerCity + speech];
     public RallySlotOutcome CurrentSlotOutcome => SlotOutcome(CurrentCityIndex, CurrentSpeechIndex);
     private bool invalidTurnRequested;
@@ -78,6 +78,7 @@ public sealed partial class MatchController : NetworkBehaviour
 
     public override void Spawned()
     {
+        gameObject.AddComponent<LiveMcpBridge>();
         if (!HasStateAuthority) { AttachAudience(); return; }
         Phase = MatchPhase.Lobby;
         PlayerOneName = PlayerTwoName = default;

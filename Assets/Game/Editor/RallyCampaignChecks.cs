@@ -31,7 +31,7 @@ public static class RallyCampaignChecks
                     Require(audience.HasOverall(player) == initialized[player] && audience.Balance(player) == credits[player] &&
                         audience.Recipients(player) == 0 && audience.CounterStrength(player, 0) == 0, "Progress lost or counter cap not reset.");
                 Require(Enumerable.Range(0, 100).All(n => audience.Visual(n) == 0), "New city retained reactions.");
-                for (int speech = 0; speech < 6; speech++)
+                for (int speech = 0; speech < MatchController.SpeechesPerCity; speech++)
                 {
                     int player = speech % 2, score = (seed + city * 13 + speech * 7) % 101;
                     double oldOverall = audience.Overall(player, 0);
@@ -53,8 +53,8 @@ public static class RallyCampaignChecks
                 for (int earlier = 0; earlier <= city; earlier++)
                     Require(Enumerable.Range(0, 100).All(n => snapshots[earlier].Allegiance(n) == frozen[earlier][n]), "Previous votes changed.");
             }
-            Require(awards.Count == 30 && snapshots.Count == 5 && snapshots.Sum(s => s.FirstVotes + s.SecondVotes) == 495000 &&
-                credits.All(v => v >= 0 && v <= 15000), "Campaign conservation/history/budget bounds.");
+            Require(awards.Count == 10 && snapshots.Count == 5 && snapshots.Sum(s => s.FirstVotes + s.SecondVotes) == 495000 &&
+                credits.All(v => v >= 0 && v <= 5000), "Campaign conservation/history/budget bounds.");
         }
         Debug.Log("TASK7 CHECKS PASSED: Task 1-6, 64 five-city simulations, persistent 80/20/credits, city-keyed deduplication, counter reset, immutable 495000-voter history.");
     }

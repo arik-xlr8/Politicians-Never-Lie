@@ -54,3 +54,7 @@ __pycache__/
 # Photon Fusion App ID is provisioned locally in this asset.
 /Assets/Photon/Fusion/Resources/PhotonAppSettings.asset
 /Assets/Photon/Fusion/Resources/PhotonAppSettings.asset.meta
+
+# Private academic handoff and personal presentation material (M6)
+/docs/CSE377_Presentation/
+/Deliverables/CSE377_Final/

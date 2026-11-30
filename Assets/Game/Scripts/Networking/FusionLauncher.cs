@@ -42,6 +42,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private bool commanderWasEnabled;
     private RallyMicrophone rallyMicrophone;
     private BalconyVoice balconyVoice;
+    private RallyVoice rallyVoice;
     private LocalDeployment deployment;
     private RallyBalcony balcony;
     public void EnsureBalcony() { if (balcony == null) balcony = new GameObject("Victory balcony").AddComponent<RallyBalcony>(); }
@@ -55,6 +56,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (rallyMicrophone == null) rallyMicrophone = gameObject.AddComponent<RallyMicrophone>();
         gameObject.AddComponent<PresentationAudio>();
         balconyVoice = gameObject.AddComponent<BalconyVoice>();
+        rallyVoice = gameObject.AddComponent<RallyVoice>();
         if (menuCamera == null) menuCamera = Camera.main;
         if (menuCamera != null)
         {
@@ -330,6 +332,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (electionRoom != null) Destroy(electionRoom.gameObject);
         electionRoom = null;
         balconyVoice?.StopVoice();
+        rallyVoice?.StopVoice();
         if (balcony != null) Destroy(balcony.gameObject);
         balcony = null;
         if (warehouse != null) Destroy(warehouse.gameObject);
@@ -437,7 +440,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnObjectEnterAOI(NetworkRunner source, NetworkObject obj, PlayerRef player) { }
     public void OnSessionListUpdated(NetworkRunner source, List<SessionInfo> sessions) { }
     public void OnCustomAuthenticationResponse(NetworkRunner source, Dictionary<string, object> data) { }
-    public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { if (source == runner) balconyVoice?.Receive(source, player, key, data); }
+    public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { if (source == runner) { balconyVoice?.Receive(source, player, key, data); rallyVoice?.Receive(source, player, key, data); } }
     public void OnReliableDataProgress(NetworkRunner source, PlayerRef player, ReliableKey key, float progress) { }
     public void OnSceneLoadDone(NetworkRunner source) { }
     public void OnSceneLoadStart(NetworkRunner source) { }

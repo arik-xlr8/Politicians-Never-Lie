@@ -17,7 +17,7 @@ public sealed partial class MatchController
     private void RememberOwnEvaluation(RallyEvaluationView view)
     {
         if (view == null || view.player != Runner.LocalPlayer.PlayerId || view.city < 0 || view.city > CurrentCityIndex ||
-            view.city >= 5 || view.speech < 0 || view.speech >= 6 ||
+            view.city >= 5 || view.speech < 0 || view.speech >= SpeechesPerCity ||
             (view.city == CurrentCityIndex && view.speech > CurrentSpeechIndex)) return;
         PlayerRef first = CityFirstSpeakers[view.city];
         if (first != PlayerOne && first != PlayerTwo) return;
@@ -65,7 +65,7 @@ public sealed partial class MatchController
         // Reliable owner-only history may finish arriving after a turn/city boundary.
         // Accept past display records, never future ones; this RPC cannot mutate gameplay.
         if (target != Runner.LocalPlayer || session != TranscriptSession.ToString() || city < 0 || city > CurrentCityIndex || city >= 5 ||
-            speech < 0 || speech >= 6 || (city == CurrentCityIndex && speech > CurrentSpeechIndex) || tick <= 0 ||
+            speech < 0 || speech >= SpeechesPerCity || (city == CurrentCityIndex && speech > CurrentSpeechIndex) || tick <= 0 ||
             parts < 1 || parts > RallySpeechHistory.MaxParts || text == null ||
             Encoding.UTF8.GetByteCount(text) > RallySpeechHistory.PartBytes || sequence < receivingSequence) return;
         if (sequence > receivingSequence)

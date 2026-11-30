@@ -79,10 +79,15 @@ public sealed partial class MatchController
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private void RPC_BuyPhoneAction(string session, int city, int start, int action, RpcInfo info = default)
     {
-        if (!ValidPhoneRequest(info.Source, session, city, start) || !PhoneInUseFor(info.Source) || !NearOwnPhone(info.Source)) return;
-        int player = info.Source == PlayerOne ? 0 : 1;
+        TryAuthorizedPhonePurchase(info.Source, session, city, start, action);
+    }
+    private PhonePurchaseStatus TryAuthorizedPhonePurchase(PlayerRef owner, string session, int city, int start, int action)
+    {
+        if (!ValidPhoneRequest(owner, session, city, start) || !PhoneInUseFor(owner) || !NearOwnPhone(owner)) return PhonePurchaseStatus.Unavailable;
+        int player = owner == PlayerOne ? 0 : 1;
         var status = phoneLedger.TryBuy(player, action, Runner.Tick.Raw);
-        SendOwnPhoneState(info.Source, status);
+        SendOwnPhoneState(owner, status);
+        return status;
     }
     private void SendOwnPhoneState(PlayerRef owner, PhonePurchaseStatus status)
     {

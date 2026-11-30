@@ -1,0 +1,1022 @@
+[
+  {
+    "id": "Q01",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.08638980000978336,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 2,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q02",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.01953499999945052,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 3,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q03",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.008607199997641146,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 4,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q04",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.01138310000533238,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 5,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q05",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007952899992233142,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 6,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q06",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007963900017784908,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 7,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q07",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007827099994756281,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 8,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q08",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007318199990550056,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 9,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q09",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.008343099994817749,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 10,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q10",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007691599981626496,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 11,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q11",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.0082125999906566,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 12,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q12",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.007807099987985566,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 13,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q13",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.010780299984617159,
+    "context": {
+      "sessionId": "1ede12aff4ac42858232ea7b90e6e9d3",
+      "revision": 14,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q14",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.22846869999193586,
+    "context": {
+      "sessionId": "6d0fac2a292042018cf5babbe101b85c",
+      "revision": 2,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "WaitingForBothPlayersReady",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q15",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.2276504999899771,
+    "context": {
+      "sessionId": "b2aea1ea2f154c5f8ae82a9b6d0c6230",
+      "revision": 2,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "ElectionCounting",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 30.0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 1
+  },
+  {
+    "id": "Q16",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.01095349999377504,
+    "context": {
+      "sessionId": "b2aea1ea2f154c5f8ae82a9b6d0c6230",
+      "revision": 3,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "ElectionCounting",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 30.0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  },
+  {
+    "id": "Q17",
+    "http": 0,
+    "error": "RemoteDisconnected",
+    "seconds": 0.03030600000056438,
+    "context": {
+      "sessionId": "b2aea1ea2f154c5f8ae82a9b6d0c6230",
+      "revision": 4,
+      "city": {
+        "index": 0,
+        "name": "İzmir",
+        "population": 150000,
+        "percentages": {
+          "communist": 10,
+          "capitalist": 20,
+          "liberal": 15,
+          "socialist": 25,
+          "democrat": 25,
+          "fascist": 5
+        }
+      },
+      "players": [
+        {
+          "networkId": 1,
+          "name": "Çağrı",
+          "established": true,
+          "overall": {
+            "communist": 11,
+            "capitalist": 12,
+            "liberal": 13,
+            "socialist": 14,
+            "democrat": 15,
+            "fascist": 16
+          }
+        },
+        {
+          "networkId": 2,
+          "name": "Şule",
+          "established": false,
+          "overall": {
+            "communist": 0,
+            "capitalist": 0,
+            "liberal": 0,
+            "socialist": 0,
+            "democrat": 0,
+            "fascist": 0
+          }
+        }
+      ],
+      "phase": {
+        "name": "ElectionCounting",
+        "speaker": 0,
+        "counterpropagandist": 0,
+        "remainingSeconds": 30.0,
+        "speechIndex": 5
+      },
+      "events": []
+    },
+    "actor": 2
+  }
+]
