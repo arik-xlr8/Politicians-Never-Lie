@@ -51,6 +51,8 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private void Start()
     {
         Application.runInBackground = true;
+        // Rendering and local Ollama share the GPU. Bound production render load.
+        Application.targetFrameRate = 60;
         deployment = gameObject.AddComponent<LocalDeployment>();
         rallyMicrophone = GetComponent<RallyMicrophone>();
         if (rallyMicrophone == null) rallyMicrophone = gameObject.AddComponent<RallyMicrophone>();

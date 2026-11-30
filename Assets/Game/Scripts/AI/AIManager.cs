@@ -13,6 +13,7 @@ using UnityEngine.Networking;
 public sealed partial class AIManager : MonoBehaviour
 {
     public const float CriticalTimeoutSeconds = 120;
+    public const int MaxEvaluationRecords = 2 * (RallyTranscriptLedger.MaxSegments + 1);
     public const string TimeoutMessage = "AI değerlendirmesi zaman aşımına uğradı — bu tur etkisiz.";
     public const string FailureMessage = "AI değerlendirmesi başarısız — bu tur etkisiz.";
     private readonly Func<float> clock = () => Time.realtimeSinceStartup;
@@ -66,19 +67,20 @@ public sealed partial class AIManager : MonoBehaviour
         }
         var ledger = match.Transcripts;
         if (ledger == null || match.CurrentSlotOutcome != RallySlotOutcome.Pending) return;
+        foreach (var record in records.Where(r => r.Status == RallyAIStatus.Queued || r.Status == RallyAIStatus.Running))
+            if (Now - record.RequestedAt >= CriticalTimeoutSeconds)
+            { Fail(record, TimeoutMessage); return; }
         foreach (var player in new[] { match.CurrentSpeaker, match.Counterpropagandist })
         {
             foreach (var segment in ledger.SegmentsFor(player.PlayerId))
             {
                 if (records.Any(r => r.Identity.player == segment.Player && !r.Identity.final && r.Identity.segment == segment.Index)) continue;
+                if (records.Count >= MaxEvaluationRecords) { Fail(null, FailureMessage); return; }
                 string earlier = string.Join(" ", ledger.SegmentsFor(segment.Player).Where(s => s.Index < segment.Index).Select(s => s.Text));
                 Enqueue(segment.Player, segment.Role, segment.Index, false, segment.Text,
                     Context(segment.Player, earlier));
             }
         }
-        foreach (var record in records.Where(r => r.Status == RallyAIStatus.Queued || r.Status == RallyAIStatus.Running))
-            if (Now - record.RequestedAt >= CriticalTimeoutSeconds)
-            { Fail(record, TimeoutMessage); return; }
         if (match.Phase == MatchPhase.AwaitingFinalEvaluation && ledger.Ready)
         {
             if (new[] { match.PlayerOne, match.PlayerTwo }.Any(p => ledger.StatusFor(p.PlayerId) != TranscriptStatus.Complete))
@@ -88,6 +90,7 @@ public sealed partial class AIManager : MonoBehaviour
                 foreach (var player in new[] { match.CurrentSpeaker, match.Counterpropagandist })
                 {
                     if (records.Any(r => r.Identity.player == player.PlayerId && r.Identity.final)) continue;
+                    if (records.Count >= MaxEvaluationRecords) { Fail(null, FailureMessage); return; }
                     string full = ledger.TextFor(player.PlayerId);
                     var final = Enqueue(player.PlayerId, player == match.CurrentSpeaker ? TranscriptRole.Speaker : TranscriptRole.Counterpropagandist,
                         -1, true, full, Context(player.PlayerId, ""));
@@ -123,7 +126,7 @@ public sealed partial class AIManager : MonoBehaviour
 
     private RallyEvaluationRecord Enqueue(int player, TranscriptRole role, int segment, bool final, string text, string context)
     {
-        if (records.Count >= 10) throw new InvalidOperationException("Evaluation queue exceeded turn bounds.");
+        if (records.Count >= MaxEvaluationRecords) throw new InvalidOperationException("Evaluation queue exceeded turn bounds.");
         var identity = new RallyAIIdentity { requestId = Guid.NewGuid().ToString("N"), match = match.TranscriptSession.ToString(),
             city = match.CurrentCityIndex, speech = match.CurrentSpeechIndex, startTick = match.SpeechStartTick,
             player = player, role = role.ToString(), segment = segment, final = final };
