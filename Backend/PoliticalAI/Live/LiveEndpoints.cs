@@ -80,7 +80,7 @@ public static class LiveEndpoints
             catch (JsonException) { ctx.Response.StatusCode = 400; await ctx.Response.WriteAsJsonAsync(new { error = "invalid_contract" }); }
         });
         // Authenticated, read-only deployment compatibility check; exposes no session or player data.
-        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = "openai", model = api.Options.SpeechModel, advisorModel = api.Options.AdvisorModel, configured = api.Configured, deploymentContract = "Phase5B.SpeechTiming.1" });
+        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = "openai", model = api.Options.SpeechModel, advisorModel = api.Options.AdvisorModel, configured = api.Configured, deploymentContract = "Phase5D.Unified.1" });
         app.MapPost("/api/live/open", async (HttpContext ctx, LiveStateStore store) => Results.Ok(store.Open(await Body<OpenSession>(ctx))));
         app.MapPost("/api/live/publish", async (HttpContext ctx, LiveStateStore store) => { store.Publish(await Body<SafeSnapshot>(ctx)); return Results.Ok(new { accepted = true }); });
         app.MapPost("/api/live/close", async (HttpContext ctx, LiveStateStore store) => { store.Close((await Body<CloseSession>(ctx)).SessionId); return Results.Ok(new { closed = true }); });

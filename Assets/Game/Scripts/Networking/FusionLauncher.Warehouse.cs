@@ -122,6 +122,7 @@ public partial class FusionLauncher
         CaptureCompletedMatch();
         if (completedMatch == null || stopping || (runner != null && runner.IsRunning && (match == null || !match.CanReturnFromComplete))) return;
         stopping = returningToMenu = true;
+        deployment?.ReturnToMenu();
         var departing=runner;
         CleanupRallyPresentation();
         try { if(departing!=null) await departing.Shutdown(); }

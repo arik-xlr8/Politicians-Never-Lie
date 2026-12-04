@@ -55,7 +55,7 @@ public sealed class LiveMcpTests : IAsyncLifetime
             Assert.Equal(key==secret?HttpStatusCode.OK:HttpStatusCode.Unauthorized,response.StatusCode);
             var text=await response.Content.ReadAsStringAsync();
             Assert.DoesNotContain(secret,text); Assert.DoesNotContain(session,text);
-            if(key==secret)Assert.Contains("Phase5B.SpeechTiming.1",text);
+            if(key==secret)Assert.Contains("Phase5D.Unified.1",text);
         }
         Assert.Equal(HttpStatusCode.OK,(await Post("query",new ToolQuery("get_match_phase","",1),caps.Two)).StatusCode);
     }

@@ -10,6 +10,7 @@ public sealed class OwnedJob : IDisposable
     public readonly List<Process> Children = new();
     public OwnedJob()
     {
+        if (!OperatingSystem.IsWindows()) return;
         job = CreateJobObject(IntPtr.Zero, null);
         if (job == IntPtr.Zero) throw new Win32Exception();
         var info = new Extended { Basic = new Basic { LimitFlags = 0x2000 } };
@@ -20,6 +21,7 @@ public sealed class OwnedJob : IDisposable
     public static string Quote(string value) => "\"" + System.Text.RegularExpressions.Regex.Replace(value, "(\\\\*)\"", "$1$1\\\"").TrimEnd('\\') + new string('\\', value.Reverse().TakeWhile(c => c == '\\').Count() * 2) + "\"";
     public Process Start(string exe, IEnumerable<string> args, string cwd, Dictionary<string,string> env)
     {
+        if (!OperatingSystem.IsWindows()) return StartUnix(exe,args,cwd,env);
         if (!File.Exists(exe)) throw new FileNotFoundException("Packaged runtime missing", exe);
         var variables = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string)e.Value!, StringComparer.OrdinalIgnoreCase);
         foreach (string key in new[]{"PYTHONHOME","PYTHONPATH","DOTNET_ROOT","DOTNET_ROOT_X64","OPENAI_API_KEY"}) variables.Remove(key);
@@ -39,7 +41,17 @@ public sealed class OwnedJob : IDisposable
         }
         finally { Marshal.FreeHGlobal(environment); if(child.Thread!=IntPtr.Zero)CloseHandle(child.Thread);if(child.Process!=IntPtr.Zero)CloseHandle(child.Process); }
     }
-    public void Dispose(){if(job!=IntPtr.Zero){CloseHandle(job);job=IntPtr.Zero;}foreach(var p in Children)p.Dispose();Children.Clear();}
+    Process StartUnix(string exe,IEnumerable<string> args,string cwd,Dictionary<string,string> env)
+    {
+        if(!File.Exists(exe))throw new FileNotFoundException("Packaged runtime missing");
+        var info=new ProcessStartInfo(exe){WorkingDirectory=cwd,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+        foreach(string key in new[]{"PYTHONHOME","PYTHONPATH","DOTNET_ROOT","DOTNET_ROOT_X64","DOTNET_ROOT_ARM64","OPENAI_API_KEY"})info.Environment.Remove(key);
+        foreach(var pair in env)info.Environment[pair.Key]=pair.Value;
+        foreach(string arg in args)info.ArgumentList.Add(arg);
+        var p=Process.Start(info)??throw new InvalidOperationException("Start failed");Children.Add(p);
+        p.OutputDataReceived+=(_,_)=>{};p.ErrorDataReceived+=(_,_)=>{};p.BeginOutputReadLine();p.BeginErrorReadLine();return p;
+    }
+    public void Dispose(){if(!OperatingSystem.IsWindows())foreach(var p in Children){try{if(!p.HasExited)p.Kill(entireProcessTree:true);}catch{try{if(!p.HasExited)p.Kill();}catch{}}}if(job!=IntPtr.Zero){CloseHandle(job);job=IntPtr.Zero;}foreach(var p in Children)p.Dispose();Children.Clear();}
     [StructLayout(LayoutKind.Sequential)] struct Basic { public long ProcessTime,JobTime;public uint LimitFlags;public UIntPtr Min,Max;public uint Active;public UIntPtr Affinity;public uint Priority,Scheduling; }
     [StructLayout(LayoutKind.Sequential)] struct Extended {public Basic Basic;public ulong ReadOps,WriteOps,OtherOps,ReadBytes,WriteBytes,OtherBytes;public UIntPtr ProcessMemory,JobMemory,PeakProcess,PeakJob;}
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] struct Startup {public int Size;public string? Reserved,Desktop,Title;public int X,Y,XSize,YSize,XChars,YChars,Fill,Flags;public short Show,ReservedSize;public IntPtr Reserved2,Input,Output,Error;}

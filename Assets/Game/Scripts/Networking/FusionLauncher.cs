@@ -154,6 +154,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
                 if (runner == sessionRunner) runner = null;
                 if (sessionObject != null) Destroy(sessionObject);
                 CleanupRallyPresentation();
+                deployment?.ReturnToMenu();
             }
         }
         catch (Exception ex)
@@ -164,6 +165,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             if (runner == sessionRunner) runner = null;
             if (sessionObject != null) Destroy(sessionObject);
             CleanupRallyPresentation();
+                deployment?.ReturnToMenu();
         }
         finally { connecting = false; }
     }
@@ -189,6 +191,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             match = null;
             stopping = false;
             status = "Disconnected";
+            deployment?.ReturnToMenu();
         }
     }
 
@@ -395,6 +398,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (source != runner) return;
         CaptureCompletedMatch();
         CleanupRallyPresentation();
+        deployment?.ReturnToMenu();
         locallyCancelled |= sessionConnected && completedMatch == null;
         if (!stopping && completedMatch == null) error = (locallyCancelled ? "Match cancelled; no winner. " : "Connection ended. ") + reason;
         status = "Disconnected: " + reason;
@@ -408,6 +412,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (source != runner) return;
         CaptureCompletedMatch();
         CleanupRallyPresentation();
+        deployment?.ReturnToMenu();
         if (completedMatch != null) { error=null; status="Match complete"; return; }
         locallyCancelled = true;
         error = "Host disconnected: " + reason + ". Match cancelled; no winner.";
@@ -432,6 +437,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         foreach (var texture in themeTextures) if (texture != null) Destroy(texture);
         themeTextures.Clear();
         CleanupRallyPresentation();
+        deployment?.ReturnToMenu();
         if (runner != null)
         {
             var owned = runner; runner = null;

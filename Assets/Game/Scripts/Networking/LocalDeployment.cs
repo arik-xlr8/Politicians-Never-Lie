@@ -4,76 +4,90 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using UnityEngine;
-
-// Local process preparation only: no network/gameplay state or transcript handling.
-public sealed class LocalDeployment : MonoBehaviour
+// Only local service lifecycle. No network state, authority, transcript or scoring decisions.
+public sealed class LocalDeployment:MonoBehaviour
 {
-    [Serializable] class Package { public string role; }
-    [Serializable] class Request { public int revision; public bool host; }
-    [Serializable] class Snapshot { public string code;public bool failed,sttReady,hostReady;public int revision; }
-    public bool Packaged { get; private set; }
-    public bool HostPackage { get; private set; }
-    public bool Failed { get; private set; }
-    public bool Busy { get; private set; }
-    public string Message { get; private set; } = "";
-    Process supervisor; string session,root; int revision; bool requestedHost,disposed; float nextPoll; double requestedAt;
-    Snapshot state;
+    [Serializable]class Package{public string role;public string version;}
+    [Serializable]class Request{public int revision;public bool host;public bool active;}
+    [Serializable]class Snapshot{public string code;public bool failed,sttReady,hostReady;public int revision;}
+    public bool Packaged{get;private set;} public bool HostPackage{get;private set;}
+    public bool Failed{get;private set;} public bool Busy{get;private set;}
+    public string Message{get;private set;}="";
+    Process supervisor;string session,root;int revision;bool requestedHost,active,disposed;float nextPoll;double requestedAt;Snapshot state;
     void Awake()
     {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        root=Path.GetFullPath(Path.Combine(Application.dataPath,"Resources","PNL"));
+#else
         root=Path.GetFullPath(Path.Combine(Application.dataPath,".."));
-        string config=Path.Combine(root,"deployment.json");Packaged=File.Exists(config);if(!Packaged)return;
-        try{HostPackage=JsonUtility.FromJson<Package>(File.ReadAllText(config)).role=="Host";StartSupervisor();}
+#endif
+        string config=Path.Combine(root,"deployment.json");Packaged=File.Exists(config);
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        if(!Packaged){Packaged=true;Fail("dependency-error");return;}
+#endif
+        if(!Packaged)return;
+        try{var p=JsonUtility.FromJson<Package>(File.ReadAllText(config));HostPackage=p.role=="Unified"||p.role=="Host";Message=Friendly("idle");}
         catch{Fail("dependency-error");}
     }
+    static string Quote(string text)=>"\""+text.Replace("\"","\\\"")+"\"";
     void StartSupervisor()
     {
-        // Process-local bootstrap only; never serialize this credential into a package or log.
-        // Respect an explicitly configured key for compatible externally owned service reuse.
-        if (HostPackage && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")))
-        {
-            var bytes = new byte[32];
-            using (var random = RandomNumberGenerator.Create()) random.GetBytes(bytes);
-            Environment.SetEnvironmentVariable("PNL_MCP_HOST_KEY", BitConverter.ToString(bytes).Replace("-", ""));
-        }
-        session=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PoliticiansNeverLie","Deployment",Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(session);
-        var parent=Process.GetCurrentProcess();string token=Path.GetFileName(session);
-        supervisor=Process.Start(new ProcessStartInfo{FileName=Path.Combine(root,"Runtime/Supervisor/PNL.ServiceHost.exe"),Arguments=parent.Id+" "+parent.StartTime.ToUniversalTime().Ticks+" "+token,WorkingDirectory=session,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden});
-        RequestServices(false);
+        if(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")))
+        {var bytes=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(bytes);Environment.SetEnvironmentVariable("PNL_MCP_HOST_KEY",BitConverter.ToString(bytes).Replace("-",""));}
+        session=Path.Combine(Application.persistentDataPath,"Deployment",Guid.NewGuid().ToString("N"));Directory.CreateDirectory(session);
+        var parent=Process.GetCurrentProcess();string exe="PNL.ServiceHost";
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+        exe+=".exe";
+#endif
+        supervisor=Process.Start(new ProcessStartInfo{FileName=Path.Combine(root,"Runtime/Services",exe),Arguments=parent.Id+" "+parent.StartTime.ToUniversalTime().Ticks+" "+Path.GetFileName(session)+" "+Quote(session),WorkingDirectory=session,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden});
     }
-    void RequestServices(bool host)
+    void RequestServices(bool host,bool enabled=true)
     {
-        requestedHost=host;revision++;state=null;Failed=false;Busy=true;requestedAt=Time.realtimeSinceStartupAsDouble;
+        requestedHost=host;active=enabled;revision++;state=null;Failed=false;Busy=enabled;requestedAt=Time.realtimeSinceStartupAsDouble;
         string tmp=Path.Combine(session,"request.tmp"),path=Path.Combine(session,"request.json");
-        File.WriteAllText(tmp,JsonUtility.ToJson(new Request{revision=revision,host=host}));
+        File.WriteAllText(tmp,JsonUtility.ToJson(new Request{revision=revision,host=host,active=enabled}));
         if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
-        Message=Friendly(host?"preparing-PoliticalAI":"preparing-STT");
+        Message=Friendly(!enabled?"idle":host?"preparing-PoliticalAI":"preparing-STT");
     }
     void Update()
     {
-        if(!Packaged||disposed||Time.unscaledTime<nextPoll)return;nextPoll=Time.unscaledTime+.5f;
+        if(!Packaged||disposed||!active||Time.unscaledTime<nextPoll)return;nextPoll=Time.unscaledTime+.5f;
         try{
-            string file=Path.Combine(session??"","status.json");
-            if(File.Exists(file)){var incoming=JsonUtility.FromJson<Snapshot>(File.ReadAllText(file));
-                if(incoming.code=="already-running"||incoming.revision==revision){state=incoming;Failed=state.failed;Message=Friendly(state.code);Busy=!Failed&&!(requestedHost?state.hostReady:state.sttReady);}}
+            string path=Path.Combine(session??"","status.json");
+            if(File.Exists(path)){var incoming=JsonUtility.FromJson<Snapshot>(File.ReadAllText(path));if(incoming.revision==revision){state=incoming;Failed=state.failed;Message=Friendly(state.code);Busy=!Failed&&!(requestedHost?state.hostReady:state.sttReady);}}
             if(supervisor==null||supervisor.HasExited){if(!Failed)Fail("dependency-error");}
             else if(Busy&&Time.realtimeSinceStartupAsDouble-requestedAt>310)Fail("startup-timeout");
         }catch{if(Busy&&Time.realtimeSinceStartupAsDouble-requestedAt>310)Fail("startup-timeout");}
     }
     public async Task<bool> Ensure(bool host)
     {
-        if(!Packaged)return true;
+        if(!Packaged)return true;if(disposed)return false;
         if(host&&!HostPackage){Fail("client-package");return false;}
-        if(Failed||state==null||!(host?state.hostReady:state.sttReady)){
-            try{if(supervisor==null||supervisor.HasExited)StartSupervisor();RequestServices(host);}catch{Fail("dependency-error");return false;}
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        if(!Application.HasUserAuthorization(UserAuthorization.Microphone)){
+            var permission=Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            while(!disposed&&!permission.isDone)await Task.Delay(100);
+            if(disposed)return false;
         }
-        while(!disposed&&Busy)await Task.Delay(100);
-        return !disposed&&!Failed&&state!=null&&(host?state.hostReady:state.sttReady);
+        if(!Application.HasUserAuthorization(UserAuthorization.Microphone)){Fail("microphone-permission");return false;}
+        if(Microphone.devices.Length==0){Fail("microphone-missing");return false;}
+#endif
+        try{
+            if(supervisor==null||supervisor.HasExited){supervisor?.Dispose();StartSupervisor();state=null;}
+            if(!active||host!=requestedHost||Failed||state==null||!(host?state.hostReady:state.sttReady))RequestServices(host);
+        }catch{Fail("dependency-error");return false;}
+        int request=revision;
+        while(!disposed&&active&&Busy&&revision==request)await Task.Delay(100);
+        return !disposed&&active&&revision==request&&!Failed&&state!=null&&(host?state.hostReady:state.sttReady);
     }
     public async void Retry(){if(!Busy)await Ensure(requestedHost);}
+    public void ReturnToMenu(){if(!Packaged||disposed)return;try{if(supervisor!=null&&!supervisor.HasExited)RequestServices(false,false);}catch{}active=false;Busy=false;Failed=false;Message=Friendly("idle");}
     void Fail(string code){Busy=false;Failed=true;Message=Friendly(code);}
     public static string Friendly(string code)
     {
+        if(code=="idle")return "Ev Sahibi veya Katıl seçerek devam edin.";
+        if(code=="microphone-permission")return "Mikrofon izni gerekli. Sistem Ayarları > Gizlilik ve Güvenlik > Mikrofon bölümünden oyuna izin verip tekrar deneyin.";
+        if(code=="microphone-missing")return "Mikrofon bulunamadı. Mikrofon bağlayıp tekrar deneyin.";
         if(code=="ready-host")return "Mikrofon ve yapay zekâ hazır.";
         if(code=="ready-client")return "Mikrofon konuşma hizmeti hazır.";
         if(code=="already-running")return "Oyun zaten açık. Diğer pencereyi kapatıp tekrar deneyin.";

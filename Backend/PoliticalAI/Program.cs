@@ -16,6 +16,7 @@ builder.Services.AddSingleton<SpeechEvaluator>();
 
 builder.AddLiveMcp();
 
+builder.Services.AddHostedService<ServiceLifetime>();
 var app = builder.Build();
 app.MapLiveMcp();
 app.MapLocalCommander();
