@@ -33,7 +33,7 @@ public static class RallyPhaseFChecks
         var cities = MatchCityGenerator.Generate(new System.Random(5));
         var locked = new System.Collections.Generic.List<RallyCityVoteSnapshot>();
         int valid = 0, invalid = 0;
-        for (int city = 0; city < 5; city++)
+        for (int city = 0; city < 3; city++)
         {
             var state = new RallyAudienceState(cities[city], city + 200, progress, city);
             string priorVotes = JsonConvert.SerializeObject(locked.Select(v => Enumerable.Range(0, 100).Select(v.Allegiance).ToArray()));
@@ -64,7 +64,7 @@ public static class RallyPhaseFChecks
             bool rejected = false; try { state.PreviewTurn(); } catch (InvalidOperationException) { rejected = true; }
             Require(rejected, "Locked audience allowed a new turn.");
         }
-        Require(valid == 5 && invalid == 5 && locked.Count == 5, "Five-city slot accounting changed.");
+        Require(valid == 3 && invalid == 3 && locked.Count == 3, "Three-city slot accounting changed.");
         Require(AIManager.CriticalTimeoutSeconds == 120 && AIManager.TimeoutMessage == "AI değerlendirmesi zaman aşımına uğradı — bu tur etkisiz.", "Approved timeout/message mismatch.");
         var identity = new RallyAIIdentity { requestId = "test", match = "test", city = 0, speech = 0, startTick = 1, player = 1, role = "Speaker" };
         foreach (float age in new[] { 119f, 119.99f, 120f, 120.01f })
@@ -77,7 +77,7 @@ public static class RallyPhaseFChecks
         typeof(RallyEvaluationRecord).GetProperty("Status").SetValue(invalidRecord, RallyAIStatus.Invalid);
         Require(!invalidRecord.TryApply(identity, Result(75), 1) && RallyEvaluationView.From(invalidRecord).quality == -1,
             "Invalid slot accepted a late score or fabricated zero.");
-        Debug.Log("PHASE F PASS: 10 atomic slots / 5 cities (5 valid, 5 invalid); support, exposure, cap budget, Overall, finances, immutable votes; 119/119.99/120/120+ deadlines; invalid late result rejected.");
+        Debug.Log("PHASE F PASS: 6 atomic slots / 3 cities (3 valid, 3 invalid); support, exposure, cap budget, Overall, finances, immutable votes; 119/119.99/120/120+ deadlines; invalid late result rejected.");
         Debug.Log("PHASE F CHECKS PASSED");
     }
     public static string Fingerprint(RallyAudienceState state, RallyPoliticalProgress progress)

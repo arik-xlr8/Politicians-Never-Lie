@@ -10,7 +10,7 @@ public static class AssistantChecks
     {
         LiveMcpChecks.Verify();
         foreach (MatchPhase phase in Enum.GetValues(typeof(MatchPhase)))
-            if (MatchController.AssistantAllowed(phase) != (phase == MatchPhase.Lobby || phase == MatchPhase.RoleTransition || phase == MatchPhase.WaitingForBothPlayersReady)) throw new Exception("Assistant admission changed");
+            if (MatchController.AssistantAllowed(phase) != (phase == MatchPhase.Lobby || phase == MatchPhase.CityPreparation || phase == MatchPhase.RoleTransition || phase == MatchPhase.RallyComplete || phase == MatchPhase.WaitingForBothPlayersReady)) throw new Exception("Assistant admission changed");
         foreach (var size in new[] { new Vector2Int(1920,1080),new Vector2Int(1366,768) })
         {
             float scale=FusionLauncher.HudScale(size.x,size.y);

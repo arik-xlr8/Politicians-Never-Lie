@@ -9,9 +9,9 @@ public sealed partial class MatchController
     public string DisplayNameFor(PlayerRef player) => !IsUsable || player == PlayerRef.None ? "" :
         player == PlayerOne ? PlayerOneName.ToString() : player == PlayerTwo ? PlayerTwoName.ToString() : "";
     public bool HasDisplayName(PlayerRef player) => DisplayNameFor(player).Length != 0;
-    public string DisplayLabelFor(PlayerRef player) => player == PlayerRef.None ? "Waiting for player" :
+    public string DisplayLabelFor(PlayerRef player) => player == PlayerRef.None ? "Oyuncu bekleniyor" :
         player == PlayerOne ? RallyDisplayName.Label(DisplayNameFor(player), 1) :
-        player == PlayerTwo ? RallyDisplayName.Label(DisplayNameFor(player), 2) : "Unknown participant";
+        player == PlayerTwo ? RallyDisplayName.Label(DisplayNameFor(player), 2) : "Bilinmeyen katılımcı";
 
     public void SubmitLocalDisplayName(string name)
     {

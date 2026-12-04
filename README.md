@@ -1,6 +1,16 @@
+# Current revision: Phase 4A
+
+Based on verified Phase 4 contextual advisor. Overall is the equal-weight mean of valid stage speeches; city-aligned specialization transfers at most 3 percentage points once at city lock. See `PHASE4A_OVERALL_VERIFICATION.md` and approved public rule corpus. Other Phase 4 systems are preserved.
+
+# Current isolated revision: Phase 5B Speech Timing
+
+The Phase1.5 OpenAI baseline is preserved in its own packages. This source uses three cities, two 40-second slots per city and nine untimed two-player gates (preparation, first-slot review, city summary). Summary Ready loads the next city directly or enters election night after city three. Pending AI cannot accept Ready; AI120 and active election/phone/finale timers are unchanged. Both stage Ready gates now start a single host-synchronized 5-second HAZIRLAN countdown, then live speech. See `PHASE5B_SPEECH_TIMING_VERIFICATION.md` and `docs/PHASE5B_SPEECH_TIMING_RULES.md`. All verified Phase5A UI and Phase4B mute remain intact.
+
+> **Phase 1.5 current runtime:** OpenAI Responses replaces all local LLM inference. See `Backend/PoliticalAI/OpenAI/README.md` and `PHASE_1_5_OPENAI_API_MIGRATION_VERIFICATION.md`. Earlier provider/setup descriptions below are historical; do not start Ollama for this version.
+
 # Politicians Never Lie
 
-Unity 6000.3.9f1 ve Photon Fusion Host Mode üzerinde iki oyunculu siyasi kampanya oyunu. Güncel oyun: beş şehir, şehir başına iki adet en fazla 90 saniyelik sahne slotu, eşzamanlı karşı propaganda, özel PartyCredits ve seçim gecesi. Kazanan en az üç şehri kazanır. Yetkili kurallar: `Politicians_Never_Lie_Guncel_Gameplay_Spec_2026-11-29.md` §11 ve sonraki doğrulama raporları.
+Unity 6000.3.9f1 ve Photon Fusion Host Mode üzerinde iki oyunculu siyasi kampanya oyunu. Güncel oyun: üç şehir (İzmir, Konya, Erzincan), şehir başına iki adet en fazla 40 saniyelik sahne slotu, eşzamanlı karşı propaganda, özel PartyCredits ve seçim gecesi. Kazanan en az iki şehri kazanır. Yetkili kurallar: `Politicians_Never_Lie_Guncel_Gameplay_Spec_2026-11-29.md` §12 ve sonraki doğrulama raporları.
 
 ## M6.1 taşınabilir özel test
 

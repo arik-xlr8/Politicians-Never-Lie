@@ -15,11 +15,11 @@ public partial class FusionLauncher
         int population = match.Cities[match.ElectionCityIndex].Voters;
         bool complete = match.Phase != MatchPhase.ElectionCounting;
         Card(HudContent);
-        GUILayout.Label("ELECTION NIGHT / PRE-SPENDING COUNT", blueCaption);
-        GUILayout.Label(CityLabel(match.ElectionCityIndex) + " / " + population.ToString("N0") + " voters", heading);
+        GUILayout.Label("SEÇİM GECESİ · İLK SAYIM", blueCaption);
+        GUILayout.Label(CityLabel(match.ElectionCityIndex) + " / " + population.ToString("N0") + " seçmen", heading);
         GUILayout.Space(10);
-        GUILayout.Label(complete ? (match.Phase == MatchPhase.CityResultPending ? "Decisions locked / result pending" : "Private phone spending / 15 seconds") : "Counting locked campaign ballots...", complete ? greenCaption : goldCaption);
-        GUILayout.Label(votes.Counted.ToString("N0") + " / " + population.ToString("N0") + " counted  (" + (100.0 * votes.Counted / population).ToString("F1") + "%)");
+        GUILayout.Label(complete ? (match.Phase == MatchPhase.CityResultPending ? "Kararlar kilitlendi · Sonuç bekleniyor" : "Özel telefon görüşmesi · 15 saniye") : "Sandıklar sayılıyor...", complete ? greenCaption : goldCaption);
+        GUILayout.Label(votes.Counted.ToString("N0") + " / " + population.ToString("N0") + " oy sayıldı  (" + (100.0 * votes.Counted / population).ToString("F1") + "%)");
         var bar = GUILayoutUtility.GetRect(0, 18, GUILayout.ExpandWidth(true));
         Color old = GUI.color;
         GUI.color = SecondaryPanel; GUI.DrawTexture(bar, Texture2D.whiteTexture);
@@ -30,26 +30,26 @@ public partial class FusionLauncher
         GUILayout.Space(10);
         DrawCandidateCount(PlayerLabel(match.PlayerTwo), votes.Second, votes.Counted, greenCaption);
         GUILayout.Space(18);
-        GUILayout.Label("CAMPAIGN COUNT ORDER", caption);
+        GUILayout.Label("SAYIM SIRASI", caption);
         GUILayout.BeginHorizontal();
         for (int i = 0; i < MatchCityGenerator.CityCount; i++)
         {
             GUILayout.BeginVertical(GUILayout.Width(170));
             GUILayout.Label((i + 1) + ". " + CityLabel(i), i == match.ElectionCityIndex ? blueCaption : muted);
-            GUILayout.Label(match.ElectionResults[i].Winner != Fusion.PlayerRef.None ? PlayerLabel(match.ElectionResults[i].Winner) : i == match.ElectionCityIndex ? (complete ? (match.Phase == MatchPhase.CityResultPending ? "Result pending" : "Phone phase") : "Counting") : "Not revealed", muted);
+            GUILayout.Label(match.ElectionResults[i].Winner != Fusion.PlayerRef.None ? PlayerLabel(match.ElectionResults[i].Winner) : i == match.ElectionCityIndex ? (complete ? (match.Phase == MatchPhase.CityResultPending ? "Sonuç bekleniyor" : "Telefon görüşmesi") : "Sayılıyor") : "Açıklanmadı", muted);
             GUILayout.EndVertical();
         }
         GUILayout.EndHorizontal(); GUILayout.Space(14);
-        GUILayout.Label(complete ? (match.Phase == MatchPhase.CityResultPending ? "Spending is locked. Only the pre-spending count is shown; adjusted results have not been revealed. No winner declared." : PhonePrompt() + " Only the pre-spending count is shown. Phone use can be a bluff.") :
-            "Percentages refer to reported votes. The full locked pre-spending totals are revealed at 30 seconds.", muted);
+        GUILayout.Label(complete ? (match.Phase == MatchPhase.CityResultPending ? "Kararlar kilitlendi. Ekranda ilk sayım var; kesin sonuç ve kazanan henüz açıklanmadı." : PhonePrompt() + " Ekranda ilk sayım var. Telefon kullanımı blöf olabilir.") :
+            "Yüzdeler sayılan oylara aittir. İlk sayım 30 saniyede tamamlanır.", muted);
         GUILayout.EndArea();
     }
     private void DrawCandidateCount(string name, int votes, int counted, GUIStyle style)
     {
         GUILayout.BeginHorizontal();
         GUILayout.Label(name, style, GUILayout.Width(430));
-        GUILayout.Label(votes.ToString("N0") + " votes", GUILayout.Width(215));
-        GUILayout.Label(counted > 0 ? (100.0 * votes / counted).ToString("F2") + "% reported" : "\u2014 / no votes counted", GUILayout.Width(220));
+        GUILayout.Label(votes.ToString("N0") + " oy", GUILayout.Width(215));
+        GUILayout.Label(counted > 0 ? (100.0 * votes / counted).ToString("F2") + "% sayılan oy" : "\u2014 · Henüz oy sayılmadı", GUILayout.Width(220));
         GUILayout.EndHorizontal();
     }
 }

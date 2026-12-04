@@ -22,7 +22,7 @@ public sealed class OwnedJob : IDisposable
     {
         if (!File.Exists(exe)) throw new FileNotFoundException("Packaged runtime missing", exe);
         var variables = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string)e.Value!, StringComparer.OrdinalIgnoreCase);
-        foreach (string key in new[]{"PYTHONHOME","PYTHONPATH","DOTNET_ROOT","DOTNET_ROOT_X64","OLLAMA_MODELS","OLLAMA_HOST"}) variables.Remove(key);
+        foreach (string key in new[]{"PYTHONHOME","PYTHONPATH","DOTNET_ROOT","DOTNET_ROOT_X64","OPENAI_API_KEY"}) variables.Remove(key);
         foreach (var item in env) variables[item.Key] = item.Value;
         string block = string.Join('\0', variables.OrderBy(p=>p.Key,StringComparer.OrdinalIgnoreCase).Select(p=>p.Key+"="+p.Value)) + "\0\0";
         IntPtr environment = Marshal.StringToHGlobalUni(block);

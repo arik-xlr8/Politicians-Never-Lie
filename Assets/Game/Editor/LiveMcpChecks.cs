@@ -12,7 +12,7 @@ public static class LiveMcpChecks
             if(bridge.Contains(forbidden))throw new Exception("Private/gameplay dependency in projection: "+forbidden);
         string rpc=File.ReadAllText("Assets/Game/Scripts/Networking/MatchController.LiveMcp.cs");
         if(!rpc.Contains("info.Source")||!rpc.Contains("RpcTargets.StateAuthority")||!rpc.Contains("[RpcTarget] PlayerRef target")||rpc.Contains("playerId"))throw new Exception("MCP network identity boundary");
-        if(AIManager.CriticalTimeoutSeconds!=120||MatchController.RoleTransitionSeconds!=30||RallyAudienceState.Count!=100)throw new Exception("Gameplay constant changed");
+        if(AIManager.CriticalTimeoutSeconds!=120||MatchController.RoleTransitionSeconds!=0||RallyAudienceState.Count!=100)throw new Exception("Gameplay constant changed");
         Debug.Log("M1 UNITY PASS: complete existing deterministic regression chain, VoiceFix checks, public projection source allowlist, authenticated source/target RPC guards.");
     }
     public static void Probe(){Verify();OneClickBuild.Probe();}

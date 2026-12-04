@@ -40,7 +40,7 @@ public sealed class RallyAIResult
         var value = Object(json); var latency = value["worstPairSeconds"];
         if (value["ready"]?.Type != JTokenType.Boolean || !(bool)value["ready"] ||
             value["criticalTimeoutSeconds"]?.Type != JTokenType.Integer || (int)value["criticalTimeoutSeconds"] != (int)AIManager.CriticalTimeoutSeconds ||
-            (string)value["model"] != "llama3.1:8b" || latency == null ||
+            ((string)value["provider"] != "openai" || string.IsNullOrWhiteSpace((string)value["model"])) || latency == null ||
             (latency.Type != JTokenType.Float && latency.Type != JTokenType.Integer)) throw new FormatException("AI readiness response invalid.");
         float seconds = (float)latency; // Numeric JSON conversion is independent of Turkish decimal separators.
         if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || seconds >= AIManager.CriticalTimeoutSeconds)
@@ -69,7 +69,7 @@ public sealed class RallyAIResult
             throw new FormatException("AI response identity mismatch.");
         if (root["isMock"]?.Type != JTokenType.Boolean || (bool)root["isMock"] ||
             root["final"]?.Type != JTokenType.Boolean || (bool)root["final"] != expected.final ||
-            (string)root["model"] != "llama3.1:8b") throw new FormatException("Unverified AI response.");
+            ((string)root["provider"] != "openai" || string.IsNullOrWhiteSpace((string)root["model"]))) throw new FormatException("Unverified AI response.");
         var criteria = CriterionNames.Select(k => Score(root["qualityScores"]?[k])).ToArray();
         var ideologies = IdeologyNames.Select(k => Score(root["ideologyScores"]?[k])).ToArray();
         var reasons = IdeologyNames.Select(k => Text(root["ideologyReasons"]?[k])).ToArray();

@@ -14,6 +14,8 @@ public sealed class BalconyVoice : MonoBehaviour
     const int Capacity=Rate/2;
     FusionLauncher launcher; MatchController match; AudioClip input, output; AudioSource speaker;
     string device; int epoch=-1, offset, sequence, lastReceived=-1; bool attempted;
+    bool remoteMuted;
+    bool LocalMuted => GetComponent<RallyMicrophone>()?.IsMuted == true;
     float openedAt; readonly float[] frame=new float[FrameSamples];
     readonly float[] ring=new float[Capacity]; readonly object gate=new object(); int read,write,count;
     readonly HashSet<int> outstanding=new HashSet<int>();
@@ -25,7 +27,7 @@ public sealed class BalconyVoice : MonoBehaviour
         if(speaker!=null)PresentationAudio.Instance?.BindVoice(speaker);
         match=launcher.ActiveMatch;
         if(match==null || !match.IsUsable || !match.FinaleVoiceOpen) { StopVoice(); return; }
-        if(epoch!=match.FinaleVoiceEpoch) { StopVoice();epoch=match.FinaleVoiceEpoch;ReceivedFrames=0; }
+        if(epoch!=match.FinaleVoiceEpoch) { StopVoice();epoch=match.FinaleVoiceEpoch;ReceivedFrames=0;if(LocalMuted)SendMute(true); }
         bool winner=match.CanSendFinaleVoice(match.Runner.LocalPlayer);
         if(match.InWarehouse)EnsurePlayback();
         if(!winner) { Status="Listening to the winner / your microphone is inactive";EnsurePlayback();return; }
@@ -52,6 +54,7 @@ public sealed class BalconyVoice : MonoBehaviour
             if(position==0&&Time.realtimeSinceStartup-openedAt>2)throw new InvalidOperationException("Microphone produced no samples");
             if(position>0&&!Microphone.IsRecording(device))throw new InvalidOperationException("Microphone stopped");
             // Retain sample zero at startup. If network stalls, drop old audio instead of replaying it late.
+            if(LocalMuted){offset=position;Array.Clear(frame,0,frame.Length);Status="Microphone muted";return;}
             if(position-offset>FrameSamples*3)offset=position-FrameSamples;
             if(position-offset>=FrameSamples && outstanding.Count<2)
             {
@@ -64,12 +67,23 @@ public sealed class BalconyVoice : MonoBehaviour
     void Fail(string reason) { ReleaseInput();Status="Microphone error: "+reason+". The finale timer continues."; }
     bool SendFrame(float[] samples)
     {
-        if(match==null||!match.FinaleVoiceOpen||!match.CanSendFinaleVoice(match.Runner.LocalPlayer)||outstanding.Count>=2||samples.Length!=FrameSamples)return false;
+        if(LocalMuted||match==null||!match.FinaleVoiceOpen||!match.CanSendFinaleVoice(match.Runner.LocalPlayer)||outstanding.Count>=2||samples.Length!=FrameSamples)return false;
         byte[] bytes=new byte[FrameSamples*2];
         for(int i=0;i<samples.Length;i++) { short n=(short)(Mathf.Clamp(samples[i],-1,1)*32767);bytes[i*2]=(byte)n;bytes[i*2+1]=(byte)(n>>8); }
         int id=sequence++;outstanding.Add(id);
         Send(match.Runner,ReliableKey.FromInts(Magic,match.FinaleVoiceEpoch,id,match.Runner.Tick.Raw),bytes);
         return true;
+    }
+    public void LocalMuteChanged(bool muted)
+    {
+        if(input!=null) { try { offset=Math.Max(offset,Microphone.GetPosition(device)); } catch { } }
+        Array.Clear(frame,0,frame.Length);outstanding.Clear();
+        if(match!=null && match.IsUsable && match.FinaleVoiceOpen)SendMute(muted);
+    }
+    void SendMute(bool muted)
+    {
+        if(!match.CanSendFinaleVoice(match.Runner.LocalPlayer)||sequence>=600)return;
+        Send(match.Runner,ReliableKey.FromInts(Magic,match.FinaleVoiceEpoch,sequence++,match.Runner.Tick.Raw),new byte[]{(byte)(muted?1:0)});
     }
     void Send(NetworkRunner runner,ReliableKey key,ReadOnlySpan<byte> bytes)
     {
@@ -92,11 +106,19 @@ public sealed class BalconyVoice : MonoBehaviour
         if(magic==-Magic)
         { if(match.CanSendFinaleVoice(runner.LocalPlayer)&&data.Length==1)outstanding.Remove(seq);return; }
         if(magic!=Magic||!match.CanSendFinaleVoice(source))return;
+        if(data.Length==1 && data[0]<=1)
+        {
+            if(seq<0||seq>=600||seq<=lastReceived)return;
+            if(epoch!=start){StopVoice();epoch=start;ReceivedFrames=0;}
+            lastReceived=seq;remoteMuted=data[0]==1;
+            lock(gate){Array.Clear(ring,0,ring.Length);read=write=count=0;}return;
+        }
         if(seq<0||seq>=600||data.Length!=FrameSamples*2)return;
         // Acknowledge even discarded late/duplicate audio so the bounded sender can recover.
         Send(runner,ReliableKey.FromInts(-Magic,start,seq,0),new byte[]{1});
         if(!ValidPacket(match.FinaleVoiceEpoch,start,seq,lastReceived,runner.Tick.Raw-sent,runner.TickRate,data.Length))return;
         if(epoch!=start) { StopVoice();epoch=start;ReceivedFrames=0; }
+        if(remoteMuted)return;
         lastReceived=seq;EnsurePlayback();
         lock(gate)
         {
@@ -122,7 +144,7 @@ public sealed class BalconyVoice : MonoBehaviour
         if(epoch==-1 && input==null && output==null && !attempted)return;
         ReleaseInput();if(speaker!=null){speaker.Stop();Destroy(speaker);speaker=null;}if(output!=null){Destroy(output);output=null;}
         lock(gate){Array.Clear(ring,0,ring.Length);read=write=count=0;}
-        outstanding.Clear();epoch=-1;offset=sequence=0;lastReceived=-1;attempted=false;Status="Balcony microphone inactive";
+        outstanding.Clear();remoteMuted=false;epoch=-1;offset=sequence=0;lastReceived=-1;attempted=false;Status="Balcony microphone inactive";
     }
     void OnDisable()=>StopVoice();
     void OnDestroy()=>StopVoice();

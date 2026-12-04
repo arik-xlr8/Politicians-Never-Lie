@@ -10,14 +10,14 @@ public static class FinalVisualUXChecks
     public static void PackageA()
     {
         RallyVisualPhase2Build.RunChecks();
-        foreach (int city in Enumerable.Range(0, 5)) foreach (int slot in Enumerable.Range(0, 6))
+        foreach (int city in Enumerable.Range(0, MatchCityGenerator.CityCount)) foreach (int slot in Enumerable.Range(0, MatchController.SpeechesPerCity))
         foreach (bool partial in new[] { false, true })
         {
             var view = new RallyEvaluationView { city = city, speech = slot, text = "Çığ İpek / " + city + "/" + slot + "\n" + new string('ş', 20000), partialTranscript = partial };
             string value = FusionLauncher.SpeechDetailText(view, true);
-            Require(value.EndsWith(view.text) && value.Contains(partial ? "PARTIAL" : "COMPLETE"), "Transcript truncated or mislabelled");
+            Require(value.EndsWith(view.text) && value.Contains(partial ? "KISMİ" : "ONAYLANMIŞ"), "Transcript truncated or mislabelled");
         }
-        Require(FusionLauncher.SpeechDetailText(new RallyEvaluationView(), true).Contains("No recognized words"), "Missing transcript fabricated");
+        Require(FusionLauncher.SpeechDetailText(new RallyEvaluationView(), true).Contains("Algılanmış bir konuşma"), "Missing transcript fabricated");
         foreach (var size in new[] { new Vector2Int(1366, 768), new Vector2Int(1920,1080) })
         {
             float scale = FusionLauncher.HudScale(size.x,size.y);

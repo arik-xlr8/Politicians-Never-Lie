@@ -19,7 +19,7 @@ public static class RallyPhoneChecks
         int[] costs={300,500,800,1200,2000}, min={50,100,150,200,300}, max={150,200,300,350,500};
         for(int a=0;a<5;a++) { var item=PhoneSpendingLedger.Action(a); Require(item.Cost==costs[a] && item.MinBasisPoints==min[a] && item.MaxBasisPoints==max[a],"Catalog changed"); }
         int cases=0; bool capExercised=false;
-        for(int city=0;city<5;city++) foreach(int first in new[]{0,50,100})
+        foreach(int city in Enumerable.Range(0,MatchCityGenerator.CityCount).Select(MatchCityGenerator.ActiveCityId)) foreach(int first in new[]{0,50,100})
         for(int maskA=0;maskA<32;maskA++) for(int maskB=0;maskB<32;maskB++)
         {
             var saved=Snapshot(city,first); var money=new[]{15000,15000}; var otherMoney=new[]{15000,15000};

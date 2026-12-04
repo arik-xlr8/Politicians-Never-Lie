@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -17,7 +17,7 @@ public static class FinalUXCloseoutChecks
             Require(Mathf.Abs(size.y-(rect.yMax*scale+offset.y)-26*scale)<.01f,"Bottom margin");
             Require(rect.width<=538 && rect.height>=660,"Menu available bounds");
         }
-        Require(FusionLauncher.HudTimerCard.size==new Vector2(148,102),"Timer geometry changed");
+        Require(FusionLauncher.HudTimerCard.size==new Vector2(132,80),"Timer geometry changed");
         foreach(var rect in new[]{FusionLauncher.HudCityCard,FusionLauncher.HudRoleCard,FusionLauncher.HudTimerCard,FusionLauncher.HudCityProfile,FusionLauncher.HudOverall})Require(FusionLauncher.UsesRaisedSurface(rect),"Missing raised small panel");
         Require(!FusionLauncher.UsesRaisedSurface(FusionLauncher.HudContent) && !FusionLauncher.UsesRaisedSurface(FusionLauncher.HudFooter),"Notebook/footer altered");
         Require(FusionLauncher.ButtonTone("lobby-ready")==2 && FusionLauncher.ButtonTone("lobby-cancel-ready")==4 && FusionLauncher.ButtonTone("create-room")==1,"Semantic buttons changed");
@@ -40,3 +40,4 @@ public static class FinalUXCloseoutChecks
         Debug.Log("FINAL UX CLOSEOUT BUILD PASS "+folder+" seconds="+report.summary.totalTime.TotalSeconds);
     }
 }
+

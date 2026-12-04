@@ -17,7 +17,7 @@ public class M6AIStabilitySmokeProbe:MonoBehaviour
  static object Call(object o,string n,params object[] args)=>o.GetType().GetMethod(n,H).Invoke(o,args);
  void Log(string s)=>File.AppendAllText(Path.Combine(folder,role+"-result.txt"),DateTime.UtcNow.ToString("O")+" "+s+"\n");
  [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]static void Boot(){if(Arg("-aiDiagRole")!=null)new GameObject("REMOVABLE CONTROLLED M6 AI FIXTURE").AddComponent<M6AIStabilitySmokeProbe>();}
- void Start(){role=Arg("-aiDiagRole");folder=Arg("-aiDiagFolder");begin=Time.realtimeSinceStartup;if(Arg("-aiDiagCap")=="60")Application.targetFrameRate=60;launcher=FindFirstObjectByType<FusionLauncher>();SetField(launcher,"playerName",role=="host"?"DiagnosticHost":"DiagnosticClient");SetField(launcher,"roomName",Arg("-aiDiagRoom"));Log("Synthetic text, "+(Arg("-aiDiagReal")=="1"?"REAL packaged PoliticalAI/Ollama":"CONTROLLED HTTP scores")+" and actual Fusion, no physical microphone; targetFPS="+Application.targetFrameRate+" vsync="+QualitySettings.vSyncCount);Call(launcher,"StartConnection",role=="host"?GameMode.Host:GameMode.Client);}
+ void Start(){role=Arg("-aiDiagRole");folder=Arg("-aiDiagFolder");begin=Time.realtimeSinceStartup;if(Arg("-aiDiagCap")=="60")Application.targetFrameRate=60;launcher=FindFirstObjectByType<FusionLauncher>();SetField(launcher,"playerName",role=="host"?"DiagnosticHost":"DiagnosticClient");SetField(launcher,"roomName",Arg("-aiDiagRoom"));Log("Synthetic text, "+(Arg("-aiDiagReal")=="1"?"REAL packaged PoliticalAI/OpenAI":"CONTROLLED HTTP scores")+" and actual Fusion, no physical microphone; targetFPS="+Application.targetFrameRate+" vsync="+QualitySettings.vSyncCount);Call(launcher,"StartConnection",role=="host"?GameMode.Host:GameMode.Client);}
  void Update(){if(done)return;try{Check();}catch(Exception e){done=true;Log("FAIL "+e);Application.Quit(1);}}
  void Check(){if(Time.realtimeSinceStartup-begin>600)throw new Exception("Diagnostic overall deadline");runner=Field(launcher,"runner") as NetworkRunner;if(runner==null||!runner.IsRunning)return;if(match==null)match=runner.GetAllBehaviours<MatchController>().FirstOrDefault();if(match==null||!match.IsUsable)return;
  var mic=launcher.GetComponent<RallyMicrophone>();mic.enabled=false;mic.StopCaptureAndDiscard();
@@ -28,13 +28,15 @@ public class M6AIStabilitySmokeProbe:MonoBehaviour
  if(match.Phase==MatchPhase.Cancelled)throw new Exception("Unexpected cancellation");
  if(match.Phase==MatchPhase.RallySpeech||match.Phase==MatchPhase.AwaitingFinalEvaluation){
  int elapsed=match.Phase==MatchPhase.RallySpeech?(int)((runner.Tick.Raw-match.SpeechStartTick)*1000L/runner.TickRate):match.SpeechDurationMs;
- while(sent<RallyTranscriptLedger.MaxSegments&&elapsed>=(sent+1)*15000){
+ while(sent<RallyTranscriptLedger.MaxSegments&&elapsed>=Math.Min((sent+1)*15000,RallyTranscriptLedger.MaxDurationMs)){
  string text=Texts[(sent+(role=="host"?0:1))%Texts.Length];
- match.SubmitLocalTranscript(match.EvaluationTicket,match.TranscriptSession.ToString(),runner.LocalPlayer==match.CurrentSpeaker?TranscriptRole.Speaker:TranscriptRole.Counterpropagandist,sent,(sent+1)*15000,0,text);sent++;Log("SUBMIT segment="+sent+" textChars="+text.Length);
+ match.SubmitLocalTranscript(match.EvaluationTicket,match.TranscriptSession.ToString(),runner.LocalPlayer==match.CurrentSpeaker?TranscriptRole.Speaker:TranscriptRole.Counterpropagandist,sent,Math.Min((sent+1)*15000,RallyTranscriptLedger.MaxDurationMs),0,text);sent++;Log("SUBMIT segment="+sent+" textChars="+text.Length);
  }
  if(match.Phase==MatchPhase.AwaitingFinalEvaluation&&!sealedStream){sealedStream=true;match.SealLocalTranscript(match.EvaluationTicket,match.TranscriptSession.ToString(),sent,TranscriptStatus.Complete);Log("SEALED "+sent);}
  }
- if(match.Phase==MatchPhase.RoleTransition){if(role=="host" && (match.Evaluator.Records.Count!=14 || match.Evaluator.Records.Any(r=>!r.Succeeded)))throw new Exception("Expected all 12 segments and both finals to succeed");done=true;Log((match.CurrentSlotOutcome==RallySlotOutcome.Valid?"PASS":"FAIL")+" full 90s dual-stream slot outcome="+match.CurrentSlotOutcome+" ai="+match.AIState);File.WriteAllText(Path.Combine(folder,role+"-done"),"ok");StartCoroutine(Exit());}
+ if(match.Phase==MatchPhase.CityPreparation)match.ReadyForTransition();
+ if(match.Phase==MatchPhase.AwaitingFinalEvaluation){if(match.CanReadyForTransition(runner.LocalPlayer))throw new Exception("Ready bypassed AI barrier");match.ReadyForTransition();}
+ if(match.Phase==MatchPhase.RoleTransition){if(role=="host" && (match.Evaluator.Records.Count!=8 || match.Evaluator.Records.Any(r=>!r.Succeeded)))throw new Exception("Expected all 6 segments and both finals to succeed");done=true;Log((match.CurrentSlotOutcome==RallySlotOutcome.Valid?"PASS":"FAIL")+" full 40s dual-stream slot outcome="+match.CurrentSlotOutcome+" ai="+match.AIState);File.WriteAllText(Path.Combine(folder,role+"-done"),"ok");StartCoroutine(Exit());}
  }
  IEnumerator Exit(){float end=Time.realtimeSinceStartup+5;while(Time.realtimeSinceStartup<end&&!(File.Exists(Path.Combine(folder,"host-done"))&&File.Exists(Path.Combine(folder,"client-done"))))yield return null;yield return new WaitForSeconds(1);Application.Quit();}
  static readonly string[] Texts={

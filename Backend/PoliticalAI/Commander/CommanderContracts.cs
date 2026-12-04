@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace PoliticalAI.Commander;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record CommanderRequest(string? Question);
+public sealed record CommanderRequest(string? Question, long? ExpectedRevision = null, AdvisorFeedback? Feedback = null);
 
 public sealed record CommanderResponse(
     string Answer, IReadOnlyList<string> ToolsUsed, bool IsMock,

@@ -130,7 +130,7 @@ public sealed class RagMcpTests : IAsyncLifetime
         Assert.Equal(2, result.ToolResults.Count);
     }
 
-    private CommanderService Service(ModelStub stub) => new(new Factory(stub), new CommanderOptions { LocalServerUrl = server.Urls.Single() }, NullLogger<CommanderService>.Instance);
+    private CommanderService Service(ModelStub stub) => new(new Factory(stub), new CommanderOptions { LocalServerUrl = server.Urls.Single() }, NullLogger<CommanderService>.Instance, openAi:ResponseFixtures.Api(new Factory(stub)));
 
     [Fact]
     public async Task PlanningCanAddBudgetAfterSearchWithoutReadingDocuments()
@@ -145,8 +145,9 @@ public sealed class RagMcpTests : IAsyncLifetime
             Assert.DoesNotContain("Unity 6", request.ToJsonString());
             Assert.DoesNotContain("12500", request.ToJsonString());
         }
-        Assert.Equal(480, model.Requests.Last()["options"]!["num_predict"]!.GetValue<int>());
-        Assert.Equal(1.1, model.Requests.Last()["options"]!["repeat_penalty"]!.GetValue<double>());
+        Assert.Equal(480, model.Requests.Last()["max_output_tokens"]!.GetValue<int>());
+        Assert.Equal("none", model.Requests.Last()["reasoning"]!["effort"]!.GetValue<string>());
+        Assert.False(model.Requests.Last()["store"]!.GetValue<bool>());
     }
 
     [Theory]
@@ -196,8 +197,8 @@ public sealed class RagMcpTests : IAsyncLifetime
 
     private sealed class Factory(ModelStub stub) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => name == "CommanderOllama"
-            ? new(stub, false) { BaseAddress = new Uri("http://127.0.0.1:11434") }
+        public HttpClient CreateClient(string name) => name == "OpenAI"
+            ? new(new ResponseFixtures(stub), false) { BaseAddress = new Uri("http://127.0.0.1:11434") }
             : new(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
     }
 

@@ -1,3 +1,5 @@
+> **Phase 1.5 current runtime:** OpenAI Responses replaces all local LLM inference. See `Backend/PoliticalAI/OpenAI/README.md` and `PHASE_1_5_OPENAI_API_MIGRATION_VERIFICATION.md`. Earlier provider/setup descriptions below are historical; do not start Ollama for this version.
+
 # M2 read-only Campaign Assistant
 
 This extends M1; it does not implement ActionPlans, approval, purchases or gameplay execution. Production uses the same five typed MCP tools and `llama3.1:8b`. Speech scoring keeps its existing rubric and 120-second deadline.
@@ -13,7 +15,7 @@ This extends M1; it does not implement ActionPlans, approval, purchases or gamep
 
 ## Admission and lifecycle
 
-Advice is admitted only in `Lobby`, `RoleTransition` (the existing 30-second review) and `WaitingForBothPlayersReady`. The UI remains available elsewhere to review an existing answer, but Ask is disabled with an explanation. Lobby requires both authenticated named players and a running bridge; advice never bypasses service readiness.
+Advice is admitted only in `Lobby`, `CityPreparation`, `RoleTransition` (untimed review), `RallyComplete` and `WaitingForBothPlayersReady`. Phase5B `SpeechPreparation` is a five-second pre-speech countdown and does not admit new advice. The UI remains available elsewhere to review an existing answer, but Ask is disabled with an explanation. Lobby requires both authenticated named players and a running bridge; advice never bypasses service readiness.
 
 Request deadline is 90 seconds, distinct from the unchanged 120-second critical scoring deadline. The gateway has 92/95-second HTTP/local completion guards. Phase/city/turn changes abort the Host HTTP request; backend heartbeat validation runs every 250 ms. Disconnect, bridge/session rotation, user Cancel and object destruction invalidate pending replies. Old replies cannot satisfy a new request. Closing the assistant/Tab cancels its pending request.
 

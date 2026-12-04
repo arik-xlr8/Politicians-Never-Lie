@@ -1,4 +1,4 @@
-﻿param([string]$Mode = 'manual', [switch]$Headless, [switch]$Baseline, [string]$PlayerPath, [string]$OutputRoot)
+﻿param([string]$Mode = 'manual', [switch]$Headless, [switch]$Baseline, [switch]$HiddenRendered, [string]$PlayerPath, [string]$OutputRoot)
 $ErrorActionPreference = 'Stop'
 $buildName = if($Baseline){'VisualPhase3Baseline'}else{'WarehouseFallVerification2'}
 $player = (Resolve-Path -LiteralPath $(if($PlayerPath){$PlayerPath}else{'Logs/Task6/CleanProject/Builds/'+$buildName+'/PoliticiansNeverLie.exe'})).Path
@@ -11,7 +11,7 @@ try {
  foreach ($role in @('host','client')) {
   $arguments = @('-force-d3d11','-screen-fullscreen','0','-screen-width',$(if($role -eq 'host'){'1920'}else{'1366'}),'-screen-height',$(if($role -eq 'host'){'1080'}else{'768'}),'-rallyNoMicrophone','-finaleArt',$(if($Baseline){'baseline'}else{'integrated'}),'-warehouseRole',$role,'-warehouseRoom',$room,'-warehouseMode',$Mode,'-warehouseOutput',('"'+$folder+'"'),'-logFile',('"'+(Join-Path $folder ($role+'-player.log'))+'"'))
   if ($Headless) { $arguments += @('-batchmode','-nographics') }
-  $peers += Start-Process -FilePath $player -ArgumentList $arguments -WindowStyle $(if($Headless){'Hidden'}else{'Normal'}) -PassThru
+  $peers += Start-Process -FilePath $player -ArgumentList $arguments -WindowStyle $(if($Headless -or $HiddenRendered){'Hidden'}else{'Normal'}) -PassThru
   if ($role -eq 'host') {
    $deadline = (Get-Date).AddSeconds(40)
    do {

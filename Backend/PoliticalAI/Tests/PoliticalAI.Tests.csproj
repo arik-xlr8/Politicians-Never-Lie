@@ -17,4 +17,5 @@
     <None Include="../KnowledgeBase/TestData/**/*" Link="Fixtures/TestData/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../../../Assets/Game/Scripts/Networking/RallySpecialization.cs" Link="Gameplay/RallySpecialization.cs" /></ItemGroup>
 </Project>

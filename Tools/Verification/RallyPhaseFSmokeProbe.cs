@@ -28,7 +28,8 @@ public sealed class RallyPhaseFSmokeProbe : MonoBehaviour
     void Start()
     {
         role = Arg("-task5Role"); output = Arg("-task5Output"); folder = Arg("-task5Signals"); began = Time.realtimeSinceStartup;
-        launcher = FindFirstObjectByType<FusionLauncher>(); Field(launcher, "roomName", Arg("-task5Session"));
+        Application.runInBackground = true;
+        launcher = FindFirstObjectByType<FusionLauncher>(); Field(launcher, "playerName", role == "host" ? "Ready Host" : "Ready Client"); Field(launcher, "roomName", Arg("-task5Session"));
         Call(launcher, "StartConnection", role == "host" ? GameMode.Host : GameMode.Client);
     }
     void Update() { if (done) return; try { Check(); } catch (Exception e) { Finish(false, e.ToString()); } }
@@ -78,7 +79,7 @@ public sealed class RallyPhaseFSmokeProbe : MonoBehaviour
         if (match.CitiesGenerated) Require(Enumerable.Range(0, 6).Sum(i => FusionLauncher.CityPercentage(match.Cities[match.CurrentCityIndex], i)) == 100, "City HUD total");
         if (match.CurrentCityIndex == 1)
         {
-            Require(Enumerable.Range(0, 6).Select(i => match.SlotOutcome(0, i)).SequenceEqual(new[] { RallySlotOutcome.Valid, RallySlotOutcome.Invalid, RallySlotOutcome.Invalid, RallySlotOutcome.Valid, RallySlotOutcome.Valid, RallySlotOutcome.Invalid }), "Six-slot outcomes changed");
+            Require(Enumerable.Range(0, 2).Select(i => match.SlotOutcome(0, i)).SequenceEqual(new[] { RallySlotOutcome.Valid, RallySlotOutcome.Invalid }), "Two-slot outcomes changed");
             if (age > 1 && role == "client") { File.WriteAllText(Path.Combine(folder, "client-checkpoint"), "done"); leaving = true; Call(launcher, "LeaveSession"); }
             return;
         }
@@ -100,8 +101,8 @@ public sealed class RallyPhaseFSmokeProbe : MonoBehaviour
         }
         if (match.Phase == MatchPhase.RoleTransition || match.Phase == MatchPhase.RallyComplete)
         {
-            int slot = match.Phase == MatchPhase.RallyComplete ? 5 : match.CurrentSpeechIndex - 1;
-            bool invalid = slot == 1 || slot == 2 || slot == 5;
+            int slot = match.CurrentSpeechIndex;
+            bool invalid = slot == 1;
             if (age > .5f && Once("result"))
             {
                 Require(match.SlotOutcome(0, slot) == (invalid ? RallySlotOutcome.Invalid : RallySlotOutcome.Valid), "Peer slot mismatch");
@@ -116,7 +117,7 @@ public sealed class RallyPhaseFSmokeProbe : MonoBehaviour
                 Write("PASS slot=" + slot + " outcome=" + match.SlotOutcome(0, slot) + " own-only=" + match.LocalEvaluation.player + " effects=" + (invalid ? "unchanged" : "committed"));
             }
         }
-        if (match.Phase == MatchPhase.WaitingForBothPlayersReady && age > 1 && Once("ready")) { match.ReadyForNextCity(); match.ReadyForNextCity(); }
+        if (match.TransitionReadyOpen && age > 1 && Once("ready")) { match.ReadyForTransition(); match.ReadyForTransition(); }
     }
     void Evaluate()
     {
@@ -134,16 +135,16 @@ public sealed class RallyPhaseFSmokeProbe : MonoBehaviour
         }
         Require(permanent == Fingerprint(), "Segment changed lasting effects before both finals");
         int slot = match.CurrentSpeechIndex;
-        if (slot == 1 || slot == 2 || slot == 5)
+        if (slot == 1)
         {
             late = list.Last(); late.Status = RallyAIStatus.Running; late.Result = null;
             clock = 1119.99f; Call(ai, "Update");
             Require(match.CurrentSlotOutcome == RallySlotOutcome.Pending && permanent == Fingerprint(), "Premature deadline or partial commit");
-            if (slot == 2) Call(ai, "Fail", late, "CONTROLLED HTTP 502");
+            if (Arg("-phase2Failure") == "service") Call(ai, "Fail", late, "CONTROLLED HTTP 502");
             else { clock = 1120; Call(ai, "Update"); Require(match.AIState.ToString() == AIManager.TimeoutMessage, "Timeout text"); }
             Require(match.CurrentSlotOutcome == RallySlotOutcome.Invalid && permanent == Fingerprint(), "Atomic invalidation failed");
             Require(!match.TryInvalidateTurn(oldTicket, "duplicate"), "Duplicate invalidation accepted");
-            Write("PASS simulated " + (slot == 2 ? "service failure" : "119.99 pending / 120 invalid") + "; partial stage final discarded");
+            Write("PASS simulated " + (Arg("-phase2Failure") == "service" ? "service failure" : "119.99 pending / 120 invalid") + "; partial stage final discarded");
         }
         else
         {

@@ -9,7 +9,7 @@ public static class OneClickBuild
     public static void Verify()
     {
         WarehouseFallBuild.Verify();
-        if(AIManager.CriticalTimeoutSeconds!=120||MatchController.RoleTransitionSeconds!=30)throw new Exception("Timing changed");
+        if(AIManager.CriticalTimeoutSeconds!=120||MatchController.RoleTransitionSeconds!=0)throw new Exception("Timing changed");
         foreach(var code in new[]{"ready-host","ready-client","already-running","client-package","port-STT","dependency-error","startup-timeout","warming"})
             if(LocalDeployment.Friendly(code).Contains(code))throw new Exception("Technical service state leaked");
         Debug.Log("ONE CLICK CHECK PASS: friendly status mapping; unchanged Task1-9B/visual/audio/privacy regression chain.");

@@ -174,6 +174,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         if (runner == null || stopping) return;
         stopping = true;
         rallyMicrophone?.StopCaptureAndDiscard();
+        rallyMicrophone?.ResetMuteForSession();
         ReleaseGameplayInput();
         var departing = runner;
         locallyCancelled = sessionConnected;
@@ -209,6 +210,13 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         else if (balcony != null) balcony.SetCelebrating(false, 0, 0, 1);
         UpdateWarehousePresentation();
         RefreshPhoneUI();
+        RefreshSecretaryCall();
+        if(secretaryCallVisible)
+        {
+            bool tab=ConsumeTabPress(Keyboard.current!=null&&Keyboard.current.tabKey.isPressed);
+            if(Application.isFocused&&(tab||(Keyboard.current!=null&&Keyboard.current.escapeKey.wasPressedThisFrame)))RespondSecretaryCall(false);
+            if(secretaryCallVisible)ReleaseGameplayInput();return;
+        }
 
         if (!locallyCancelled && runner != null && runner.IsRunning && match != null && match.IsUsable && match.Phase == MatchPhase.Lobby &&
             !string.IsNullOrEmpty(sessionDisplayName) && !match.HasDisplayName(runner.LocalPlayer) && Time.unscaledTime >= nextNameSubmitAt)
@@ -224,7 +232,8 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
             ReleaseGameplayInput(); return;
         }
 
-        if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && (HandleWarehouseKey() || HandlePhoneKey())) return;
+        if (Application.isFocused && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && HandleWarehouseClick()) return;
+        if (Application.isFocused && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && HandlePhoneKey()) return;
 
         if (ConsumeTabPress(Keyboard.current != null && Keyboard.current.tabKey.isPressed) && Application.isFocused)
         {
@@ -262,8 +271,16 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     }
     private void ToggleInteractiveUI()
     {
+        if(secretaryCallVisible){RespondSecretaryCall(false);return;}
         if (DetailOpen) { CloseDetail(); return; }
         if (phoneMenuOpen || phoneOpenRequested) { ClosePhoneMenu(true); PresentationAudio.Instance?.UI(3); return; }
+        if(match!=null && match.InElectionRoom)
+        {
+            bool hide=!electionUiHidden;SelectPanel(RallyHudPanel.None);
+            electionUiHidden=hide;uiToggleFrame=Time.frameCount;
+            PresentationAudio.Instance?.UI(hide?3:2);
+            if(hide)EnterGameplayInput();return;
+        }
         PresentationAudio.Instance?.UI(gameplayCaptured ? 2 : 3);
         uiToggleFrame = Time.frameCount;
         bool wasCaptured = gameplayCaptured;
@@ -276,7 +293,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void EnterGameplayInput()
     {
-        if (!CanPlayFPS() || showAITools || DetailOpen) return;
+        if (!CanPlayFPS() || showAITools || DetailOpen || secretaryCallVisible) return;
         selectedPanel = RallyHudPanel.None; showDebug = false;
         // Only an explicit Tab edge captures; never a click through a panel.
         if (Event.current != null) GUI.FocusControl(null);
@@ -320,9 +337,12 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void CleanupRallyPresentation()
     {
+        ResetSecretaryUI();
+        electionViewInitialized=electionUiHidden=false;
         phoneMenuOpen = phoneOpenRequested = false;
         sessionDisplayName = null; nextNameSubmitAt = 0;
         rallyMicrophone?.StopCaptureAndDiscard();
+        rallyMicrophone?.ResetMuteForSession();
         ReleaseGameplayInput();
         if (localPlayer != null)
         {
@@ -407,6 +427,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
 
     private void OnDestroy()
     {
+        ResetSecretaryUI();
         if (hudSkin != null) Destroy(hudSkin);
         foreach (var texture in themeTextures) if (texture != null) Destroy(texture);
         themeTextures.Clear();
@@ -425,7 +446,7 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     public void OnInput(NetworkRunner source, NetworkInput input)
     {
         if (source != runner) return;
-        bool active = Time.frameCount > uiToggleFrame && CanPlayFPS() && gameplayCaptured && selectedPanel == RallyHudPanel.None && !showDebug && !showAITools && Application.isFocused &&
+        bool active = !secretaryCallVisible && Time.frameCount > uiToggleFrame && CanPlayFPS() && gameplayCaptured && selectedPanel == RallyHudPanel.None && !showDebug && !showAITools && Application.isFocused &&
             Cursor.lockState == CursorLockMode.Locked;
         input.Set(new RallyPlayerInput
         {

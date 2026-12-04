@@ -49,7 +49,7 @@ public sealed class FinaleShotPresentation : MonoBehaviour
         }
         flash.gameObject.SetActive(active && FlashVisible(elapsed));
         impact.gameObject.SetActive(active && ImpactVisible(elapsed));
-        flash.position=muzzle.position+muzzle.forward*.5f; flash.rotation=muzzle.rotation;
+        flash.position=muzzle.TransformPoint(Vector3.forward*.5f)+muzzle.forward*.06f; flash.rotation=muzzle.rotation;
         fall.Present(active,epoch,elapsed,avatar);
         impact.position=avatar!=null ? avatar.TransformPoint(new Vector3(0,1.25f,.38f)) : RallyWarehouse.Seat(false)+new Vector3(0,1.25f,-.38f);
         if(avatar!=null)impact.rotation=avatar.rotation;

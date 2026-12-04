@@ -17,12 +17,12 @@ public sealed class ElectionTelevisionState
         int second = final ? result.FinalSecond : reported.Second;
         string Percent(int votes) => counted > 0 ? (100.0 * votes / counted).ToString("F1") + "%" : "--";
         return new ElectionTelevisionState {
-            Title = city + "  /  " + population.ToString("N0") + " voters",
+            Title = city + "  /  " + population.ToString("N0") + " seçmen",
             Status = status,
-            First = firstName + "\n" + first.ToString("N0") + " votes  /  " + Percent(first),
-            Second = secondName + "\n" + second.ToString("N0") + " votes  /  " + Percent(second),
-            Progress = final ? "FINAL CITY VOTES" : counted.ToString("N0") + " / " + population.ToString("N0") + " counted  /  " + (population > 0 ? 100.0 * counted / population : 0).ToString("F1") + "%",
-            Scoreboard = "CITIES WON    " + firstName + "  " + firstWon + "    :    " + secondWon + "  " + secondName,
+            First = firstName + "\n" + first.ToString("N0") + " oy · " + Percent(first),
+            Second = secondName + "\n" + second.ToString("N0") + " oy · " + Percent(second),
+            Progress = final ? "KESİN ŞEHİR OYLARI" : counted.ToString("N0") + " / " + population.ToString("N0") + " sayıldı · " + (population > 0 ? 100.0 * counted / population : 0).ToString("F1") + "%",
+            Scoreboard = "KAZANILAN ŞEHİR    " + firstName + "  " + firstWon + "    :    " + secondWon + "  " + secondName,
             FirstVotes = first, SecondVotes = second, Counted = counted,
             Fraction = population > 0 ? Mathf.Clamp01((float)counted / population) : 0
         };
@@ -31,26 +31,26 @@ public sealed class ElectionTelevisionState
     public static string CityStatus(int index, int current, ElectionFinalResult result, string winner)
     {
         // Even an accidentally populated future record cannot pass this display boundary.
-        if (index > current || !result.Revealed) return index == current ? "LIVE" : "NOT REVEALED";
-        return result.Winner == PlayerRef.None ? "TIE / RUNOFF" : winner;
+        if (index > current || !result.Revealed) return index == current ? "CANLI" : "AÇIKLANMADI";
+        return result.Winner == PlayerRef.None ? "EŞİTLİK KONUŞMASI" : winner;
     }
 
     public static ElectionTelevisionState Read(MatchController match)
     {
-        if (match == null || !match.IsUsable || !match.InElectionRoom || !match.CitiesGenerated || match.ElectionCityIndex < 0 || match.ElectionCityIndex >= 5) return null;
+        if (match == null || !match.IsUsable || !match.InElectionRoom || !match.CitiesGenerated || match.ElectionCityIndex < 0 || match.ElectionCityIndex >= MatchCityGenerator.CityCount) return null;
         int current = match.ElectionCityIndex;
         var result = match.ElectionResults[current];
-        string seconds = Mathf.CeilToInt(match.PhaseTimer.RemainingTime(match.Runner) ?? 0) + "s";
-        string status = match.Phase == MatchPhase.ElectionCounting ? "LIVE COUNT  /  " + seconds :
-            match.Phase == MatchPhase.PhoneSpending ? "CONFIDENTIAL PHONE PHASE  /  " + seconds + "  /  PRE-SPENDING COUNT" :
-            match.Phase == MatchPhase.PhoneSpendingPending || match.Phase == MatchPhase.CityResultPending ? "DECISIONS PENDING  /  PRE-SPENDING COUNT" :
-            result.Revealed && result.Winner == PlayerRef.None ? "TIED CITY  /  RUNOFF IN PROGRESS" :
-            result.Revealed ? "CITY WINNER  /  " + match.DisplayLabelFor(result.Winner) : "ELECTION NIGHT";
+        string seconds = Mathf.CeilToInt(match.PhaseTimer.RemainingTime(match.Runner) ?? 0) + " sn";
+        string status = match.Phase == MatchPhase.ElectionCounting ? "CANLI SAYIM · " + seconds :
+            match.Phase == MatchPhase.PhoneSpending ? "ÖZEL TELEFON · " + seconds + " · İLK SAYIM" :
+            match.Phase == MatchPhase.PhoneSpendingPending || match.Phase == MatchPhase.CityResultPending ? "KARARLAR BEKLENİYOR · İLK SAYIM" :
+            result.Revealed && result.Winner == PlayerRef.None ? "EŞİTLİK KONUŞMASI SÜRÜYOR" :
+            result.Revealed ? "ŞEHİR KAZANANI · " + match.DisplayLabelFor(result.Winner) : "SEÇİM GECESİ";
         var view = Format(MatchCityGenerator.CityName(match.Cities[current].CityId), match.Cities[current].Voters,
             match.DisplayLabelFor(match.PlayerOne), match.DisplayLabelFor(match.PlayerTwo), match.ReportedVotes, result, status,
             match.FirstCitiesWon, match.SecondCitiesWon);
-        var rows = new string[5];
-        for (int i = 0; i < 5; i++)
+        var rows = new string[MatchCityGenerator.CityCount];
+        for (int i = 0; i < MatchCityGenerator.CityCount; i++)
         {
             var row = i <= current ? match.ElectionResults[i] : default;
             string winner = row.Revealed && row.Winner != PlayerRef.None ? match.DisplayLabelFor(row.Winner) : "";

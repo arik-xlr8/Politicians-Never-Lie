@@ -5,25 +5,25 @@ public partial class FusionLauncher
     private void DrawVictoryCard()
     {
         Card(HudContent);
-        GUILayout.Label("MATCH VICTORY / FIVE FINALIZED CITIES",blueCaption);
-        GUILayout.Label(FittedContent("Winner: " + PlayerLabel(match.ElectionWinner),heading,880),heading);
+        GUILayout.Label("SEÇİM ZAFERİ · ÜÇ ŞEHİR SONUCU",blueCaption);
+        GUILayout.Label(FittedContent("Kazanan: " + PlayerLabel(match.ElectionWinner),heading,880),heading);
         var loser=match.ElectionWinner==match.PlayerOne?match.PlayerTwo:match.PlayerOne;
-        GUILayout.Label(FittedContent("Runner-up: " + PlayerLabel(loser),caption,880),caption);
+        GUILayout.Label(FittedContent("İkinci: " + PlayerLabel(loser),caption,880),caption);
         GUILayout.Space(8);
-        GUILayout.Label(FittedContent(PlayerLabel(match.PlayerOne)+"  "+match.FirstCitiesWon+" cities   /   "+PlayerLabel(match.PlayerTwo)+"  "+match.SecondCitiesWon+" cities",greenCaption,880),greenCaption);
-        GUILayout.Label("City wins decide the match. Popular votes do not override this result.",muted);
+        GUILayout.Label(FittedContent(PlayerLabel(match.PlayerOne)+"  "+match.FirstCitiesWon+" şehir   ·   "+PlayerLabel(match.PlayerTwo)+"  "+match.SecondCitiesWon+" şehir",greenCaption,880),greenCaption);
+        GUILayout.Label("Kazananı şehir sayısı belirler. Toplam oy sayısı bu sonucu değiştirmez.",muted);
         GUILayout.Space(12);
-        for(int i=0;i<5;i++)
+        for(int i=0;i<MatchCityGenerator.CityCount;i++)
         {
             var r=match.ElectionResults[i];
             GUILayout.Label(FittedContent((i+1)+". "+CityLabel(i)+"  /  "+PlayerLabel(r.Winner)+" wins  /  "+r.FinalFirst.ToString("N0")+" : "+r.FinalSecond.ToString("N0"),caption,880),caption);
             GUILayout.Space(5);
         }
         GUILayout.Space(12);
-        GUILayout.Label(match.Phase==MatchPhase.VictoryAnnouncement?"Moving to the victory balcony after the countdown.":
-            match.Phase==MatchPhase.BalconySpeech?"The winner has up to 60 seconds. Wait for MIC LIVE. Tab returns to the balcony view.":
-            "Balcony speech complete. Moving to the warehouse theatre.",muted);
-        GUILayout.Label("The audience celebrates regardless of the speech. No scoring, donations or vote changes.",muted);
+        GUILayout.Label(match.Phase==MatchPhase.VictoryAnnouncement?"Zafer balkonuna geçiliyor.":
+            match.Phase==MatchPhase.BalconySpeech?"Kazananın 60 saniyesi var. Mikrofonun açılmasını bekle. Tab ile balkona dön.":
+            "Balkon konuşması bitti. Son perdeye geçiliyor.",muted);
+        GUILayout.Label("Seyirciler seni kutluyor. Bu konuşma puan, bağış veya oyları değiştirmez.",muted);
         GUILayout.EndArea();
     }
 }

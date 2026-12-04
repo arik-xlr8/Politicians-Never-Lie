@@ -3,48 +3,48 @@ using UnityEngine;
 
 public partial class FusionLauncher
 {
-    private static string DecisionLabel(int method) => method == 1 ? "Final votes" : method == 2 ? "Runoff 50/50 score" : method == 3 ? "Campaign stage average" : "Draw";
+    private static string DecisionLabel(int method) => method == 1 ? "Kesin oylar" : method == 2 ? "Eşitlik konuşması · 50/50 puan" : method == 3 ? "Kampanya konuşma ortalaması" : "Kura";
     private void DrawFinalElectionCard()
     {
         var result = match.ElectionResults[match.ElectionCityIndex];
         Card(HudContent);
-        GUILayout.Label("ELECTION NIGHT / FINAL POST-SPENDING VOTES", blueCaption);
-        GUILayout.Label(CityLabel(match.ElectionCityIndex) + " / " + result.Population.ToString("N0") + " voters", heading);
+        GUILayout.Label("SEÇİM GECESİ · KESİN SONUÇLAR", blueCaption);
+        GUILayout.Label(CityLabel(match.ElectionCityIndex) + " / " + result.Population.ToString("N0") + " seçmen", heading);
         GUILayout.Space(8);
         DrawCandidateCount(PlayerLabel(match.PlayerOne), result.FinalFirst, result.Population, blueCaption);
         DrawCandidateCount(PlayerLabel(match.PlayerTwo), result.FinalSecond, result.Population, greenCaption);
         int delta = result.FinalFirst - result.BeforeFirst;
-        GUILayout.Label("Before: " + result.BeforeFirst.ToString("N0") + " / " + (result.Population - result.BeforeFirst).ToString("N0") +
-            "   |   Net change: " + delta.ToString("+0;-0;0") + " / " + (-delta).ToString("+0;-0;0") + " votes. Private purchases remain hidden.", muted);
+        GUILayout.Label("İlk sayım: " + result.BeforeFirst.ToString("N0") + " / " + (result.Population - result.BeforeFirst).ToString("N0") +
+            "   ·   Net değişim: " + delta.ToString("+0;-0;0") + " / " + (-delta).ToString("+0;-0;0") + " oy. Özel satın almalar gizli kalır.", muted);
         GUILayout.Space(8);
         if (match.IsRunoff)
         {
-            GUILayout.Label("EXACT TIE / SEPARATE 30-SECOND RUNOFF SPEECHES", goldCaption);
-            GUILayout.Label(FittedContent("Speaking " + (match.RunoffOrdinal + 1) + "/2: " + PlayerLabel(match.RunoffSpeaker), caption, 880), caption);
-            GUILayout.Label(match.Phase == MatchPhase.RunoffSpeech ? "Wait for MIC LIVE, then speak. The other microphone stays inactive." : "Konuşma değerlendiriliyor. Tamamlanamayan değerlendirmeye puan verilmez.", muted);
+            GUILayout.Label("EŞİTLİK · 30 SANİYELİK EK KONUŞMALAR", goldCaption);
+            GUILayout.Label(FittedContent("Konuşan " + (match.RunoffOrdinal + 1) + "/2: " + PlayerLabel(match.RunoffSpeaker), caption, 880), caption);
+            GUILayout.Label(match.Phase == MatchPhase.RunoffSpeech ? "Mikrofonun açılmasını bekle. Diğer oyuncunun kayıt mikrofonu kapalı kalır." : "Konuşma değerlendiriliyor. Tamamlanamayan değerlendirmeye puan verilmez.", muted);
         }
         else
         {
-            GUILayout.Label(FittedContent("City winner: " + PlayerLabel(result.Winner), greenCaption, 880), greenCaption);
-            GUILayout.Label("Decision: " + DecisionLabel(result.Method) + (result.FinalFirst == result.FinalSecond ? " (ballot totals remain tied)" : ""), muted);
+            GUILayout.Label(FittedContent("Şehir kazananı: " + PlayerLabel(result.Winner), greenCaption, 880), greenCaption);
+            GUILayout.Label("Karar: " + DecisionLabel(result.Method) + (result.FinalFirst == result.FinalSecond ? " (oylar eşit kaldı)" : ""), muted);
         }
         if (result.FinalFirst == result.FinalSecond)
-            GUILayout.Label("Runoff scores: " + RunoffScoreLabel(result.FirstRunoff, result.FirstRunoffStatus) + " / " + RunoffScoreLabel(result.SecondRunoff, result.SecondRunoffStatus) + "   |   50% quality + 50% city compatibility", muted);
-        GUILayout.Label("CITIES WON: " + match.FirstCitiesWon + " / " + match.SecondCitiesWon + "   (city wins decide the election)", caption);
+            GUILayout.Label("Eşitlik puanları: " + RunoffScoreLabel(result.FirstRunoff, result.FirstRunoffStatus) + " / " + RunoffScoreLabel(result.SecondRunoff, result.SecondRunoffStatus) + "   ·   %50 kalite + %50 şehir uyumu", muted);
+        GUILayout.Label("KAZANILAN ŞEHİR: " + match.FirstCitiesWon + " / " + match.SecondCitiesWon + "   (seçimi kazanılan şehir sayısı belirler)", caption);
         GUILayout.Space(8);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < MatchCityGenerator.CityCount; i++)
         {
             var row = match.ElectionResults[i];
-            string value = !row.Revealed ? "Not revealed" : row.Winner == PlayerRef.None ? "Runoff in progress" :
-                PlayerLabel(row.Winner) + " wins / " + row.FinalFirst.ToString("N0") + " : " + row.FinalSecond.ToString("N0");
+            string value = !row.Revealed ? "Açıklanmadı" : row.Winner == PlayerRef.None ? "Eşitlik çözülüyor" :
+                PlayerLabel(row.Winner) + " kazandı · " + row.FinalFirst.ToString("N0") + " : " + row.FinalSecond.ToString("N0");
             GUILayout.Label(FittedContent((i + 1) + ". " + CityLabel(i) + " — " + value, muted, 885), muted);
         }
         GUILayout.Space(6);
         if (match.Phase == MatchPhase.ElectionNightComplete)
-            GUILayout.Label(FittedContent("Election complete — " + PlayerLabel(match.ElectionWinner) + " wins. Victory celebration begins shortly.", greenCaption, 885), greenCaption);
+            GUILayout.Label(FittedContent("Seçim tamamlandı · " + PlayerLabel(match.ElectionWinner) + " kazandı. Kutlama başlıyor.", greenCaption, 885), greenCaption);
         else if (match.Phase == MatchPhase.CityResultDisplay)
-            GUILayout.Label(match.FinalizedElectionCities == 5 ? "All five winners locked. Election completes after this display." : "Next city count starts automatically after the timer.", muted);
+            GUILayout.Label(match.FinalizedElectionCities == MatchCityGenerator.CityCount ? "Tüm şehir sonuçları kesinleşti. Seçim tamamlanıyor." : "Süre dolduğunda sıradaki şehrin sayımı başlar.", muted);
         GUILayout.EndArea();
     }
-    private static string RunoffScoreLabel(int score, int status) => score >= 0 ? (score / 200.0).ToString("F3") + "/100" : status == 0 ? "pending" : status == 3 ? "timeout / no score" : status == 4 ? "no transcript" : "failed / no score";
+    private static string RunoffScoreLabel(int score, int status) => score >= 0 ? (score / 200.0).ToString("F3") + "/100" : status == 0 ? "bekleniyor" : status == 3 ? "zaman aşımı · puan yok" : status == 4 ? "metin yok" : "başarısız · puan yok";
 }

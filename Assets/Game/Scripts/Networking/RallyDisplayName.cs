@@ -7,7 +7,7 @@ public static class RallyDisplayName
     public const int MinLength = 2, MaxLength = 20;
     public static bool TryNormalize(string input, out string name, out string error)
     {
-        name = null; error = "Use 2–20 letters/numbers, spaces, apostrophes, hyphens, dots or underscores.";
+        name = null; error = "2–20 harf/rakam kullan. Boşluk, kesme işareti, tire, nokta ve alt çizgi kullanılabilir.";
         if (input == null || input.Length > 128) return false;
         string candidate;
         try { candidate = input.Trim().Normalize(NormalizationForm.FormC); }
@@ -22,6 +22,6 @@ public static class RallyDisplayName
         if (!hasLetterOrDigit) return false;
         name = candidate; error = null; return true;
     }
-    // Brackets cannot be entered by a player. The badge is the authoritative seat.
-    public static string Label(string name, int seat) => (string.IsNullOrEmpty(name) ? "Name pending" : name) + " [" + seat + "]";
+    // Cosmetic text only; authorization continues using the immutable PlayerRef.
+    public static string Label(string name, int seat) => string.IsNullOrEmpty(name) ? "İsim bekleniyor" : name;
 }

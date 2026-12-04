@@ -50,7 +50,7 @@ public static class RallyAudienceChecks
         Require(first.Earned == 1000 && model.Overall(0, 0) == 100 && model.CompleteStage(0, 0, Fixture(100, 100)) == null, "First Overall / duplicate donation.");
         model = new RallyAudienceState(MatchCityGenerator.Generate(new System.Random(71))[1], 34, progression, 1);
         var second = model.CompleteStage(0, 0, Fixture(0, 0));
-        Require(Math.Abs(model.Overall(0, 0) - 80) < .00001 && second.Earned >= 0 && second.Earned <= 1000, "80/20 update.");
+        Require(Math.Abs(model.Overall(0, 0) - 50) < .00001 && second.Earned >= 0 && second.Earned <= 1000, "equal-weight update.");
         var silent = model.CompleteStage(1, 1, null);
         Require(silent.Earned == 0 && silent.Quality == -1 && !model.HasOverall(1), "Silence fabricated Overall or money.");
         var lowConsistency = new RallyAudienceState(sampleCity, 33);
@@ -138,7 +138,7 @@ public static class RallyAudienceChecks
         Require(rpc.GetCustomAttribute<RpcAttribute>().Sources == RpcSources.StateAuthority &&
             rpc.GetParameters()[0].GetCustomAttribute<RpcTargetAttribute>() != null, "Donation receipt RPC is not Host-only / owner-targeted.");
         Require(AssetDatabase.LoadAssetAtPath<Shader>("Assets/Resources/RallyCrowd.shader") != null, "Crowd shader missing.");
-        Debug.Log("TASK6 CHECKS PASSED: 256 deterministic populations, exact city profiles, reactions, 6m endpoints, geometric decay, hard +10pp cap, Overall 80/20, consistency once, donations once, private state, locked 100-voter snapshots.");
+        Debug.Log("TASK6 CHECKS PASSED: 256 deterministic populations, exact city profiles, reactions, 6m endpoints, geometric decay, hard +10pp cap, Overall equal-weight, consistency once, donations once, private state, locked 100-voter snapshots.");
     }
     [MenuItem("Tools/Political Mayhem/Task 6/Build Windows development player")]
     public static void BuildWindows() => Build(BuildOptions.Development, "Builds/Task6/PoliticiansNeverLie.exe");

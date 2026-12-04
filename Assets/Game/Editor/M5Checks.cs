@@ -9,11 +9,11 @@ public static class M5Checks
     public static void Verify()
     {
         ActionPlanChecks.Verify();
-        if (MatchController.SpeechesPerCity != 2 || MatchController.SpeechSeconds != 90 ||
-            RallyTranscriptLedger.MaxSegments != 6 || RallySpeechHistory.Capacity != 10) throw new Exception("M5 bounds");
-        foreach (int end in new[] { 1, 15000, 60001, 75000, 89999, 90000 })
+        if (MatchController.SpeechesPerCity != 2 || MatchController.SpeechSeconds != 40 ||
+            RallyTranscriptLedger.MaxSegments != 3 || RallySpeechHistory.Capacity != 6) throw new Exception("M5 bounds");
+        foreach (int end in new[] { 1, 14999, 15000, 15001, 29999, 30000, 30001, 39999, 40000 })
         {
-            var ledger = new RallyTranscriptLedger("fixture", 4, 1, 100, 1, 2); ledger.Close(end);
+            var ledger = new RallyTranscriptLedger("fixture", 2, 1, 100, 1, 2); ledger.Close(end);
             int count = (end + 14999) / 15000;
             for (int i = 0; i < count; i++) foreach (int player in new[] { 1, 2 })
             {
@@ -34,8 +34,8 @@ public static class M5Checks
                 throw new Exception("Credits HUD geometry");
         }
         string ui = File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs");
-        if (!ui.Contains("GUILayout.Label(match.OwnPartyCredits.ToString(\"N0\") + \" PC\", heading)")) throw new Exception("HUD owner source");
-        Debug.Log("M5 PASS: two slots / 90 seconds; six independent STT segments, early tails, duplicate rejection; owner-only credits HUD at both resolutions; inherited gameplay and M1-M3 security regressions.");
+        if (!ui.Contains("GUILayout.Label(Dollars(match.OwnPartyCredits), cityHeading)")) throw new Exception("HUD owner source");
+        Debug.Log("M5 PASS: two slots / 40 seconds; three independent STT segments, early tails, duplicate rejection; owner-only credits HUD at both resolutions; inherited gameplay and M1-M3 security regressions.");
     }
     static string Output() { var a=Environment.GetCommandLineArgs(); int i=Array.IndexOf(a,"-m5Output"); if(i<0)throw new Exception("New output required"); return a[i+1]; }
     public static void Probe() { Verify(); Build(Output(), true, true); }

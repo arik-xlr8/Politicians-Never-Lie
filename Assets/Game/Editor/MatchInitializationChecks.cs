@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Fusion;
 using Fusion.Editor;
@@ -17,8 +17,8 @@ public static class MatchInitializationChecks
         for (int seed = 0; seed < 256; seed++)
         {
             var cities = MatchCityGenerator.Generate(new System.Random(seed));
-            Require(cities.Length == 5 && cities.Select(c => c.CityId).Distinct().Count() == 5,
-                "City order must be a permutation of all five cities.");
+            Require(cities.Length == 3 && cities.Select(c => c.CityId).Distinct().Count() == 3,
+                "City order must be a permutation of all three cities.");
             foreach (var city in cities)
             {
                 Require(city.Voters == MatchCityGenerator.Population(city.CityId), "Population changed.");
@@ -36,9 +36,9 @@ public static class MatchInitializationChecks
             NetworkObjectGuid.Parse(AssetDatabase.AssetPathToGUID(PrefabPath))).IsValid,
             "Match prefab must be registered in Fusion's prefab table.");
         Require(EditorBuildSettings.scenes.Any(s => s.enabled && s.path == ScenePath), "MainMenu is not in build scenes.");
-        Require(MatchController.LobbyCountdownSeconds == 5 && MatchController.PreparationSeconds == 15,
+        Require(MatchController.LobbyCountdownSeconds == 0 && MatchController.PreparationSeconds == 5,
             "Approved phase durations changed.");
-        Debug.Log("TASK1 CHECKS PASSED: 256 city orders / 1280 distributions, fixed populations, prefab baking/registration, build scene, durations.");
+        Debug.Log("TASK1 CHECKS PASSED: 256 city orders / 768 distributions, fixed populations, prefab baking/registration, build scene, durations.");
     }
 
     [MenuItem("Tools/Political Mayhem/Task 1/Build Windows verification player")]

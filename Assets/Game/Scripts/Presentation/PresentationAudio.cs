@@ -22,6 +22,7 @@ public sealed partial class PresentationAudio : MonoBehaviour
     public float VoiceGain => levels[0]*levels[1];
     public float Level(Bus bus)=>levels[(int)bus];
     public void SetLevel(Bus bus,float value) { levels[(int)bus]=Mathf.Clamp01(value);PlayerPrefs.SetFloat("PNL.Audio."+bus,levels[(int)bus]);RefreshMix(); }
+    public void ResetLevels(){for(int i=0;i<Defaults.Length;i++)SetLevel((Bus)i,Defaults[i]);}
     public AudioMixerGroup Group(Bus bus)=>groups[(int)bus];
     public bool HasClip(int id)=>id>=0&&id<clips.Length&&clips[id]!=null;
     AudioSource Source(string label,Bus bus,bool spatial=false)
@@ -45,11 +46,11 @@ public sealed partial class PresentationAudio : MonoBehaviour
         ambience.clip=clips[13];ambience.loop=true;celebration.clip=clips[11];celebration.loop=true;
     }
     float Gain(Bus bus)=>levels[0]*levels[(int)bus];
-    void Play(AudioSource s,int id,float volume,bool spatial,Vector3 at)
+    void Play(AudioSource s,int id,float strength,bool spatial,Vector3 at)
     {
         if(s==null||!HasClip(id))return;
-        var bus=sourceBuses[s];strengths[s]=Gain(bus)>0?volume/Gain(bus):0;
-        s.Stop();s.spatialBlend=spatial?1:0;s.transform.position=at;s.volume=volume;s.clip=clips[id];s.Play();
+        var bus=sourceBuses[s];strengths[s]=strength;
+        s.Stop();s.spatialBlend=spatial?1:0;s.transform.position=at;s.volume=strength*Gain(bus);s.clip=clips[id];s.Play();
         PlayedEvents++;ClipPlayCounts[id]++;
     }
     void RefreshMix()
@@ -57,10 +58,10 @@ public sealed partial class PresentationAudio : MonoBehaviour
     public void UI(int id=1)
     {
         if(id==0){if(Time.unscaledTime<hoverAt)return;hoverAt=Time.unscaledTime+.12f;}
-        Play(ui[uiIndex++%ui.Length],id,Gain(Bus.UI)*(id==0?.35f:.65f),false,Vector3.zero);
+        Play(ui[uiIndex++%ui.Length],id,id==0?.35f:.65f,false,Vector3.zero);
     }
-    public void Effect(int id,Vector3 at,float strength=1)=>Play(effects[effectIndex++%effects.Length],id,Gain(Bus.SFX)*strength*duck,true,at);
-    void Stinger(int id)=>Play(music,id,Gain(Bus.Music)*duck,false,Vector3.zero);
+    public void Effect(int id,Vector3 at,float strength=1)=>Play(effects[effectIndex++%effects.Length],id,strength*duck,true,at);
+    void Stinger(int id)=>Play(music,id,duck,false,Vector3.zero);
     void Loop(AudioSource source,float target,ref float gain)
     {
         gain=Mathf.MoveTowards(gain,target,Time.unscaledDeltaTime*.45f);source.volume=gain*Gain(Bus.Crowd);
@@ -70,6 +71,7 @@ public sealed partial class PresentationAudio : MonoBehaviour
     public void BindVoice(AudioSource source, float distanceGain=1) { source.outputAudioMixerGroup=Group(Bus.Voice);source.volume=VoiceGain*Mathf.Clamp01(distanceGain);source.priority=0; }
     public void ResetSession()
     {
+        SetSecretaryRingtone(false);
         foreach(var s in effects)s.Stop();reaction.Stop();music.Stop();ambience.Stop();celebration.Stop();
         ambientGain=celebrationGain=0;match=null;phase=null;milestone=0;reactionCode=0;receipt=-1;
         phone[0]=phone[1]=false;observed=false;

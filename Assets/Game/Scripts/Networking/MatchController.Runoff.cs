@@ -5,7 +5,7 @@ using Fusion;
 public sealed partial class MatchController
 {
     public const int RunoffSpeechSeconds = 30, ElectionResultDisplaySeconds = 8;
-    [Networked, Capacity(5)] public NetworkArray<ElectionFinalResult> ElectionResults => default;
+    [Networked, Capacity(MatchCityGenerator.CityCount)] public NetworkArray<ElectionFinalResult> ElectionResults => default;
     [Networked] public int FinalizedElectionCities { get; private set; }
     [Networked] public int FirstCitiesWon { get; private set; }
     [Networked] public int SecondCitiesWon { get; private set; }
@@ -102,7 +102,7 @@ public sealed partial class MatchController
     private void AdvanceElectionCity()
     {
         if (!HasStateAuthority || Phase != MatchPhase.CityResultDisplay || !PhaseTimer.Expired(Runner) || FinalizedElectionCities != ElectionCityIndex + 1) return;
-        if (FinalizedElectionCities == 5)
+        if (FinalizedElectionCities == MatchCityGenerator.CityCount)
         {
             ElectionWinner = FirstCitiesWon > SecondCitiesWon ? PlayerOne : PlayerTwo;
             PhaseTimer = TickTimer.None; Phase = MatchPhase.ElectionNightComplete; return;

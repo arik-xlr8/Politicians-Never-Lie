@@ -12,17 +12,17 @@ public partial class FusionLauncher
     {
         var view = HistoryView(SelectedHistorySpeech(historyOrdinal));
         if (!IsOwnView(view, runner.LocalPlayer.PlayerId)) return;
-        detailTitle = CityLabel(historyCity) + " / " + (historyCounter ? "Counterpropaganda " : "Stage speech ") + (historyOrdinal + 1);
+        detailTitle = CityLabel(historyCity) + " / " + (historyCounter ? "Karşı propagandam" : "Kürsü konuşmam");
         detailText = SpeechDetailText(view, transcript);
         detailScroll = Vector2.zero;
         ReleaseGameplayInput(); GUIUtility.keyboardControl = 0;
     }
     public static string SpeechDetailText(RallyEvaluationView view, bool transcript)
     {
-        return transcript ? (view.partialTranscript ? "PARTIAL TRANSCRIPT / TURN SKIPPED\n\n" : "COMPLETE CONFIRMED TRANSCRIPT\n\n") +
-            (string.IsNullOrEmpty(view.text) ? "No recognized words available." : view.text) :
-            (view.summary ?? "No explanation available.") + "\n\n" + string.Join("\n\n", Enumerable.Range(0, 6).Select(i =>
-                Axes[i] + ": " + (view.reasons != null && view.reasons.Length == 6 ? view.reasons[i] : "Not available")));
+        return transcript ? (view.partialTranscript ? "KISMİ METİN · TUR GEÇERSİZ\n\n" : "ONAYLANMIŞ KONUŞMA METNİ\n\n") +
+            (string.IsNullOrEmpty(view.text) ? "Algılanmış bir konuşma bulunmuyor." : view.text) :
+            (view.summary ?? "Açıklama bulunmuyor.") + "\n\n" + string.Join("\n\n", Enumerable.Range(0, 6).Select(i =>
+                Axes[i] + ": " + (view.reasons != null && view.reasons.Length == 6 ? view.reasons[i] : "Mevcut değil")));
     }
     private void CloseDetail()
     {

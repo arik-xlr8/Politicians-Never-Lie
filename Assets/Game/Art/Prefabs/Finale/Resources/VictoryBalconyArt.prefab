@@ -136,7 +136,7 @@ GameObject:
   - component: {fileID: 7022212458202465596}
   - component: {fileID: 6581805991215413978}
   m_Layer: 0
-  m_Name: THE PEOPLE HAVE SPOKEN
+  m_Name: HALK KARARINI VERDİ
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -214,7 +214,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 571907672165701001}
-  m_Text: THE PEOPLE HAVE SPOKEN
+  m_Text: HALK KARARINI VERDİ
   m_OffsetZ: 0
   m_CharacterSize: 0.055
   m_LineSpacing: 1

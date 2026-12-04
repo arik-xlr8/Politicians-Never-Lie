@@ -1,3 +1,5 @@
+> **Phase 1.5 current runtime:** OpenAI Responses replaces all local LLM inference. See `Backend/PoliticalAI/OpenAI/README.md` and `PHASE_1_5_OPENAI_API_MIGRATION_VERIFICATION.md`. Earlier provider/setup descriptions below are historical; do not start Ollama for this version.
+
 # Strategic Commander — MCP and local technical retrieval
 
 `POST /api/commander/ask` discovers tools from this application's `/mcp` endpoint

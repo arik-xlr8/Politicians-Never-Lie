@@ -93,12 +93,11 @@ public sealed partial class MatchController
         var receipt = audienceTurn.CompleteStage(CurrentSpeechIndex, player, record.Result);
         if (receipt == null) return;
         audienceState = audienceTurn; audienceTurn = null;
-        var previous = player == 0 ? FirstOverall : SecondOverall;
         var value = new RallyPublicOverall { Established = audienceState.HasOverall(player),
             Communist = (float)audienceState.Overall(player, 0), Capitalist = (float)audienceState.Overall(player, 1),
             Liberal = (float)audienceState.Overall(player, 2), Socialist = (float)audienceState.Overall(player, 3),
             Democrat = (float)audienceState.Overall(player, 4), Fascist = (float)audienceState.Overall(player, 5),
-            LastQuality = receipt.Quality, CompletedSpeeches = previous.CompletedSpeeches + 1 };
+            LastQuality = receipt.Quality, CompletedSpeeches = audienceState.ValidSpeechCount(player) };
         if (player == 0) FirstOverall = value; else SecondOverall = value;
         PlayerRef owner = player == 0 ? PlayerOne : PlayerTwo;
         if (owner == Runner.LocalPlayer) ReceiveDonation(receipt);

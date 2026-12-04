@@ -41,6 +41,30 @@ public sealed class RallyMicrophone : MonoBehaviour
         int i = Array.IndexOf(names, selectedDevice);
         selectedDevice = i + 1 < names.Length ? names[i + 1] : null;
     }
+    private readonly MicrophoneRoutingGate routing = new MicrophoneRoutingGate();
+    public bool IsMuted => routing.Muted;
+    public void SetMuted(bool value)
+    {
+        if(value==IsMuted)return;
+        // Read the actual write cursor at BOTH edges; never replay microphone
+        // samples collected between Update and a UI click when unmuting.
+        if(IsCapturing && !suppressMicrophone)
+        {
+            try { lastPosition=Math.Max(lastPosition,Microphone.GetPosition(device)); }
+            catch
+            {
+                // Fail closed on an unavailable unmute cursor; do not admit
+                // samples recorded while muted because the poll failed.
+                if(!value){LastError="Microphone cursor unavailable; retry unmute.";return;}
+            }
+        }
+        routing.SetMuted(value,lastPosition);
+        voiceOffset=lastPosition;
+        if(voiceSamples!=null)Array.Clear(voiceSamples,0,voiceSamples.Length);
+        GetComponent<RallyVoice>()?.LocalMuteChanged(value);
+        GetComponent<BalconyVoice>()?.LocalMuteChanged(value);
+    }
+    public void ResetMuteForSession() { SetMuted(false); routing.ResetSession(); }
     private bool suppressMicrophone;
     private int voiceOffset;
     private float[] voiceSamples;
@@ -49,7 +73,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     // stops or advances STT's microphone/segment cursor. Called on the main thread.
     public bool ReadVoiceFrame(float[] destination)
     {
-        if (!IsCapturing || match == null || !match.SpeechWindowOpen ||
+        if (IsMuted || !IsCapturing || match == null || !match.SpeechWindowOpen ||
             destination == null || destination.Length != RallyVoice.FrameSamples) return false;
         int frames = rate / 10;
         if (frames <= 0 || channels < 1) return false;
@@ -90,7 +114,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         var current = launcher.ActiveMatch;
         if (current != match)
         {
-            StopCaptureAndDiscard(); match = current;
+            StopCaptureAndDiscard(); ResetMuteForSession(); match = current;
         }
         if (match == null || !match.IsUsable || match.Phase == MatchPhase.Cancelled)
         { if (windowStarted) StopCaptureAndDiscard(); CheckHealth(); return; }
@@ -148,7 +172,7 @@ public sealed class RallyMicrophone : MonoBehaviour
     {
         windowStarted = true; captureStopped = sealedStream = readyCue = false;
         queued = submitted = lastPosition = 0; failure = TranscriptStatus.Pending;
-        voiceOffset = 0;
+        voiceOffset = 0; routing.BeginWindow();
         LatestConfirmed = LastError = ""; LastLatency = 0;
         wordHistory.Clear();
         ticket = match.CaptureTicket; session = match.TranscriptSession.ToString();
@@ -181,8 +205,10 @@ public sealed class RallyMicrophone : MonoBehaviour
         int from = Math.Max(0, (audioStart - captureStartMs) * rate / 1000);
         int to = Math.Min(lastPosition, Math.Max(0, (audioEnd - captureStartMs) * rate / 1000));
         if (clip != null && !clip.GetData(samples, 0)) throw new InvalidOperationException("Microphone audio read failed.");
+        int permitted = to > from && samples != null ? routing.Mask(samples, channels, from, to) : 0;
         jobs.Enqueue(new Job { Index = queued++, EndMs = endMs, AudioStartMs = audioStart,
-            Wav = to > from ? TranscriptAudio.Wav(samples, channels, rate, from, to) : null });
+            Wav = permitted > 0 ? TranscriptAudio.Wav(samples, channels, rate, from, to) : null });
+        if(samples!=null)Array.Clear(samples,0,samples.Length);
     }
 
     private IEnumerator Recognize(Job job)
@@ -283,7 +309,7 @@ public sealed class RallyMicrophone : MonoBehaviour
         if (activeWav != null) Array.Clear(activeWav, 0, activeWav.Length);
         activeWav = null;
         foreach (var job in jobs) if (job.Wav != null) Array.Clear(job.Wav, 0, job.Wav.Length);
-        jobs.Clear(); ReleaseClip(); windowStarted = false;
+        jobs.Clear(); ReleaseClip(); routing.BeginWindow(); windowStarted = false;
         wordHistory.Clear();
         CaptureStatus = "Not recording";
     }

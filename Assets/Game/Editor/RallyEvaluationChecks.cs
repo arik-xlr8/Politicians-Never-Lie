@@ -17,7 +17,7 @@ public static class RallyEvaluationChecks
         try
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("tr-TR");
-            Require(Math.Abs(RallyAIResult.ReadyLatency("{\"ready\":true,\"model\":\"llama3.1:8b\",\"criticalTimeoutSeconds\":120,\"worstPairSeconds\":8.71}") - 8.71f) < .001f,
+            Require(Math.Abs(RallyAIResult.ReadyLatency("{\"ready\":true,\"provider\":\"openai\",\"model\":\"test-openai-model\",\"criticalTimeoutSeconds\":120,\"worstPairSeconds\":8.71}") - 8.71f) < .001f,
                 "Turkish locale broke readiness parsing.");
         }
         finally { System.Threading.Thread.CurrentThread.CurrentCulture = culture; }
@@ -28,7 +28,7 @@ public static class RallyEvaluationChecks
         var reasons = new JObject(); foreach (var key in RallyAIResult.IdeologyNames) reasons[key] = "TEST FIXTURE ONLY";
         var root = new JObject { ["identity"] = JObject.FromObject(id), ["qualityScores"] = criteria,
             ["ideologyScores"] = ideologies, ["ideologyReasons"] = reasons, ["speechEffectiveness"] = 60,
-            ["summary"] = "TEST FIXTURE ONLY", ["model"] = "llama3.1:8b", ["isMock"] = false,
+            ["summary"] = "TEST FIXTURE ONLY", ["provider"] = "openai", ["model"] = "test-openai-model", ["isMock"] = false,
             ["latencySeconds"] = 1, ["inferenceSeconds"] = .8, ["final"] = false };
         var result = RallyAIResult.Parse(root.ToString(), id);
         Require(result.Quality == 60 && result.Ideologies.All(s => s == 40), "Scores changed.");

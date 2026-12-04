@@ -27,10 +27,10 @@ public static partial class RallyVisualPhase2Build
         var final = new ElectionFinalResult { Revealed = true, Population = 10000, FinalFirst = 6000, FinalSecond = 4000, Winner = PlayerRef.FromIndex(0) };
         var revealed = ElectionTelevisionState.Format("Konya", 10000, "A", "B", default, final, "FINAL", 1, 0);
         Require(revealed.FirstVotes == 6000 && revealed.SecondVotes == 4000 && revealed.Counted == 10000 && revealed.Fraction == 1, "TV failed authorized final switch");
-        for (int current = 0; current < 5; current++) for (int index = current + 1; index < 5; index++)
-            Require(ElectionTelevisionState.CityStatus(index, current, final, "SECRET WINNER") == "NOT REVEALED", "TV exposed future city");
+        for (int current = 0; current < MatchCityGenerator.CityCount; current++) for (int index = current + 1; index < MatchCityGenerator.CityCount; index++)
+            Require(ElectionTelevisionState.CityStatus(index, current, final, "SECRET WINNER") == "AÇIKLANMADI", "TV exposed future city");
         final.Winner = PlayerRef.None;
-        Require(ElectionTelevisionState.CityStatus(0, 0, final, "") == "TIE / RUNOFF", "TV declared winner before runoff");
+        Require(ElectionTelevisionState.CityStatus(0, 0, final, "") == "EŞİTLİK KONUŞMASI", "TV declared winner before runoff");
         var room = AssetDatabase.LoadAssetAtPath<GameObject>(RoomPath); Require(room != null, "Room missing");
         Require(room.GetComponentsInChildren<NetworkBehaviour>(true).Length == 0 && room.GetComponentsInChildren<NetworkObject>(true).Length == 0, "Networked decoration");
         Require(room.GetComponentsInChildren<Collider>(true).Length == 0 && room.GetComponentsInChildren<Camera>(true).Length == 0 && room.GetComponentsInChildren<Animator>(true).Length == 0, "Visual room introduced collision/camera/animation system");
@@ -39,7 +39,7 @@ public static partial class RallyVisualPhase2Build
         foreach (var text in room.GetComponentsInChildren<Text>()) Require(!text.supportRichText && !text.raycastTarget && text.font != null, "Unsafe or missing TV text");
         var presenter = room.GetComponent<ElectionRoomPresentation>(); Require(presenter.Handsets.Length == 2 && presenter.Handsets.All(t => t != null && t.name == "Phone Handset"), "Imported separate receivers missing");
         foreach (var renderer in room.GetComponentsInChildren<Renderer>()) foreach (var mat in renderer.sharedMaterials) Require(mat != null && mat.shader != null && mat.shader.isSupported, "Missing material");
-        Require(File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs").Contains("match.InElectionRoom && !gameplayCaptured) DrawElectionCard()"), "Approved FPS TV visibility gate missing");
+        Require(File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs").Contains("match.InElectionRoom && !electionUiHidden && !gameplayCaptured) DrawElectionCard()"), "Approved FPS TV visibility gate missing");
         string source = File.ReadAllText("Assets/Game/Scripts/Presentation/ElectionTelevisionState.cs");
         foreach (string forbidden in new[] { "cityVoteSnapshots", "phoneLedger", "OwnPartyCredits", "OwnPhonePurchased", "adjustedCityResults", "politicalProgress" }) Require(!source.Contains(forbidden), "TV reads private data");
         Debug.Log("VISUAL2 CHECKS PASS: " + samples + " partial-count cases; zero-count, revealed final, future poisoned records, unresolved tie; noninteractive camera-free TV; two real handset meshes; no new colliders/network objects; one shadowless light.");

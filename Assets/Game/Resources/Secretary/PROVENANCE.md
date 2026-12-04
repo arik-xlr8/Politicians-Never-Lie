@@ -1,0 +1,7 @@
+# Secretary assets â€” Phase 5C
+
+- `portrait.png`: original fictional adult character generated for this project with the built-in OpenAI imagegen tool on 2026-12-04. No reference photo, real person or existing copyrighted character used. User-requested magenta blouse, polished illustrated portrait. Not claimed to be CC0 or an exclusive copyrighted work. Generated output may be used subject to the service terms; no third-party source license imported.
+- Tool output: `01a21e89-8775-71f1-b8c9-db57e804d1e6/exec-f063050b-46f9-4c55-a8c9-14502fe5d2ab.png`.
+- Prompt: Original fictional adult woman in her early thirties, stylish magenta professional blouse, well-groomed dark chestnut wavy shoulder-length hair, elegant restrained makeup, confident expressive face with a playful knowing smile. Polished illustrated semi-realistic game portrait, warm pale mauve backdrop, soft light, readable at 150px. No text, logos, real-person likeness or existing character.
+- `ringtone.wav`: original deterministic 3-second PCM mono double-ring synthesized specifically for this project (660/880Hz sine tones with short smooth attack/release). No samples or third-party recording. Routes to the existing UI mixer and Master/UI user levels. No crowd/voice assets modified.
+- Both are local presentation assets, never sent to the AI backend. The same portrait is used in the on-demand Secretary header and incoming-call panel.

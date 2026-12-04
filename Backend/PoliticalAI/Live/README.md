@@ -1,3 +1,5 @@
+> **Phase 1.5 current runtime:** OpenAI Responses replaces all local LLM inference. See `Backend/PoliticalAI/OpenAI/README.md` and `PHASE_1_5_OPENAI_API_MIGRATION_VERIFICATION.md`. Earlier provider/setup descriptions below are historical; do not start Ollama for this version.
+
 # M1 live-state bridge
 
 M1 is read-only. It adds no agent UI, tool execution, approval flow or gameplay inference. The existing CommanderService and BM25 index are retained. Knowledge content is still explicitly marked technical TEST DATA; game-rule completion belongs to M2.

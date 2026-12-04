@@ -57,7 +57,7 @@ public partial class FusionLauncher
         if (phase == MatchPhase.Cancelled || (invalid && (phase == MatchPhase.RoleTransition || phase == MatchPhase.AwaitingFinalEvaluation))) return WarningRed;
         switch (phase)
         {
-            case MatchPhase.CityPreparation: case MatchPhase.RallyComplete: return WarmAmber;
+            case MatchPhase.CityPreparation: case MatchPhase.SpeechPreparation: case MatchPhase.RallyComplete: return WarmAmber;
             case MatchPhase.RallySpeech: case MatchPhase.CityReadyCountdown: return RoleGreen;
             case MatchPhase.AwaitingFinalEvaluation: case MatchPhase.RoleTransition: return RoleBlue;
             case MatchPhase.WaitingForBothPlayersReady: return ready ? RoleGreen : MutedInk;
@@ -69,14 +69,14 @@ public partial class FusionLauncher
     public const float HudWidth = 1280, HudHeight = 720;
     public static Rect HudHeader => new Rect(24, 20, 1232, 90);
     // Independent city/role cards, private local credits and the compact timer.
-    public static Rect HudCityCard => new Rect(24, 20, 270, 90);
-    public static Rect HudRoleCard => new Rect(310, 20, 380, 90);
-    public static Rect HudTimerCard => new Rect(1108, 20, 148, 102);
-    public static Rect HudCreditsCard => new Rect(932, 20, 160, 102);
-    public static Rect HudAssistantButton => new Rect(706, 36, 210, 58);
-    public static Rect TimerHeadingRect => new Rect(HudTimerCard.x + 10, HudTimerCard.y + 8, 128, 34);
-    public static Rect TimerDigitsRect => new Rect(HudTimerCard.x + 47, HudTimerCard.y + 48, 86, 40);
-    public static Rect TimerClockRect => new Rect(TimerDigitsRect.x - 32, TimerDigitsRect.center.y - 12, 24, 24);
+    public static Rect HudCityCard => new Rect(24, 20, 238, 70);
+    public static Rect HudRoleCard => new Rect(278, 20, 328, 70);
+    public static Rect HudTimerCard => new Rect(1124, 20, 132, 80);
+    public static Rect HudCreditsCard => new Rect(976, 20, 132, 80);
+    public static Rect HudAssistantButton => new Rect(622, 32, 154, 46);
+    public static Rect TimerHeadingRect => new Rect(HudTimerCard.x + 10, HudTimerCard.y + 8, 112, 28);
+    public static Rect TimerDigitsRect => new Rect(HudTimerCard.x + 40, HudTimerCard.y + 39, 80, 32);
+    public static Rect TimerClockRect => new Rect(TimerDigitsRect.x - 28, TimerDigitsRect.center.y - 10, 20, 20);
     public static Rect HudCityProfile => new Rect(24, 128, 270, 310);
     public static Rect HudOverall => new Rect(24, 450, 270, 156);
     public static Rect HudContent => new Rect(310, 128, 946, 466);
@@ -94,11 +94,11 @@ public partial class FusionLauncher
         GUIUtility.keyboardControl = 0;
     }
     private void TogglePanel(RallyHudPanel panel) => SelectPanel(selectedPanel == panel ? RallyHudPanel.None : panel);
-    private string PlayerLabel(PlayerRef player) => player == PlayerRef.None ? "Waiting for player" :
-        (match != null && match.IsUsable ? match.DisplayLabelFor(player) : "Name pending") +
-        (runner != null && player == runner.LocalPlayer ? " (you)" : "");
-    private string CityLabel(int index) => match != null && match.IsUsable && match.CitiesGenerated && index >= 0 && index < 5 ?
-        MatchCityGenerator.CityName(match.Cities[index].CityId) : "City selection pending";
+    private string PlayerLabel(PlayerRef player) => player == PlayerRef.None ? "Oyuncu bekleniyor" :
+        (match != null && match.IsUsable ? match.DisplayLabelFor(player) : "İsim bekleniyor") +
+        (runner != null && player == runner.LocalPlayer ? " (sen)" : "");
+    private string CityLabel(int index) => match != null && match.IsUsable && match.CitiesGenerated && index >= 0 && index < MatchCityGenerator.CityCount ?
+        MatchCityGenerator.CityName(match.Cities[index].CityId) : "Şehirler belirleniyor";
     private static string Brief(string text, int limit = 100) => string.IsNullOrWhiteSpace(text) ? "" :
         text.Length <= limit ? text : text.Substring(0, limit - 1) + "…";
 
@@ -106,31 +106,32 @@ public partial class FusionLauncher
     {
         switch (phase)
         {
-            case MatchPhase.Lobby: return "Lobby";
-            case MatchPhase.StartingCountdown: return "Match starting";
-            case MatchPhase.CityPreparation: return "Preparation";
-            case MatchPhase.RallySpeech: return "Live rally";
-            case MatchPhase.AwaitingFinalEvaluation: return "Waiting for evaluation";
-            case MatchPhase.RoleTransition: return "Review your speech";
-            case MatchPhase.RallyComplete: return "City summary";
-            case MatchPhase.WaitingForBothPlayersReady: return "Ready for next city";
-            case MatchPhase.CityReadyCountdown: return "Next city countdown";
+            case MatchPhase.Lobby: return "Lobi";
+            case MatchPhase.StartingCountdown: return "Maç başlıyor";
+            case MatchPhase.CityPreparation: return "Hazırlık";
+            case MatchPhase.SpeechPreparation: return "HAZIRLAN!";
+            case MatchPhase.RallySpeech: return "Miting";
+            case MatchPhase.AwaitingFinalEvaluation: return "Değerlendirme bekleniyor";
+            case MatchPhase.RoleTransition: return "Konuşma incelemesi";
+            case MatchPhase.RallyComplete: return "Şehir özeti";
+            case MatchPhase.WaitingForBothPlayersReady: return "Sonraki şehre hazır";
+            case MatchPhase.CityReadyCountdown: return "Sonraki şehir";
             case MatchPhase.ElectionNightPending: return "Seçim gecesi hazırlanıyor";
-            case MatchPhase.ElectionCounting: return "Live vote count";
-            case MatchPhase.RunoffSpeech: return "Runoff speech";
+            case MatchPhase.ElectionCounting: return "Canlı oy sayımı";
+            case MatchPhase.RunoffSpeech: return "Eşitlik konuşması";
             case MatchPhase.RunoffEvaluation: return "Konuşma değerlendiriliyor";
-            case MatchPhase.CityResultDisplay: return "City winner";
-            case MatchPhase.ElectionNightComplete: return "Election complete";
-            case MatchPhase.VictoryAnnouncement: return "Match winner";
-            case MatchPhase.BalconySpeech: return "Balcony speech";
+            case MatchPhase.CityResultDisplay: return "Şehir kazananı";
+            case MatchPhase.ElectionNightComplete: return "Seçim tamamlandı";
+            case MatchPhase.VictoryAnnouncement: return "Seçim galibi";
+            case MatchPhase.BalconySpeech: return "Balkon konuşması";
             case MatchPhase.WarehouseFinalPending: return "Finale hazırlanılıyor";
-            case MatchPhase.WarehouseInteraction: return "Warehouse finale";
-            case MatchPhase.WarehouseAction: return "Theatrical finale";
-            case MatchPhase.MatchComplete: return "Match complete";
+            case MatchPhase.WarehouseInteraction: return "Depo finali";
+            case MatchPhase.WarehouseAction: return "Son perde";
+            case MatchPhase.MatchComplete: return "Maç tamamlandı";
             case MatchPhase.PhoneSpendingPending: return "Telefonlar hazırlanıyor";
-            case MatchPhase.PhoneSpending: return "Private phone time";
-            case MatchPhase.CityResultPending: return "Result pending";
-            default: return "Match cancelled";
+            case MatchPhase.PhoneSpending: return "Özel telefon görüşmesi";
+            case MatchPhase.CityResultPending: return "Sonuç bekleniyor";
+            default: return "Maç iptal edildi";
         }
     }
     private void EnsureHudStyles()
@@ -169,15 +170,16 @@ public partial class FusionLauncher
         var shadow = new Color(.15f, .20f, .23f, .08f);
         panelShadow = SurfaceStyle(shadow, shadow);
         heading = new GUIStyle(hudSkin.label) { fontSize = 24, fontStyle = FontStyle.Bold };
-        cityHeading = new GUIStyle(heading) { normal = { textColor = CityBlue } };
-        roleHeading = new GUIStyle(hudSkin.label) { fontSize = 18, fontStyle = FontStyle.Bold, wordWrap = false };
-        headerPadding = new GUIStyle { padding = new RectOffset(18, 18, 12, 10) };
+        cityHeading = new GUIStyle(heading) { fontSize = 20 };
+        cityHeading = new GUIStyle(cityHeading) { normal = { textColor = CityBlue } };
+        roleHeading = new GUIStyle(hudSkin.label) { fontSize = 15, fontStyle = FontStyle.Bold, wordWrap = false, padding = new RectOffset(), alignment = TextAnchor.MiddleLeft };
+        headerPadding = new GUIStyle { padding = new RectOffset(12, 12, 7, 7) };
         caption = new GUIStyle(hudSkin.label) { fontSize = 14, fontStyle = FontStyle.Bold, normal = { textColor = Accent } };
         muted = new GUIStyle(hudSkin.label) { fontSize = 14, normal = { textColor = MutedInk } };
-        headerNameStyle = new GUIStyle(muted) { wordWrap = false };
+        headerNameStyle = new GUIStyle(muted) { fontSize = 12, wordWrap = false, padding = new RectOffset(), alignment = TextAnchor.MiddleLeft };
         overallText = new GUIStyle(hudSkin.label) { fontSize = 13, wordWrap = false, padding = new RectOffset() };
         overallNote = new GUIStyle(overallText) { fontSize = 12, normal = { textColor = MutedInk } };
-        timerStyle = new GUIStyle(heading) { fontSize = 32, alignment = TextAnchor.MiddleRight, wordWrap = false, padding = new RectOffset() };
+        timerStyle = new GUIStyle(heading) { fontSize = 26, alignment = TextAnchor.MiddleRight, wordWrap = false, padding = new RectOffset() };
         phaseCaption = new GUIStyle(caption) { fontSize = 13, wordWrap = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset() };
         ideologyText = Enumerable.Range(0, 6).Select(i => TextColorStyle(hudSkin.label, IdeologyColor(i))).ToArray();
         ideologyCompact = Enumerable.Range(0, 6).Select(i => TextColorStyle(overallText, IdeologyColor(i))).ToArray();
@@ -207,8 +209,8 @@ public partial class FusionLauncher
     {
         if (string.IsNullOrEmpty(id)) return 0;
         if (id == "leave-session" || id == "leave-connection") return 5;
-        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready" || id == "assistant-cancel" || id == "plan-reject" || id == "plan-back") return 4;
-        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id == "plan-approve" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
+        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready" || id == "assistant-cancel" || id == "plan-reject" || id == "secretary-reject" || id == "plan-back") return 4;
+        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id == "plan-approve" || id == "secretary-approve" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
         if (id == "create-room" || id == "join-room" || id == "panel-results" || id == "panel-economy" || id == "panel-summary" || id == "assistant-open" || id == "assistant-ask") return 1;
         if (id.StartsWith("history-", StringComparison.Ordinal) || id == "panel-overall" || id == "panel-debug" ||
             id == "end-speech" || id == "retry-ai" || id == "microphone-select" || id == "reset-performance" || id == "assistant-evidence") return 3;
@@ -330,7 +332,7 @@ public partial class FusionLauncher
     }
     private GUIContent OverallName(PlayerRef player, float width)
     {
-        string label = "[" + (player == match.PlayerOne ? 1 : 2) + "] " + match.DisplayNameFor(player);
+        string label = match.DisplayNameFor(player);
         var content = FittedContent(label, overallText, width);
         content.tooltip = PlayerLabel(player); return content;
     }
@@ -383,32 +385,35 @@ public partial class FusionLauncher
                     SelectPanel(RallyHudPanel.SpeechResults);
                 }
                 if (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.WaitingForBothPlayersReady ||
-                    match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.ElectionNightPending || match.Phase == MatchPhase.ElectionCounting || match.InVictory)
+                    match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.Cancelled || match.Phase == MatchPhase.ElectionNightPending || match.InVictory)
                     SelectPanel(RallyHudPanel.None);
             }
+            InitializeElectionView();
+            if(secretaryCallVisible){GUI.enabled=oldEnabled;DrawSecretaryCall();return;}
             if (IsPregameUI) { if (selectedPanel == RallyHudPanel.Assistant) DrawAssistant(); else DrawLobbyCard(); return; }
             GUI.enabled = oldEnabled && !DetailOpen;
-            DrawHudHeader(); DrawHudFooter(); DrawCityProfile(); DrawOverallBox();
-            if (!gameplayCaptured && GUI.Button(HudAssistantButton, "AI Campaign\nAssistant", primaryButton)) TogglePanel(RallyHudPanel.Assistant);
+            if(!electionUiHidden || !match.InElectionRoom) { DrawHudHeader(); DrawHudFooter(); DrawCityProfile(); DrawOverallBox(); DrawMicrophoneToggle(); DrawAudioToggle(); }
+            else GUI.Label(new Rect(24,670,800,30), match.PhoneWindowOpen ? PhonePrompt() : "Tab · Menüyü aç", caption);
+            if (!electionUiHidden && !gameplayCaptured && Time.frameCount > uiToggleFrame && GUI.Button(HudAssistantButton, "Sekreter", primaryButton)) TogglePanel(RallyHudPanel.Assistant);
             if (phoneMenuOpen) DrawPhoneMenu();
             else if (showDebug) DrawDebugPanel();
             else if (selectedPanel != RallyHudPanel.None) DrawSecondaryPanel();
             else if (match.Phase == MatchPhase.WarehouseInteraction && !gameplayCaptured) DrawWarehouseCard();
             else if (!match.InWarehouse && match.InVictory && !(match.InBalcony && gameplayCaptured)) DrawVictoryCard();
-            else if (match.InElectionRoom && !gameplayCaptured) DrawElectionCard();
+            else if (match.InElectionRoom && !electionUiHidden && !gameplayCaptured) DrawElectionCard();
             else if (match.Phase == MatchPhase.Lobby) DrawLobbyCard();
-            else if (match.Phase == MatchPhase.RallyComplete || match.Phase == MatchPhase.WaitingForBothPlayersReady ||
-                match.Phase == MatchPhase.CityReadyCountdown || match.Phase == MatchPhase.ElectionNightPending) DrawCityGate();
+            else if (match.TransitionReadyOpen || match.Phase == MatchPhase.ElectionNightPending) DrawCityGate();
             else if (match.Phase == MatchPhase.Cancelled)
             {
-                Card(HudContent); GUILayout.Label("MATCH CANCELLED", warningCaption);
-                GUILayout.Label("No winner has been decided.", heading);
+                Card(HudContent); GUILayout.Label("MAÇ İPTAL EDİLDİ", warningCaption);
+                GUILayout.Label("Kazanan belirlenmedi.", heading);
                 GUILayout.Label(PlayerStatusText.Cancellation(match.CancellationReason.ToString()));
-                GUILayout.Label("Leave this session to create or join another room.", muted); GUILayout.EndArea();
+                GUILayout.Label("Yeni bir oda için bu oturumdan ayrılın.", muted); GUILayout.EndArea();
             }
             if (gameplayCaptured) GUI.Label(new Rect(634, 348, 20, 24), "+");
             DrawNameTooltip();
             DrawWarehouseFade();
+            DrawSecretaryFeedback();
             if (DetailOpen) DrawDetailModal();
         }
         finally { GUI.skin = oldSkin; GUI.matrix = oldMatrix; GUI.color = oldColor; GUI.enabled = oldEnabled; }
@@ -419,7 +424,7 @@ public partial class FusionLauncher
         if(pregameAudio){DrawPregameAudio();return;}
         BeginPregame();
         GUILayout.Label("POLITICIANS NEVER LIE", pregameHeading);
-        GUILayout.Label(locallyCancelled ? "Session ended" : "A campaign starts with two voices.", pregameLabel);
+        GUILayout.Label(locallyCancelled ? "Oturum sona erdi" : "Bir kampanya, iki sesle başlar.", pregameLabel);
         if (deployment != null && deployment.Packaged)
         {
             GUILayout.Label(deployment.Message, pregameLabel);
@@ -429,16 +434,16 @@ public partial class FusionLauncher
         if (!string.IsNullOrEmpty(error)) GUILayout.Label(PlayerStatusText.ConnectionError(error), pregameLabel);
         GUILayout.Label(connecting ? "Odaya bağlanılıyor..." : runner != null ? "Oda hazırlanıyor..." : "Oluşturmak veya katılmak için bir oda seçin.", pregameLabel);
         bool prior = GUI.enabled; GUI.enabled = !connecting && !stopping && runner == null;
-        GUILayout.Space(10); GUILayout.Label("Player Name", pregameLabel);
+        GUILayout.Space(10); GUILayout.Label("Oyuncu Adı", pregameLabel);
         GUI.SetNextControlName("player-name"); playerName = GUILayout.TextField(playerName, 128, GUILayout.Height(40));
-        GUILayout.Label("2-20 characters / Turkish letters supported", pregameLabel);
-        GUILayout.Space(8); GUILayout.Label("Room name", pregameLabel);
+        GUILayout.Label("2–20 karakter · Türkçe harfler kullanılabilir", pregameLabel);
+        GUILayout.Space(8); GUILayout.Label("Oda Adı", pregameLabel);
         GUI.SetNextControlName("room-name"); roomName = GUILayout.TextField(roomName, 64, GUILayout.Height(40));
-        if (ActionButton("Create room / Host", "create-room")) StartConnection(GameMode.Host);
-        if (ActionButton("Join room / Client", "join-room")) StartConnection(GameMode.Client);
+        if (ActionButton("Oda Oluştur", "create-room")) StartConnection(GameMode.Host);
+        if (ActionButton("Odaya Katıl", "join-room")) StartConnection(GameMode.Client);
         GUI.enabled = prior; GUILayout.Space(12); DrawMicrophoneSetup();
-        if(ActionButton("Audio settings", "audio-settings"))pregameAudio=true;
-        if (runner != null && ActionButton("Leave session", "leave-connection", !stopping)) LeaveSession();
+        if(ActionButton("Ses Ayarları", "audio-settings"))pregameAudio=true;
+        if (runner != null && ActionButton("Oturumdan Ayrıl", "leave-connection", !stopping)) LeaveSession();
         DrawPregameDiagnostics();
         EndPregame();
         DrawSetupDiagnosticOverlay();
@@ -446,72 +451,72 @@ public partial class FusionLauncher
     private void DrawMicrophoneSetup()
     {
         var label = IsPregameUI ? pregameLabel : muted;
-        GUILayout.Label("Input / " + (rallyMicrophone?.SelectedMicrophone ?? "Windows default"), label);
+        GUILayout.Label("Mikrofon · " + MicrophoneDeviceLabel(rallyMicrophone?.SelectedMicrophone), label);
         GUILayout.Label(MicrophoneSummary(), label);
-        if (ActionButton("Change microphone", "microphone-select", rallyMicrophone != null && !rallyMicrophone.IsCapturing)) rallyMicrophone.CycleMicrophone();
+        if (ActionButton("Mikrofon Seç", "microphone-select", rallyMicrophone != null && !rallyMicrophone.IsCapturing)) rallyMicrophone.CycleMicrophone();
     }
     private string MicrophoneSummary()
     {
         if (rallyMicrophone == null) return "Mikrofon hazırlanıyor...";
+        if (rallyMicrophone.IsMuted) return "Mikrofon kapalı · Ses ve konuşma kaydı susturuldu";
+        if (match != null && match.IsUsable && match.Phase == MatchPhase.SpeechPreparation) return "HAZIRLAN! · Konuşma kaydı henüz başlamadı";
         return PlayerStatusText.Microphone(rallyMicrophone.CaptureStatus, rallyMicrophone.ServiceStatus, rallyMicrophone.LastError);
     }
     private void DrawHudHeader()
     {
         Surface(HudCityCard); GUILayout.BeginArea(HudCityCard, headerPadding);
-        GUILayout.Label(match.InVictory ? "Election victory" : match.CurrentCityIndex >= 0 ? CityLabel(DisplayedCityIndex) : "Campaign lobby", cityHeading);
-        GUILayout.Label(match.InVictory ? "CITIES WON  " + match.FirstCitiesWon + " / " + match.SecondCitiesWon : match.CurrentCityIndex >= 0 ? "CITY " + (DisplayedCityIndex + 1) + " OF 5  •  " + match.CompletedCities + " COMPLETED" : "TWO PLAYERS • FIVE CITIES", caption);
+        GUILayout.Label(match.InVictory ? "Seçim zaferi" : match.CurrentCityIndex >= 0 ? CityLabel(DisplayedCityIndex) : "Kampanya lobisi", cityHeading);
+        GUILayout.Label(match.InVictory ? "KAZANILAN ŞEHİR  " + match.FirstCitiesWon + " / " + match.SecondCitiesWon : match.CurrentCityIndex >= 0 ? "ŞEHİR " + (DisplayedCityIndex + 1) + " / " + MatchCityGenerator.CityCount : "İKİ OYUNCU · ÜÇ ŞEHİR", caption);
         GUILayout.EndArea();
-        Surface(HudRoleCard); GUILayout.BeginArea(HudRoleCard, headerPadding);
-        bool speechPhase = match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation || match.Phase == MatchPhase.RoleTransition;
+        Surface(HudRoleCard); GUI.BeginGroup(HudRoleCard);
+        bool speechPhase = match.Phase == MatchPhase.SpeechPreparation || match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation || match.Phase == MatchPhase.RoleTransition;
         roleHeading.normal.textColor = RoleTextColor(speechPhase, runner.LocalPlayer == match.CurrentSpeaker);
-        GUILayout.Label("YOUR ROLE", caption);
-        GUILayout.Label(FittedContent(match.InVictory ? (runner.LocalPlayer == match.ElectionWinner ? (match.InWarehouse ? "Winner / finale actor" : "Winner / balcony speaker") : "Observer") : speechPhase ? (runner.LocalPlayer == match.CurrentSpeaker ? "Stage speaker" : "Counterpropaganda") : PlayerLabel(runner.LocalPlayer), roleHeading, 340), roleHeading);
-        if (match.CurrentSpeechIndex >= 0 && speechPhase)
-            GUILayout.Label(FittedContent("Speech " + (match.CurrentSpeechIndex + 1) + "/" + MatchController.SpeechesPerCity + " • " + PlayerLabel(match.CurrentSpeaker), headerNameStyle, 340), headerNameStyle);
-        else GUILayout.Label(FittedContent(match.InVictory ? "Winner: " + PlayerLabel(match.ElectionWinner) : match.IsRunoff ? "Runoff " + (match.RunoffOrdinal + 1) + "/2 / " + PlayerLabel(match.RunoffSpeaker) : match.InElectionRoom ? "Election night / no active speech" : "No active speech", muted, 340), muted);
-        GUILayout.EndArea();
+        GUI.Label(new Rect(12,5,304,18), "ROLÜN", headerNameStyle);
+        string role = match.InVictory ? (runner.LocalPlayer == match.ElectionWinner ? (match.InWarehouse ? "Kazanan · Son perde" : "Kazanan · Balkon konuşması") : "İzleyici") : speechPhase ? (runner.LocalPlayer == match.CurrentSpeaker ? "Kürsü sende" : "Karşı propaganda") : PlayerLabel(runner.LocalPlayer);
+        GUI.Label(new Rect(12,24,304,20), FittedContent(role,roleHeading,304), roleHeading);
+        string speaker = match.CurrentSpeechIndex >= 0 && speechPhase ? (match.Phase == MatchPhase.SpeechPreparation ? "Sıradaki: " : "Konuşan: ") + PlayerLabel(match.CurrentSpeaker) : match.InVictory ? "Kazanan: " + PlayerLabel(match.ElectionWinner) : match.IsRunoff ? "Eşitlik: " + PlayerLabel(match.RunoffSpeaker) : match.InElectionRoom ? "Seçim gecesi" : "Konuşma bekleniyor";
+        GUI.Label(new Rect(12,46,304,18), FittedContent(speaker,headerNameStyle,304), headerNameStyle);
+        GUI.EndGroup();
         Surface(HudCreditsCard); GUILayout.BeginArea(HudCreditsCard, headerPadding);
-        GUILayout.Label("PARTYCREDITS", caption);
-        GUILayout.Label(match.OwnPartyCredits.ToString("N0") + " PC", heading);
+        GUILayout.Label("KASAN", caption);
+        GUILayout.Label(Dollars(match.OwnPartyCredits), cityHeading);
         GUILayout.EndArea();
         Surface(HudTimerCard);
         phaseCaption.normal.textColor = PhaseTextColor(match.Phase, match.CurrentSlotOutcome == RallySlotOutcome.Invalid, match.CityReadyFor(runner.LocalPlayer));
         GUI.Label(TimerHeadingRect, PhaseLabel(match.Phase), phaseCaption);
         var clock = match.Phase == MatchPhase.RallySpeech ? match.SpeechDeadline : match.PhaseTimer;
-        string digits = clock.IsRunning ? Mathf.CeilToInt(clock.RemainingTime(runner) ?? 0) + "s" : "—";
+        string digits = clock.IsRunning ? Mathf.CeilToInt(clock.RemainingTime(runner) ?? 0) + " sn" : "—";
         GUI.DrawTexture(TimerClockRect, clockIcon);
         GUI.Label(TimerDigitsRect, digits, timerStyle);
     }
     private void DrawHudFooter()
     {
         Surface(HudFooter); GUILayout.BeginArea(HudFooter, footerStyle);
-        GUILayout.BeginHorizontal(); GUILayout.Label(match.InVictory ? PlayerStatusText.Voice(balconyVoice?.Status) : match.IsRunoff ? (runner.LocalPlayer == match.RunoffSpeaker ? MicrophoneSummary() : "Runoff listener / your microphone is inactive") : match.InElectionRoom ? "Election night / speech recording inactive" : MicrophoneSummary(), muted, GUILayout.Width(490));
-        string ai = match.InVictory ? "Kutlama ve final" : match.InElectionRoom && !match.IsRunoff ?
-            "Cities won: " + match.FirstCitiesWon + " / " + match.SecondCitiesWon :
+        GUILayout.BeginHorizontal(GUILayout.Height(36)); GUILayout.Label(rallyMicrophone != null && rallyMicrophone.IsMuted ? MicrophoneSummary() : match.InVictory ? PlayerStatusText.Voice(balconyVoice?.Status) : match.IsRunoff ? (runner.LocalPlayer == match.RunoffSpeaker ? MicrophoneSummary() : "Eşitlik konuşmasını dinliyorsun · Mikrofon kapalı") : match.InElectionRoom ? "Seçim gecesi · Konuşma kaydı kapalı" : MicrophoneSummary(), muted, GUILayout.Width(490));
+        string ai = match.Phase == MatchPhase.SpeechPreparation ? "Sayaç bitince konuşman başlayacak." : match.InVictory ? "Kutlama ve final" : match.InElectionRoom && !match.IsRunoff ?
+            "Kazanılan şehir: " + match.FirstCitiesWon + " / " + match.SecondCitiesWon :
             match.Phase == MatchPhase.Cancelled ? "Maç iptal edildi; değerlendirme durduruldu." :
             PlayerStatusText.Evaluation(match.AIState.ToString(), match.CurrentSlotOutcome == RallySlotOutcome.Invalid && !match.InElectionRoom,
                 match.Phase == MatchPhase.AwaitingFinalEvaluation || match.Phase == MatchPhase.RunoffEvaluation);
-        GUILayout.Label(ai, match.CurrentSlotOutcome == RallySlotOutcome.Invalid || match.Phase == MatchPhase.Cancelled ? warningNote : muted); GUILayout.EndHorizontal();
+        GUILayout.Label(ai, match.CurrentSlotOutcome == RallySlotOutcome.Invalid || match.Phase == MatchPhase.Cancelled ? warningNote : muted); GUILayout.Space(110); GUILayout.EndHorizontal();
         if (gameplayCaptured)
         {
             if (match.InWarehouse) GUILayout.Label(WarehousePrompt(),caption);
             else if (match.Phase == MatchPhase.PhoneSpending) GUILayout.Label(PhonePrompt(), caption);
-            else GUILayout.Label("WASD · Move     Mouse · Look     Tab · Open UI / End speech     Esc · Release cursor", caption);
+            else GUILayout.Label("WASD · Yürü    Fare · Bak    Tab · Menü / Konuşmayı bitir    Esc · İmleci aç", caption);
             GUILayout.EndArea(); return;
         }
         GUILayout.BeginHorizontal(); bool prior = GUI.enabled;
-        if (ActionButton("Profile evidence", "panel-overall", true)) TogglePanel(RallyHudPanel.Overall);
-        if (ActionButton("Speech history", "panel-results", true)) TogglePanel(RallyHudPanel.SpeechResults);
-        if (ActionButton("Economy", "panel-economy", true)) TogglePanel(RallyHudPanel.Economy);
-        if (ActionButton("Audio", "panel-audio", true)) TogglePanel(RallyHudPanel.Audio);
-        if (ActionButton("City summary", "panel-summary", match.CurrentCityIndex >= 0)) TogglePanel(RallyHudPanel.CitySummary);
+        if (ActionButton("Konuşmalarım", "panel-results", true)) TogglePanel(RallyHudPanel.SpeechResults);
+        if (ActionButton("Ekonomi", "panel-economy", true)) TogglePanel(RallyHudPanel.Economy);
+        if (ActionButton("Şehir özeti", "panel-summary", match.CurrentCityIndex >= 0)) TogglePanel(RallyHudPanel.CitySummary);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        if (ActionButton("Debug", "panel-debug", true)) { ClosePhoneMenu(false); ReleaseGameplayInput(); selectedPanel = RallyHudPanel.None; showDebug = !showDebug; }
+        if (ActionButton("Geliştirici", "panel-debug", true)) { ClosePhoneMenu(false); ReleaseGameplayInput(); selectedPanel = RallyHudPanel.None; showDebug = !showDebug; }
 #endif
         GUILayout.FlexibleSpace();
-        if (CanPlayFPS()) GUILayout.Label("Tab · Return to FPS", muted, GUILayout.Width(150));
-        if (match.CanEndSpeech(runner.LocalPlayer) && ActionButton("End speech", "end-speech", true)) match.EndLocalSpeech();
-        if (ActionButton("Leave", "leave-session", !stopping)) LeaveSession();
+        if (CanPlayFPS()) GUILayout.Label("Tab · Oyuna dön", muted, GUILayout.Width(150));
+        if (match.CanEndSpeech(runner.LocalPlayer) && ActionButton("Konuşmayı Bitir", "end-speech", true)) match.EndLocalSpeech();
+        if (ActionButton("Oyundan Ayrıl", "leave-session", !stopping)) LeaveSession();
         GUI.enabled = prior; GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
@@ -525,30 +530,30 @@ public partial class FusionLauncher
             default: throw new ArgumentOutOfRangeException(nameof(axis));
         }
     }
-    private static readonly string[] CityIdeologies = { "Communist", "Capitalist", "Liberal", "Socialist", "Democrat", "Fascist" };
+    private static readonly string[] CityIdeologies = { "Komünist", "Kapitalist", "Liberal", "Sosyalist", "Demokrat", "Faşist" };
     private void DrawCityProfile()
     {
-        if (!match.CitiesGenerated || match.CurrentCityIndex < 0 || match.CurrentCityIndex >= 5) return;
+        if (!match.CitiesGenerated || match.CurrentCityIndex < 0 || match.CurrentCityIndex >= MatchCityGenerator.CityCount) return;
         var city = match.Cities[DisplayedCityIndex];
-        Card(HudCityProfile); GUILayout.Label("CITY IDEOLOGY", caption);
-        GUILayout.Label("Public voter demographics", muted); GUILayout.Space(10);
+        Card(HudCityProfile); GUILayout.Label("ŞEHRİN İDEOLOJİSİ", caption);
+        GUILayout.Label("Kamusal seçmen dağılımı", muted); GUILayout.Space(10);
         for (int axis = 0; axis < 6; axis++)
         {
             GUILayout.BeginHorizontal(); GUILayout.Label(CityIdeologies[axis], ideologyText[axis], GUILayout.Width(150)); GUILayout.FlexibleSpace();
             GUILayout.Label(CityPercentage(city, axis) + "%", ideologyText[axis], GUILayout.Width(55)); GUILayout.EndHorizontal();
         }
-        GUILayout.Space(8); GUILayout.Label("Total: " + city.TotalPercent + "%", muted); GUILayout.EndArea();
+        GUILayout.EndArea();
     }
     private void DrawOverallBox()
     {
-        if (!match.CitiesGenerated || match.CurrentCityIndex < 0 || match.CurrentCityIndex >= 5) return;
+        if (!match.CitiesGenerated || match.CurrentCityIndex < 0 || match.CurrentCityIndex >= MatchCityGenerator.CityCount) return;
         bool first = runner.LocalPlayer == match.PlayerOne;
         var own = first ? match.FirstOverall : match.SecondOverall;
         var other = first ? match.SecondOverall : match.FirstOverall;
         var a = Values(own); var b = Values(other);
         Surface(HudOverall); GUI.BeginGroup(HudOverall);
-        GUI.Label(new Rect(12, 5, 246, 18), "CURRENT OVERALL", blueCaption);
-        GUI.Label(new Rect(12, 23, 120, 18), "Public profiles /100", overallNote);
+        GUI.Label(new Rect(12, 5, 246, 18), "GENEL PROFİL", blueCaption);
+        GUI.Label(new Rect(12, 23, 120, 18), "Kamusal profil /100", overallNote);
         var ownPlayer = first ? match.PlayerOne : match.PlayerTwo;
         var otherPlayer = first ? match.PlayerTwo : match.PlayerOne;
         GUI.Label(new Rect(145, 23, 50, 18), OverallName(ownPlayer, 50), overallText);
@@ -560,68 +565,66 @@ public partial class FusionLauncher
             GUI.Label(new Rect(145, y, 50, 17), own.Established ? a[axis].ToString("F1") : "\u2014", ideologyCompact[axis]);
             GUI.Label(new Rect(204, y, 54, 17), other.Established ? b[axis].ToString("F1") : "\u2014", ideologyCompact[axis]);
         }
-        GUI.Label(new Rect(12, 139, 246, 16), "\u2014 = not established", overallNote);
         GUI.EndGroup();
     }
     private void DrawLobbyCard()
     {
         if(pregameAudio){DrawPregameAudio();return;}
-        BeginPregame(); GUILayout.Label("YOUR CAMPAIGN", pregameHeading);
-        if (ActionButton("AI Campaign Assistant", "assistant-open")) SelectPanel(RallyHudPanel.Assistant);
-        GUILayout.Label(PlayerLabel(match.PlayerOne) + " / " + (match.PlayerOneReady ? "READY" : "Not ready"), pregameLabel);
-        GUILayout.Label(PlayerLabel(match.PlayerTwo) + " / " + (match.PlayerTwoReady ? "READY" : "Not ready"), pregameLabel);
+        BeginPregame(); GUILayout.Label("KAMPANYANIZ", pregameHeading);
+        if (ActionButton("Sekreter", "assistant-open")) SelectPanel(RallyHudPanel.Assistant);
+        GUILayout.Label(PlayerLabel(match.PlayerOne) + " / " + (match.PlayerOneReady ? "HAZIR" : "Hazır değil"), pregameLabel);
+        GUILayout.Label(PlayerLabel(match.PlayerTwo) + " / " + (match.PlayerTwoReady ? "HAZIR" : "Hazır değil"), pregameLabel);
         GUILayout.Space(12);
         if (match.Phase == MatchPhase.StartingCountdown)
-            GUILayout.Label("Match begins in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s", pregameHeading);
+            GUILayout.Label("Maç başlıyor: " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + " sn", pregameHeading);
         else
         {
-            if (!match.HasDisplayName(runner.LocalPlayer)) GUILayout.Label("Registering player name...", pregameLabel);
+            if (!match.HasDisplayName(runner.LocalPlayer)) GUILayout.Label("Oyuncu adı kaydediliyor...", pregameLabel);
             GUILayout.Label(PlayerStatusText.Readiness(match.AIReady, match.AIState.ToString()), pregameLabel);
             if (match.HasStateAuthority && !match.AIReady && ActionButton("Tekrar dene", "retry-ai")) match.Evaluator?.RetryReadiness();
-            if (ActionButton(match.ReadyFor(runner.LocalPlayer) ? "Cancel Ready" : "Ready / start campaign", match.ReadyFor(runner.LocalPlayer) ? "lobby-cancel-ready" : "lobby-ready", match.CanSetReady(runner.LocalPlayer)))
+            if (ActionButton(match.ReadyFor(runner.LocalPlayer) ? "Hazır Değilim" : "Hazırım", match.ReadyFor(runner.LocalPlayer) ? "lobby-cancel-ready" : "lobby-ready", match.CanSetReady(runner.LocalPlayer)))
                 match.SetLocalReady(!match.ReadyFor(runner.LocalPlayer));
         }
         GUILayout.Space(20); DrawMicrophoneSetup();
-        if(ActionButton("Audio settings", "audio-settings"))pregameAudio=true;
-        if (ActionButton("Leave lobby", "leave-session", !stopping)) LeaveSession();
+        if(ActionButton("Ses Ayarları", "audio-settings"))pregameAudio=true;
+        if (ActionButton("Lobiden Ayrıl", "leave-session", !stopping)) LeaveSession();
         DrawPregameDiagnostics();
         EndPregame();
         DrawSetupDiagnosticOverlay();
     }
+    // The gate is never drawn under a notebook, transcript popup, assistant or debug panel.
+    private bool CanClickTransitionReady => !gameplayCaptured && !DetailOpen && !showDebug && !phoneMenuOpen &&
+        selectedPanel == RallyHudPanel.None && Time.frameCount > uiToggleFrame;
     private void DrawCityGate()
     {
         Card(HudContent);
         if (match.Phase == MatchPhase.ElectionNightPending)
-        {
-            GUILayout.Label("FIVE CITIES COMPLETE", caption); GUILayout.Label("Seçim gecesi hazırlanıyor...", heading);
-            GUILayout.Label("Kampanya tamamlandı. Oy sayımı başlamak üzere.");
-            GUILayout.Label("Review your results and donations using the panels below.", muted);
-        }
-        else if (match.Phase == MatchPhase.RallyComplete)
-        {
-            GUILayout.Label("CITY COMPLETE • " + CityLabel(match.CurrentCityIndex), goldCaption);
-            DrawOwnCitySummary();
-            GUILayout.Space(8); GUILayout.Label(match.CompletedCities < 5 ? "Ready screen follows this 10-second summary." : "Election night follows this summary.", muted);
-        }
+            GUILayout.Label("Seçim gecesi hazırlanıyor...", heading);
         else
         {
-            GUILayout.Label("COMPLETED • " + CityLabel(match.CurrentCityIndex), goldCaption);
-            GUILayout.Label("Next: " + CityLabel(match.CurrentCityIndex + 1), heading);
-            GUILayout.Space(16);
-            GUILayout.Label(PlayerLabel(match.PlayerOne) + " • " + (match.CityPlayerOneReady ? "READY" : "Not ready"), match.CityPlayerOneReady ? readyText : hudSkin.label);
-            GUILayout.Label(PlayerLabel(match.PlayerTwo) + " • " + (match.CityPlayerTwoReady ? "READY" : "Not ready"), match.CityPlayerTwoReady ? readyText : hudSkin.label);
-            GUILayout.Space(18);
-            if (match.Phase == MatchPhase.WaitingForBothPlayersReady)
+            if (match.Phase == MatchPhase.RallyComplete)
             {
-                GUILayout.Label("Both players must explicitly confirm before continuing.", muted);
-                if (ActionButton(match.CityReadyFor(runner.LocalPlayer) ? "Ready — waiting for your opponent" : "Ready for next city", "city-ready", match.CanReadyForNextCity(runner.LocalPlayer)))
-                    match.ReadyForNextCity();
+                GUILayout.Label("ŞEHİR TAMAMLANDI · " + CityLabel(match.CurrentCityIndex), goldCaption);
+                DrawOwnCitySummary();
+                GUILayout.Label(match.CompletedCities < MatchCityGenerator.CityCount ? "Sıradaki: " + CityLabel(match.CurrentCityIndex + 1) : "Sıradaki: Seçim gecesi", heading);
+            }
+            else if (match.Phase == MatchPhase.CityPreparation)
+            {
+                GUILayout.Label("HAZIRLIK · " + CityLabel(match.CurrentCityIndex), blueCaption);
+                GUILayout.Label("İlk konuşmacı: " + PlayerLabel(match.CurrentSpeaker), heading);
             }
             else
             {
-                GUILayout.Label("Both players ready", greenCaption);
-                GUILayout.Label("Preparation begins in " + Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner) ?? 0) + "s", heading);
+                GUILayout.Label("KONUŞMA İNCELEMESİ", blueCaption);
+                GUILayout.Label("Devam etmeden önce sonuçlarını ve konuşma metnini inceleyebilirsin.", muted);
+                GUILayout.Label("Sıradaki konuşmacı: " + PlayerLabel(match.Counterpropagandist), heading);
             }
+            GUILayout.Space(12);
+            GUILayout.Label(PlayerLabel(match.PlayerOne) + " • " + (match.CityPlayerOneReady ? "HAZIR" : "Hazır değil"), match.CityPlayerOneReady ? readyText : hudSkin.label);
+            GUILayout.Label(PlayerLabel(match.PlayerTwo) + " • " + (match.CityPlayerTwoReady ? "HAZIR" : "Hazır değil"), match.CityPlayerTwoReady ? readyText : hudSkin.label);
+            GUILayout.Label("Devam etmek için iki oyuncunun da hazır olması gerekir.", muted);
+            if (ActionButton(match.CityReadyFor(runner.LocalPlayer) ? "Hazırsın · Rakibin bekleniyor" : "Hazırım · Devam", "city-ready",
+                CanClickTransitionReady && match.CanReadyForTransition(runner.LocalPlayer))) match.ReadyForTransition();
         }
         GUILayout.EndArea();
     }
@@ -629,8 +632,8 @@ public partial class FusionLauncher
     {
         if (selectedPanel == RallyHudPanel.Assistant) { DrawAssistant(); return; }
         DrawNotebook(); GUILayout.BeginHorizontal();
-        GUILayout.Label(selectedPanel == RallyHudPanel.SpeechResults ? "Your speech history" : selectedPanel == RallyHudPanel.CitySummary ? "City summary" : selectedPanel == RallyHudPanel.Overall ? "Profile evidence" : selectedPanel.ToString(), panelHeadings[(int)selectedPanel]);
-        if (ActionButton("Close", "close-panel", true)) SelectPanel(RallyHudPanel.None);
+        GUILayout.Label(selectedPanel == RallyHudPanel.SpeechResults ? "Konuşma Defterim" : selectedPanel == RallyHudPanel.CitySummary ? "Şehir özeti" : selectedPanel == RallyHudPanel.Overall ? "Profil dayanakları" : selectedPanel == RallyHudPanel.Audio ? "Ses Ayarları" : "Ekonomi", panelHeadings[(int)selectedPanel]);
+        if (ActionButton(match.TransitionReadyOpen ? "Kapat · Hazır Ekranı" : "Kapat", "close-panel", true)) SelectPanel(RallyHudPanel.None);
         GUILayout.EndHorizontal();
         if (selectedPanel == RallyHudPanel.SpeechResults)
         {
@@ -639,8 +642,7 @@ public partial class FusionLauncher
             {
                 var selected = HistoryView(SelectedHistorySpeech(historyOrdinal));
                 GUILayout.BeginHorizontal();
-                if (ActionButton(historyCounter ? "Show My Counterpropaganda Transcript" : "Show My Speech Transcript", "history-transcript", selected != null)) OpenSpeechDetail(true);
-                if (ActionButton("Evaluation explanations", "history-detail", selected != null && selected.status == "Complete")) OpenSpeechDetail(false);
+                if (ActionButton(historyCounter ? "Karşı Propaganda Metnim" : "Konuşma Metnim", "history-transcript", selected != null)) OpenSpeechDetail(true);
                 GUILayout.EndHorizontal();
             }
         }
@@ -655,38 +657,38 @@ public partial class FusionLauncher
         }
         GUILayout.EndScrollView(); GUILayout.EndArea();
     }
-    private static readonly string[] Axes = { "Communist", "Capitalist", "Liberal", "Socialist", "Democrat", "Fascist" };
+    private static readonly string[] Axes = { "Komünist", "Kapitalist", "Liberal", "Sosyalist", "Demokrat", "Faşist" };
     private static float[] Values(RallyPublicOverall p) => new[] { p.Communist, p.Capitalist, p.Liberal, p.Socialist, p.Democrat, p.Fascist };
     private void DrawPublicOverall()
     {
         GUILayout.Label(PlayerLabel(match.PlayerOne) + "   /   " + PlayerLabel(match.PlayerTwo), caption);
-        GUILayout.Space(15); GUILayout.Label("YOUR LATEST STAGE EXPLANATIONS", caption);
+        GUILayout.Space(15); GUILayout.Label("SON KONUŞMANIN GEREKÇELERİ", caption);
         var view = match.OwnEvaluationHistory.LastOrDefault(v => IsOwnView(v, runner.LocalPlayer.PlayerId) && v.role == "Speaker" && v.status == "Complete");
-        if (view?.reasons == null || view.reasons.Length != 6) GUILayout.Label("No completed stage explanations available yet.", muted);
+        if (view?.reasons == null || view.reasons.Length != 6) GUILayout.Label("Henüz tamamlanmış bir konuşma değerlendirmesi yok.", muted);
         else
         {
-            GUILayout.Label(CityLabel(view.city) + " • speech " + (view.speech + 1) + ". These explain this speech, not the weighted Overall profile.", muted);
+            GUILayout.Label(CityLabel(view.city) + " · Bu gerekçeler yalnızca bu konuşmayı açıklar.", muted);
             for (int i = 0; i < 6; i++) GUILayout.Label(Axes[i] + ": " + view.reasons[i], ideologyText[i]);
         }
     }
     private void DrawOwnSpeechResults()
     {
-        if (match.CurrentCityIndex < 0) { GUILayout.Label("Your history begins with the first city.", muted); return; }
+        if (match.CurrentCityIndex < 0) { GUILayout.Label("Konuşma geçmişin ilk şehirde başlar.", muted); return; }
         int speech = SelectedHistorySpeech(historyOrdinal); var view = HistoryView(speech);
-        GUILayout.Label(CityLabel(historyCity) + " • " + (historyCounter ? "MY COUNTERPROPAGANDA " : "MY STAGE SPEECH ") + (historyOrdinal + 1) + " / " + HistoryStatus(speech, view), caption);
+        GUILayout.Label(CityLabel(historyCity) + " · " + HistoryStatus(speech, view), caption);
         if (view == null)
         {
-            GUILayout.Label("The confirmed transcript and evaluation will appear here when this turn is resolved. Earlier results remain available.", muted);
+            GUILayout.Label("Konuşma tamamlandığında metin ve değerlendirme burada görünür. Önceki sonuçların saklanır.", muted);
             return;
         }
         if (view.status == "Complete" && view.criteria != null && view.criteria.Length == 5)
         {
-            GUILayout.Label("Speech effectiveness  " + view.quality + "/100", heading);
-            var labels = new[] { "Argument quality", "Persuasiveness", "Concrete promises", "Political consistency", "Clarity" };
+            GUILayout.Label("Konuşma Etkisi  " + view.quality + "/100", heading);
+            var labels = new[] { "Argüman kalitesi", "İkna gücü", "Somut vaatler", "Siyasi tutarlılık", "Anlaşılırlık" };
             GUILayout.BeginHorizontal();
             for (int i = 0; i < 5; i++) GUILayout.Label(labels[i] + "\n" + view.criteria[i] + "/100", muted);
             GUILayout.EndHorizontal();
-            GUILayout.Space(8); GUILayout.Label("THIS SPEECH'S IDEOLOGY / separate from current Overall", blueCaption);
+            GUILayout.Space(8); GUILayout.Label("BU KONUŞMANIN İDEOLOJİSİ · Genel profilden ayrı", blueCaption);
             if (view.ideology != null && view.ideology.Length == 6)
             {
                 GUILayout.BeginHorizontal();
@@ -694,17 +696,18 @@ public partial class FusionLauncher
                 GUILayout.EndHorizontal();
             }
         }
-        else if (view.status == "Empty") GUILayout.Label("No recognized speech. Unscored silence; no quality value was assigned.", muted);
-        else if (view.status == "Invalid") GUILayout.Label("SKIPPED / INVALID — no lasting effect, score or donation.", warningCaption);
-        else GUILayout.Label("A completed score is not available.", muted);
+        else if (view.status == "Empty") GUILayout.Label("Konuşma algılanmadı. Sessizlik puanlanmadı.", muted);
+        else if (view.status == "Invalid") GUILayout.Label("TUR GEÇERSİZ · Kalıcı etki, puan veya bağış yok.", warningCaption);
+        else GUILayout.Label("Tamamlanmış bir puan bulunmuyor.", muted);
         if (!string.IsNullOrEmpty(view.error)) GUILayout.Label(PlayerStatusText.EvaluationError(view.error), warningText);
+        if (view.status == "Complete" && !string.IsNullOrWhiteSpace(view.summary)) GUILayout.Label(view.summary, muted);
         GUILayout.Space(10);
-        if (historyCounter) GUILayout.Label("Counterpropaganda does not award a stage donation or update Overall.", muted);
-        else if (view.status == "Invalid" || view.status == "Failed" || view.status == "Cancelled") GUILayout.Label("Donation: none — this turn had no lasting effect.", muted);
+        if (historyCounter) GUILayout.Label("Karşı propaganda bağış kazandırmaz ve genel profili değiştirmez.", muted);
+        else if (view.status == "Invalid" || view.status == "Failed" || view.status == "Cancelled") GUILayout.Label("Bağış yok · Bu tur kalıcı etki yaratmadı.", muted);
         else
         {
             var receipt = match.OwnDonationReceipts.FirstOrDefault(r => r.City == historyCity && r.Speech == speech);
-            GUILayout.Label(receipt == null ? "Donation receipt pending" : "Donation earned from this speech: +" + receipt.Earned + " PC", greenCaption);
+            GUILayout.Label(receipt == null ? "Bağış sonucu bekleniyor" : "Bu konuşmadan kazanılan bağış: +" + Dollars(receipt.Earned), greenCaption);
         }
 
     }
@@ -726,54 +729,46 @@ public partial class FusionLauncher
         if (match.CurrentCityIndex < 0) return;
         if (historyCity < 0 || historyCity > match.CurrentCityIndex) historyCity = match.CurrentCityIndex;
         GUILayout.BeginHorizontal();
-        for (int city = 0; city < 5; city++)
+        for (int city = 0; city < MatchCityGenerator.CityCount; city++)
             if (ActionButton((city == historyCity ? "• " : "") + CityLabel(city), "history-city-" + city, city <= match.CurrentCityIndex))
             { historyCity = city; historyOrdinal = 0; panelScroll = Vector2.zero; }
         GUILayout.EndHorizontal(); GUILayout.BeginHorizontal();
-        if (ActionButton((!historyCounter ? "• " : "") + "My stage speeches", "history-stage"))
+        if (ActionButton((!historyCounter ? "• " : "") + "Kürsü Konuşmam", "history-stage"))
         { historyCounter = false; panelScroll = Vector2.zero; }
-        if (ActionButton((historyCounter ? "• " : "") + "My counterpropaganda", "history-counter"))
+        if (ActionButton((historyCounter ? "• " : "") + "Karşı Propagandam", "history-counter"))
         { historyCounter = true; panelScroll = Vector2.zero; }
-        GUILayout.EndHorizontal(); GUILayout.BeginHorizontal();
-        for (int ordinal = 0; ordinal < MatchController.SpeechesPerCity / 2; ordinal++)
-        {
-            int speech = SelectedHistorySpeech(ordinal);
-            string label = (ordinal == historyOrdinal ? "• " : "") + (historyCounter ? "Counterpropaganda " : "My stage speech ") +
-                (ordinal + 1) + "\n" + HistoryStatus(speech, HistoryView(speech));
-            if (ActionButton(label, "history-speech-" + ordinal, true, 48)) { historyOrdinal = ordinal; panelScroll = Vector2.zero; }
-        }
         GUILayout.EndHorizontal();
     }
     private void DrawOwnEconomy()
     {
-        GUILayout.Label("YOUR PARTY FINANCES", caption);
-        GUILayout.Label("Earned donations: " + match.OwnDonationReceipts.Sum(r => r.Earned).ToString("N0") + " PC");
+        GUILayout.Label("PARTİ KASAN", caption);
+        GUILayout.Label("Kazanılan bağış: " + Dollars(match.OwnDonationReceipts.Sum(r => r.Earned)));
         GUILayout.Space(12);
-        if (match.OwnDonationReceipts.Count == 0) GUILayout.Label("No donation receipts yet.", muted);
+        if (match.OwnDonationReceipts.Count == 0) GUILayout.Label("Henüz bağış kazanılmadı.", muted);
         foreach (var receipt in match.OwnDonationReceipts)
-            GUILayout.Label(CityLabel(receipt.City) + " • stage speech " + (receipt.Speech + 1) + "   +" + receipt.Earned + " PC");
+            GUILayout.Label(CityLabel(receipt.City) + " · Kürsü konuşması   +" + Dollars(receipt.Earned));
     }
     private void DrawOwnCitySummary()
     {
-        if (match.CurrentCityIndex < 0) { GUILayout.Label("No city has started."); return; }
-        GUILayout.Label("YOUR STAGE SPEECHES • " + CityLabel(match.CurrentCityIndex), caption);
+        if (match.CurrentCityIndex < 0) { GUILayout.Label("Henüz bir şehir başlamadı."); return; }
+        GUILayout.Label("KÜRSÜ KONUŞMAN · " + CityLabel(match.CurrentCityIndex), caption);
         var receipts = match.OwnDonationReceipts.Where(r => r.City == match.CurrentCityIndex).ToArray();
         bool first = match.CityFirstSpeakers[match.CurrentCityIndex] == runner.LocalPlayer;
         for (int slot = 0; slot < MatchController.SpeechesPerCity / 2; slot++)
         {
             int index = slot * 2 + (first ? 0 : 1); var receipt = receipts.FirstOrDefault(r => r.Speech == index);
-            GUILayout.Label("Stage speech " + (slot + 1) + " (turn " + (index + 1) + ")  •  " +
-                (match.SlotOutcome(match.CurrentCityIndex, index) == RallySlotOutcome.Invalid ? "SKIPPED / INVALID — no effect" : receipt == null ? "Not completed / awaiting result" :
-                receipt.Quality < 0 ? "Unscored silence" : receipt.Quality + "/100"));
+            GUILayout.Label("Konuşma sonucu · " +
+                (match.SlotOutcome(match.CurrentCityIndex, index) == RallySlotOutcome.Invalid ? "TUR GEÇERSİZ · Etkisiz" : receipt == null ? "Sonuç bekleniyor" :
+                receipt.Quality < 0 ? "Sessizlik · Puanlanmadı" : receipt.Quality + "/100"));
         }
-        GUILayout.Space(12); GUILayout.Label("Your city donations: " + receipts.Sum(r => r.Earned) + " PC", heading);
-        GUILayout.Label("Campaign progress: " + match.CompletedCities + "/5 cities completed.", muted);
+        GUILayout.Space(12); GUILayout.Label("Bu şehirdeki bağışın: " + Dollars(receipts.Sum(r => r.Earned)), heading);
+        GUILayout.Label("Kampanya: " + match.CompletedCities + "/" + MatchCityGenerator.CityCount + " şehir tamamlandı.", muted);
     }
     private void DrawDebugPanel()
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         Card(HudContent); GUILayout.BeginHorizontal(); GUILayout.Label("Development diagnostics", heading);
-        if (ActionButton("Close", "close-debug", true)) { showDebug = false; ReleaseGameplayInput(); }
+        if (ActionButton("Kapat", "close-debug", true)) { showDebug = false; ReleaseGameplayInput(); }
         GUILayout.EndHorizontal(); debugScroll = GUILayout.BeginScrollView(debugScroll);
         GUILayout.Label(RallyBuildInfo.Label, caption);
         GUILayout.Label(frameDiagnostics.Display);

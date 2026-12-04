@@ -1,3 +1,5 @@
+> **Phase 1.5 current runtime:** OpenAI Responses replaces all local LLM inference. See `Backend/PoliticalAI/OpenAI/README.md` and `PHASE_1_5_OPENAI_API_MIGRATION_VERIFICATION.md`. Earlier provider/setup descriptions below are historical; do not start Ollama for this version.
+
 # M3 phone ActionPlans
 
 One action type, `phone_purchase`, selects one existing option (0–4). No new MCP tool or economy operation. The official MCP inventory remains the five M1 tools. M2 read-only advice keeps its original phase policy.

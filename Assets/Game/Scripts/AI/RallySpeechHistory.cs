@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 // Owner-only presentation history. Never applies scores or changes gameplay.
 public static class RallySpeechHistory
 {
-    public const int Capacity = 5 * MatchController.SpeechesPerCity, MaxPayloadBytes = 65536, PartBytes = 180, MaxParts = 512;
+    public const int Capacity = MatchCityGenerator.CityCount * MatchController.SpeechesPerCity, MaxPayloadBytes = 65536, PartBytes = 180, MaxParts = 512;
 
     public static int SpeechIndex(int ordinal, bool firstSpeaker, bool counter)
     {
@@ -20,19 +20,19 @@ public static class RallySpeechHistory
     {
         if (view != null && Terminal(view))
         {
-            if (view.status == "Complete") return "Completed";
-            if (view.status == "Empty") return "Completed • silence";
-            if (view.status == "Invalid") return "Skipped • AI / transcript failure";
-            return "Failed";
+            if (view.status == "Complete") return "Tamamlandı";
+            if (view.status == "Empty") return "Tamamlandı · Sessizlik";
+            if (view.status == "Invalid") return "Geçersiz · Değerlendirme / metin hatası";
+            return "Başarısız";
         }
-        if (outcome == RallySlotOutcome.Invalid) return "Skipped • details pending";
-        if (outcome == RallySlotOutcome.Valid) return "Result pending";
-        return !started ? "Not started" : ended ? "Evaluation pending" : "In progress";
+        if (outcome == RallySlotOutcome.Invalid) return "Geçersiz · Ayrıntılar bekleniyor";
+        if (outcome == RallySlotOutcome.Valid) return "Sonuç bekleniyor";
+        return !started ? "Başlamadı" : ended ? "Değerlendirme bekleniyor" : "Devam ediyor";
     }
 
     public static bool Store(List<RallyEvaluationView> history, RallyEvaluationView view, int owner)
     {
-        if (!Terminal(view) || view.player != owner || view.city < 0 || view.city >= 5 || view.speech < 0 || view.speech >= MatchController.SpeechesPerCity ||
+        if (!Terminal(view) || view.player != owner || view.city < 0 || view.city >= MatchCityGenerator.CityCount || view.speech < 0 || view.speech >= MatchController.SpeechesPerCity ||
             (view.role != "Speaker" && view.role != "Counterpropagandist") || history.Count >= Capacity ||
             history.Exists(v => v.city == view.city && v.speech == view.speech)) return false;
         // Detach from mutable incoming/segment objects. A terminal slot is never replaced.

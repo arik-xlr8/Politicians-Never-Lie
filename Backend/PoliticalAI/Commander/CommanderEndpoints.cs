@@ -7,10 +7,10 @@ public static class CommanderEndpoints
     public static void AddLocalCommander(this WebApplicationBuilder builder)
     {
         var options = builder.Configuration.GetSection("Commander").Get<CommanderOptions>() ?? new();
-        if (!CommanderOptions.IsLoopbackUrl(options.LocalServerUrl) || !CommanderOptions.IsLoopbackUrl(options.OllamaUrl) ||
-            string.IsNullOrWhiteSpace(options.Model) || options.RequestTimeoutSeconds is < 1 or > 600 ||
+        if (!CommanderOptions.IsLoopbackUrl(options.LocalServerUrl) ||
+            options.RequestTimeoutSeconds is < 1 or > 600 ||
             options.ToolTimeoutSeconds is < 1 or > 60)
-            throw new InvalidOperationException("Commander requires HTTP loopback URLs, a model, a 1-600 second request timeout and a 1-60 second tool timeout.");
+            throw new InvalidOperationException("Commander requires an HTTP loopback URL, a 1-600 second request timeout and a 1-60 second tool timeout.");
         if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
             throw new InvalidOperationException("Configure Commander:LocalServerUrl instead of Kestrel endpoints. Phase 1 must remain on loopback.");
 
@@ -23,11 +23,7 @@ public static class CommanderEndpoints
         builder.Services.AddSingleton<AssistantAdmission>();
         builder.Services.AddHttpClient("CommanderMcp", c => c.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
-        builder.Services.AddHttpClient("CommanderOllama", c =>
-        {
-            c.BaseAddress = new Uri(options.OllamaUrl);
-            c.Timeout = Timeout.InfiniteTimeSpan; // bounded by the per-request cancellation token
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
+
     }
 
     public static void MapLocalCommander(this WebApplication app)
@@ -67,11 +63,17 @@ public static class CommanderEndpoints
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
                 deadline.CancelAfter(TimeSpan.FromSeconds(90));
                 using var admitted = context.RequestServices.GetRequiredService<AssistantAdmission>().Begin(deadline);
+                var store = context.RequestServices.GetRequiredService<PoliticalAI.Live.LiveStateStore>();
+                if ((request.ExpectedRevision != null || request.Feedback != null) &&
+                    !store.HostAuthorized(context.Request.Headers["X-PNL-Host-Key"].ToString()))
+                    throw new PoliticalAI.Live.LiveException(401, "unauthorized_host_context");
+                if (request.ExpectedRevision is {} expected) store.Read(caller, expected);
                 string view = views.Open(caller);
                 context.Items[typeof(PoliticalAI.Live.AssistantViews)] = view;
                 await using var heartbeat = new Timer(_ => { try { views.Read(view, caller); } catch (PoliticalAI.Live.LiveException) { deadline.Cancel(); } }, null, 250, 250);
                 try
                 {
+                    context.Items[typeof(AdvisorContext)] = AdvisorContext.Create(views.Read(view, caller), caller, request.Feedback);
                     var result = await service.AskAsync(request.Question, deadline.Token);
                     var snapshot = views.Read(view, caller);
                     deadline.Token.ThrowIfCancellationRequested();

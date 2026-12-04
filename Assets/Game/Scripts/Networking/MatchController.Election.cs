@@ -20,11 +20,11 @@ public sealed partial class MatchController
         // The pre-existing development acknowledgement mode intentionally has no votes.
         // It cannot fabricate an election; its checkpoint remains pending.
         if (TestEvaluationEnabled) return;
-        if (CompletedCities != 5 || CurrentCityIndex != 4 || cityVoteSnapshots.Count != 5)
+        if (CompletedCities != MatchCityGenerator.CityCount || CurrentCityIndex != MatchCityGenerator.CityCount - 1 || cityVoteSnapshots.Count != MatchCityGenerator.CityCount)
         { CancelMatch("Election records incomplete. Match cancelled; no winner."); return; }
         try
         {
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < MatchCityGenerator.CityCount; i++)
             {
                 if (!cityVoteSnapshots.TryGetValue(i, out var saved) || saved.CityId != Cities[i].CityId || saved.Population != Cities[i].Voters)
                     throw new InvalidOperationException("Election city identity mismatch.");

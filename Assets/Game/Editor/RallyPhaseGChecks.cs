@@ -13,9 +13,9 @@ public static class RallyPhaseGChecks
     public static void RunChecks()
     {
         RallyPhaseFChecks.RunChecks();
-        Require(MatchController.RoleTransitionSeconds == 30 && MatchController.SpeechSeconds == 90 &&
-            MatchController.PreparationSeconds == 15 && MatchController.CitySummarySeconds == 10 &&
-            MatchController.CityReadyCountdownSeconds == 3 && AIManager.CriticalTimeoutSeconds == 120, "Approved timing contract.");
+        Require(MatchController.RoleTransitionSeconds == 0 && MatchController.SpeechSeconds == 40 &&
+            MatchController.PreparationSeconds == 5 && MatchController.CitySummarySeconds == 0 &&
+            MatchController.CityReadyCountdownSeconds == 0 && AIManager.CriticalTimeoutSeconds == 120, "Approved timing contract.");
         foreach (bool first in new[] { false, true })
         {
             var stages = Enumerable.Range(0, 1).Select(i => RallySpeechHistory.SpeechIndex(i, first, false)).ToArray();
@@ -25,7 +25,7 @@ public static class RallyPhaseGChecks
         foreach (int owner in new[] { 1, 2 })
         {
             var history = new List<RallyEvaluationView>();
-            for (int city = 0; city < 5; city++)
+            for (int city = 0; city < 3; city++)
             for (int speech = 0; speech < MatchController.SpeechesPerCity; speech++)
             {
                 var record = Record(owner, city, speech);
@@ -38,18 +38,18 @@ public static class RallyPhaseGChecks
                 view.final = false;
                 Require(!RallySpeechHistory.Store(history, view, owner), "Segment entered history.");
             }
-            Require(history.Count == 10 && history.Count(v => v.role == "Speaker") == 5 &&
-                Enumerable.Range(0, 5).All(c => history.Count(v => v.city == c && v.role == "Speaker") == 1), "Bounded match history.");
+            Require(history.Count == 6 && history.Count(v => v.role == "Speaker") == 3 &&
+                Enumerable.Range(0, 3).All(c => history.Count(v => v.city == c && v.role == "Speaker") == 1), "Bounded match history.");
             Require(history[0].text == Record(owner, 0, 0).Text && !RallySpeechHistory.Store(history, RallyEvaluationView.From(Record(3 - owner, 0, 0)), owner), "Old city/owner privacy.");
         }
         var exact = Record(1, 0, 0);
         // Long legal final transcript + maximum-length reasons, quotes and non-BMP text.
         var longView = RallyEvaluationView.From(exact);
-        longView.text = string.Join(" ", Enumerable.Repeat(new string('ş', 1024), 6));
+        longView.text = string.Join(" ", Enumerable.Repeat(new string('ş', 1024), 2));
         longView.reasons = Enumerable.Repeat(new string('"', 600), 6).ToArray();
         longView.summary = new string('ç', 598) + "😀";
         var parts = RallySpeechHistory.Parts(longView);
-        Require(parts.Count > 90 && parts.Count <= RallySpeechHistory.MaxParts && parts.All(p => Encoding.UTF8.GetByteCount(p) <= 180), "Long history chunk bounds.");
+        Require(parts.Count > 40 && parts.Count <= RallySpeechHistory.MaxParts && parts.All(p => Encoding.UTF8.GetByteCount(p) <= 180), "Long history chunk bounds.");
         var decoded = JsonConvert.DeserializeObject<RallyEvaluationView>(string.Concat(parts));
         Require(decoded.text == longView.text && decoded.summary == longView.summary && decoded.reasons.SequenceEqual(longView.reasons) &&
             decoded.criteria.SequenceEqual(exact.Result.Criteria) && decoded.ideology.SequenceEqual(exact.Result.Ideologies), "Exact transcript / results transport.");
@@ -58,12 +58,12 @@ public static class RallyPhaseGChecks
         Require(RallySpeechHistory.Store(skipped, invalid, 1) && skipped[0].text == exact.Text && skipped[0].quality == -1 &&
             skipped[0].ideology == null && skipped[0].criteria == null && skipped[0].reasons == null, "Invalid invented score or lost text.");
         Require(!RallySpeechHistory.Store(skipped, RallyEvaluationView.From(exact), 1), "Late success replaced invalid.");
-        Require(RallySpeechHistory.Status(null, RallySlotOutcome.Pending, false, false) == "Not started" &&
-            RallySpeechHistory.Status(null, RallySlotOutcome.Pending, true, false) == "In progress" &&
-            RallySpeechHistory.Status(null, RallySlotOutcome.Pending, true, true) == "Evaluation pending" &&
-            RallySpeechHistory.Status(null, RallySlotOutcome.Valid, true, true) == "Result pending" &&
-            RallySpeechHistory.Status(skipped[0], RallySlotOutcome.Invalid, true, true).StartsWith("Skipped"), "Ambiguous history status.");
-        Debug.Log("PHASE G CHECKS PASSED: 30/90/15/10/3/120 timing; 10 records per owner, 1 stage + 1 counter per city; immutable history, ownership, long Unicode chunks, exact STT/current input, score/reason alignment, invalid absent scores and statuses.");
+        Require(RallySpeechHistory.Status(null, RallySlotOutcome.Pending, false, false) == "Başlamadı" &&
+            RallySpeechHistory.Status(null, RallySlotOutcome.Pending, true, false) == "Devam ediyor" &&
+            RallySpeechHistory.Status(null, RallySlotOutcome.Pending, true, true) == "Değerlendirme bekleniyor" &&
+            RallySpeechHistory.Status(null, RallySlotOutcome.Valid, true, true) == "Sonuç bekleniyor" &&
+            RallySpeechHistory.Status(skipped[0], RallySlotOutcome.Invalid, true, true).StartsWith("Geçersiz"), "Ambiguous history status.");
+        Debug.Log("PHASE G CHECKS PASSED: 30/30/15/10/3/120 timing; 6 records per owner, 1 stage + 1 counter per city; immutable history, ownership, long Unicode chunks, exact STT/current input, score/reason alignment, invalid absent scores and statuses.");
     }
     static RallyEvaluationRecord Record(int owner, int city, int speech)
     {

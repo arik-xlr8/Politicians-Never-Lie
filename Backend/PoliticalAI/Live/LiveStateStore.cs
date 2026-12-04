@@ -65,7 +65,7 @@ public sealed class LiveStateStore(TimeProvider clock, IConfiguration configurat
             snapshot = value; received = clock.GetUtcNow();
         }
     }
-    public static readonly string[] Phases = "Lobby StartingCountdown CityPreparation RallySpeech Cancelled AwaitingFinalEvaluation RoleTransition RallyComplete ElectionNightPending WaitingForBothPlayersReady CityReadyCountdown ElectionCounting PhoneSpendingPending PhoneSpending CityResultPending RunoffSpeech RunoffEvaluation CityResultDisplay ElectionNightComplete VictoryAnnouncement BalconySpeech WarehouseFinalPending WarehouseInteraction WarehouseAction MatchComplete".Split(' ');
+    public static readonly string[] Phases = "Lobby StartingCountdown CityPreparation RallySpeech Cancelled AwaitingFinalEvaluation RoleTransition RallyComplete ElectionNightPending WaitingForBothPlayersReady CityReadyCountdown ElectionCounting PhoneSpendingPending PhoneSpending CityResultPending RunoffSpeech RunoffEvaluation CityResultDisplay ElectionNightComplete VictoryAnnouncement BalconySpeech WarehouseFinalPending WarehouseInteraction WarehouseAction MatchComplete SpeechPreparation".Split(' ');
     static void Validate(SafeSnapshot s, OpenSession roster)
     {
         bool Scores(Ideology? i) => i is not null && i.Values().All(v => double.IsFinite(v) && v >= 0 && v <= 100);
@@ -77,11 +77,11 @@ public sealed class LiveStateStore(TimeProvider clock, IConfiguration configurat
             s.Phase is null || !Phases.Contains(s.Phase.Name) || !Member(s.Phase.Speaker) || !Member(s.Phase.Counterpropagandist) ||
             !double.IsFinite(s.Phase.RemainingSeconds) || s.Phase.RemainingSeconds is < 0 or > 120 || s.Phase.SpeechIndex is < -1 or > 1 ||
             s.Events is null || s.Events.Length > 16 || s.Events.Any(e => e is null || e.Sequence <= 0 || e.Sequence > s.Revision ||
-                e.Kind != "phase_changed" || e.CityIndex is < -1 or > 4 || e.SpeechIndex is < -1 or > 1 || !Phases.Contains(e.Phase)) ||
+                e.Kind != "phase_changed" || e.CityIndex is < -1 or > 2 || e.SpeechIndex is < -1 or > 1 || !Phases.Contains(e.Phase)) ||
             !s.Events.Select(e => e.Sequence).SequenceEqual(s.Events.Select(e => e.Sequence).Distinct().Order()))
             throw new LiveException(400, "invalid_projection");
-        if (s.City is {} c && (c.Index is < 0 or > 4 || !new[] { "İzmir", "Konya", "Silivri", "Erzincan", "Merkür" }.Contains(c.Name) ||
-            c.Population != (c.Name switch { "İzmir" => 150000, "Konya" => 120000, "Silivri" => 90000, "Erzincan" => 75000, _ => 60000 }) ||
+        if (s.City is {} c && (c.Index is < 0 or > 2 || !new[] { "İzmir", "Konya", "Erzincan" }.Contains(c.Name) ||
+            c.Population != (c.Name switch { "İzmir" => 150000, "Konya" => 120000, "Erzincan" => 75000, _ => -1 }) ||
             !Scores(c.Percentages) || Math.Abs(c.Percentages.Values().Sum() - 100) > .001)) throw new LiveException(400, "invalid_city");
     }
 }

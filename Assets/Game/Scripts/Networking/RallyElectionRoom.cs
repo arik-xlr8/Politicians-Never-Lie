@@ -22,7 +22,7 @@ public sealed class RallyElectionRoom : MonoBehaviour
             bool usingPhone = match.PhoneInUseFor(player);
             receivers[seat].position = PhonePosition(seat) + (usingPhone ? new Vector3(0,.55f,-.25f) : new Vector3(0,.2f,0));
             receivers[seat].rotation = Quaternion.Euler(usingPhone ? -35 : 0,0,0);
-            string label = match.DisplayLabelFor(player) + (usingPhone ? " / IN USE" : " / PHONE");
+            string label = match.DisplayLabelFor(player) + (usingPhone ? " · KULLANILIYOR" : " · TELEFON");
             if (phoneLabels[seat].text != label) phoneLabels[seat].text = label;
         }
         if (presentation != null) presentation.Present(match);
@@ -68,7 +68,7 @@ public sealed class RallyElectionRoom : MonoBehaviour
         }
         var sign = new GameObject("Election room title"); sign.transform.SetParent(transform, false);
         sign.transform.position = new Vector3(0,4.7f,87.7f);
-        var text = sign.AddComponent<TextMesh>(); text.text = "ELECTION NIGHT"; text.fontSize = 72; text.characterSize = .075f;
+        var text = sign.AddComponent<TextMesh>(); text.text = "SEÇİM GECESİ"; text.fontSize = 72; text.characterSize = .075f;
         text.anchor = TextAnchor.MiddleCenter; text.color = Color.white;
         var headquarters = Resources.Load<GameObject>("ElectionHeadquarters");
         if (headquarters != null)

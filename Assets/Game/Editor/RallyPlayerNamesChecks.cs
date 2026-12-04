@@ -19,7 +19,7 @@ public static class RallyPlayerNamesChecks
         Require(RallyDisplayName.TryNormalize("  I\u0307pek  ", out var normalized, out _) && normalized == "\u0130pek", "NFC/trim");
         foreach (var input in new[] { "", " ", "A", new string('W', 21), "<b>Ali</b>", "Ada[2]", "a\nb", "a\u202eb", "a\u200bb", "a\ud800b", "--", "\ud83d\ude00" })
             Require(!RallyDisplayName.TryNormalize(input, out _, out _), "Malformed/spoofable name accepted");
-        Require(RallyDisplayName.Label("Ada", 1) != RallyDisplayName.Label("Ada", 2), "Duplicate names ambiguous");
+        Require(RallyDisplayName.Label("Ada", 1) == "Ada" && RallyDisplayName.Label("Ada", 2) == "Ada", "Cosmetic numeric suffix remains");
         var rpc = typeof(MatchController).GetMethod("RPC_SubmitDisplayName", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         Require(rpc.GetParameters().Length == 2 && rpc.GetParameters()[1].ParameterType == typeof(Fusion.RpcInfo) &&
             !rpc.GetParameters().Any(p => p.ParameterType == typeof(Fusion.PlayerRef)), "Client-selected name identity");
@@ -29,7 +29,7 @@ public static class RallyPlayerNamesChecks
         Require(source.Contains("HasDisplayName(info.Source)") && source.Contains("Runner.ActivePlayers.Contains(info.Source)") &&
             source.Contains("Phase != MatchPhase.Lobby"), "Name immutability/membership/phase guard");
         var ui = File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.UI.cs");
-        Require(ui.Contains("\"Player Name\"") && ui.Contains("hudSkin.textField.richText = false") && ui.Contains("GUILayout.Width(size.x)"), "Name input or compact sizing absent");
+        Require(ui.Contains("\"Oyuncu Adı\"") && ui.Contains("hudSkin.textField.richText = false") && ui.Contains("GUILayout.Width(size.x)"), "Name input or compact sizing absent");
         Debug.Log("PLAYER NAMES CHECKS PASSED: Unicode/NFC/trim, 2-20 limit, markup/control rejection, duplicate badges, authenticated-source-only RPC, immutable roster guards, compact button sizing; existing gameplay checks.");
     }
     public static void BuildVerification() => Build(BuildOptions.Development, "PlayerNamesCompactVerification", true);

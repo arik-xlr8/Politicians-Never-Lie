@@ -9,15 +9,10 @@ using PoliticalAI.Speech;
 using PoliticalAI.Live;
 
 var builder = WebApplication.CreateBuilder(args);
+PoliticalAI.OpenAI.OpenAiResponses.Register(builder);
 builder.AddLocalCommander();
 builder.AddLocalKnowledge();
 builder.Services.AddSingleton<SpeechEvaluator>();
-
-builder.Services.AddHttpClient("Ollama", client =>
-{
-    client.BaseAddress = new Uri("http://localhost:11434");
-    client.Timeout = TimeSpan.FromSeconds(120);
-});
 
 builder.AddLiveMcp();
 
@@ -31,7 +26,7 @@ app.MapGet("/", () => new
     service = "PoliticalAI",
     status = "online",
     version = "0.4.0",
-    model = "llama3.1:8b"
+    provider = "openai"
 });
 
 app.MapSpeechEvaluation();

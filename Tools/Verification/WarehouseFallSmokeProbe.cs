@@ -295,19 +295,19 @@ public sealed class WarehouseFallSmokeProbe : MonoBehaviour
     string Protected()=>JsonConvert.SerializeObject(new{results=match.ElectionResults.ToArray(),balance=((RallyPoliticalProgress)Field(match,"politicalProgress")).Balances,visuals=match.AudienceVisuals.ToArray(),adjusted=Adjusted});
     void Seed()
     {
-        int firstWins=mode=="client"?1:mode=="auto"?5:3;
-        for(int i=0;i<5;i++)
+        int firstWins=mode=="client"?1:mode=="auto"?3:2;
+        for(int i=0;i<3;i++)
         {
             var city=match.Cities[i];int first=i<firstWins?51:0;
             var snapshot=new RallyCityVoteSnapshot(city.CityId,city.Voters,first,Enumerable.Range(0,100).Select(n=>n<first?0:1).ToArray());Votes.Add(i,snapshot);
             match.ElectionResults.Set(i,new ElectionFinalResult{Revealed=true,CityId=city.CityId,Population=city.Voters,BeforeFirst=snapshot.FirstVotes,FinalFirst=snapshot.FirstVotes,FinalSecond=snapshot.SecondVotes,Winner=i<firstWins?match.PlayerOne:match.PlayerTwo,Method=1});
         }
-        Set("FirstCitiesWon",firstWins);Set("SecondCitiesWon",5-firstWins);Set("FinalizedElectionCities",5);Set("ElectionWinner",firstWins>=3?match.PlayerOne:match.PlayerTwo);
-        Set("CurrentCityIndex",4);Set("CompletedCities",5);Set("CurrentSpeechIndex",5);Set("ElectionCityIndex",4);
+        Set("FirstCitiesWon",firstWins);Set("SecondCitiesWon",3-firstWins);Set("FinalizedElectionCities",3);Set("ElectionWinner",firstWins>=2?match.PlayerOne:match.PlayerTwo);
+        Set("CurrentCityIndex",2);Set("CompletedCities",3);Set("CurrentSpeechIndex",1);Set("ElectionCityIndex",2);
         match.Transcripts?.Expire(TranscriptStatus.Cancelled);Set("PhaseTimer",TickTimer.None);Set("Phase",MatchPhase.ElectionNightComplete);
         original=Fingerprint();protectedState=Protected();
         // Restore evaluator to prove the new phases don't issue requests. No service required.
-        match.Evaluator.enabled=true;Write("PASS seeded 5 immutable finalized city records; service-independent boundary");
+        match.Evaluator.enabled=true;Write("PASS seeded 3 immutable finalized city records; service-independent boundary");
     }
 
     readonly Dictionary<string,List<double>> frameTimes=new Dictionary<string,List<double>>();

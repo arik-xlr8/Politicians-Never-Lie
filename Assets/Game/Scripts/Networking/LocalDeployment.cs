@@ -8,7 +8,7 @@ using UnityEngine;
 // Local process preparation only: no network/gameplay state or transcript handling.
 public sealed class LocalDeployment : MonoBehaviour
 {
-    [Serializable] class Package { public string role; public string modelDigest; }
+    [Serializable] class Package { public string role; }
     [Serializable] class Request { public int revision; public bool host; }
     [Serializable] class Snapshot { public string code;public bool failed,sttReady,hostReady;public int revision; }
     public bool Packaged { get; private set; }
@@ -47,7 +47,7 @@ public sealed class LocalDeployment : MonoBehaviour
         string tmp=Path.Combine(session,"request.tmp"),path=Path.Combine(session,"request.json");
         File.WriteAllText(tmp,JsonUtility.ToJson(new Request{revision=revision,host=host}));
         if(File.Exists(path))File.Replace(tmp,path,null);else File.Move(tmp,path);
-        Message=Friendly(host?"preparing-Ollama":"preparing-STT");
+        Message=Friendly(host?"preparing-PoliticalAI":"preparing-STT");
     }
     void Update()
     {
@@ -77,13 +77,15 @@ public sealed class LocalDeployment : MonoBehaviour
         if(code=="ready-host")return "Mikrofon ve yapay zekâ hazır.";
         if(code=="ready-client")return "Mikrofon konuşma hizmeti hazır.";
         if(code=="already-running")return "Oyun zaten açık. Diğer pencereyi kapatıp tekrar deneyin.";
-        if(code=="client-package")return "Oda kurmak için Host paketini açın. Bu paket odaya katılabilir.";
-        if(code=="model-missing")return "Yapay zekâ dosyaları eksik veya bozuk. Host paketini yeniden kopyalayın.";
+        if(code=="client-package")return "Oda kurmak için Ev Sahibi paketini açın. Bu paket odaya katılabilir.";
+        if(code=="openai_key_missing")return "Ev sahibi bilgisayarında OPENAI_API_KEY kullanıcı ortam değişkenini ayarlayın ve tekrar deneyin.";
+        if(code=="openai_rate_or_quota_limit"||code=="openai_insufficient_quota"||code=="openai_rate_limit_exceeded")return "OpenAI API kotası veya kullanım sınırı aşıldı. Ev sahibi hesabını kontrol edip tekrar deneyin.";
+        if(code!=null&&code.StartsWith("openai_"))return "OpenAI bağlantısı doğrulanamadı. Ev sahibinin API erişimini ve internet bağlantısını kontrol edin.";
         if(code=="warming")return "Yapay zekâ hazırlanıyor… İlk açılış biraz sürebilir.";
         if(code!=null&&code.StartsWith("port-"))return "Gerekli yerel bağlantı başka bir uygulama tarafından kullanılıyor. Kontrol edip tekrar deneyin.";
         if(code=="service-lost")return "Yerel konuşma hizmeti durdu. Tekrar deneyin.";
         if(code=="startup-timeout"||code=="warmup"||(code!=null&&code.StartsWith("timeout-")))return "Hizmet hazırlığı tamamlanamadı. Tekrar deneyin; sürücüleri ve paket dosyalarını kontrol edin.";
-        if(code!=null&&(code.StartsWith("preparing-")||code.StartsWith("reuse-")))return code.EndsWith("STT")?"Mikrofon konuşma hizmeti hazırlanıyor…":"Yerel yapay zekâ hizmeti hazırlanıyor…";
+        if(code!=null&&(code.StartsWith("preparing-")||code.StartsWith("reuse-")))return code.EndsWith("STT")?"Mikrofon konuşma hizmeti hazırlanıyor…":"Yapay zekâ bağlantısı hazırlanıyor…";
         return "Yerel hizmet başlatılamadı. Paket dosyalarını kontrol edip tekrar deneyin.";
     }
     void OnDestroy(){disposed=true;try{if(session!=null)File.WriteAllText(Path.Combine(session,"stop"),"stop");}catch{}supervisor?.Dispose();}

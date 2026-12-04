@@ -64,13 +64,17 @@ public sealed class PhoneSpendingLedger
         adjusted = ApplyTogether(original, effect[0], effect[1]);
         return adjusted;
     }
+    // Shared exact existing transfer arithmetic; also used for public opportunity bounds.
+    internal static long RoundedTransfer(int population, int basisPoints)
+    {
+        long numerator = (long)population * basisPoints;
+        return Math.Sign(numerator) * ((Math.Abs(numerator) + 5000) / 10000);
+    }
     internal static AdjustedCityResult ApplyTogether(RallyCityVoteSnapshot source, int firstBasisPoints, int secondBasisPoints)
     {
         int a = Math.Max(0, Math.Min(AdvantageCapBasisPoints, firstBasisPoints));
         int b = Math.Max(0, Math.Min(AdvantageCapBasisPoints, secondBasisPoints));
-        long numerator = (long)source.Population * (a - b);
-        // One final symmetric nearest-ballot rounding, never whole-NPC rounding.
-        long transfer = Math.Sign(numerator) * ((Math.Abs(numerator) + 5000) / 10000);
+        long transfer = RoundedTransfer(source.Population, a - b);
         int first = (int)Math.Max(0, Math.Min(source.Population, source.FirstVotes + transfer));
         return new AdjustedCityResult(source.CityId, source.Population, first);
     }

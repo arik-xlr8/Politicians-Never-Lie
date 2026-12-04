@@ -81,6 +81,7 @@ public sealed class RallyAudienceState
     public bool HasOverall(int player) => established[player];
     public double Overall(int player, int axis) => overall[player, axis];
     public int Balance(int player) => balances[player];
+    public int ValidSpeechCount(int player) => progress.ValidSpeechCounts[player];
     public int Recipients(int player) => recipients[player];
     public double CounterStrength(int player, int npc) => counter[player, npc];
     public double Support(int player, int npc) => Math.Min(100, stage[player, npc] + counter[player, npc]);
@@ -143,8 +144,12 @@ public sealed class RallyAudienceState
         int award = 0;
         if (result != null)
         {
-            for (int axis = 0; axis < 6; axis++) overall[player, axis] = established[player]
-                ? .8 * overall[player, axis] + .2 * result.Ideologies[axis] : result.Ideologies[axis];
+            int validCount = ++progress.ValidSpeechCounts[player];
+            for (int axis = 0; axis < 6; axis++)
+            {
+                progress.ScoreTotals[player, axis] += result.Ideologies[axis];
+                overall[player, axis] = progress.ScoreTotals[player, axis] / (double)validCount;
+            }
             established[player] = true;
             double approval = 0;
             for (int i = 0; i < Count; i++)
@@ -174,19 +179,37 @@ public sealed class RallyAudienceState
         if (LockedVotes != null) return LockedVotes;
         var choices = new int[Count]; int first = 0;
         for (int i = 0; i < Count; i++) { choices[i] = Choice(i); if (choices[i] == 0) first++; }
-        LockedVotes = new RallyCityVoteSnapshot(City.CityId, City.Voters, first, choices);
+        int[] distribution = { City.Communism, City.Capitalism, City.Liberalism, City.Socialism, City.Democrat, City.Fascist };
+        var bonuses = new double[2];
+        for (int player = 0; player < 2; player++)
+        {
+            if (!established[player]) continue;
+            var scores = new double[6];
+            for (int axis = 0; axis < 6; axis++) scores[axis] = overall[player, axis];
+            bonuses[player] = RallySpecialization.BonusPercentagePoints(scores, distribution);
+        }
+        int transfer = RallySpecialization.TransferVotes(City.Voters, (int)((long)City.Voters * first / 100), bonuses[0], bonuses[1]);
+        LockedVotes = new RallyCityVoteSnapshot(City.CityId, City.Voters, first, choices, transfer);
         return LockedVotes;
     }
 }
 
 public sealed class RallyCityVoteSnapshot
 {
-    public readonly int CityId, Population, FirstNPCs, SecondNPCs, FirstVotes, SecondVotes;
+    public readonly int CityId, Population, FirstNPCs, SecondNPCs, FirstVotes, SecondVotes, SpecializationTransfer;
     private readonly int[] allegiance;
     public int Allegiance(int npc) => allegiance[npc];
-    public RallyCityVoteSnapshot(int city, int population, int first, int[] choices)
-    { CityId = city; Population = population; FirstNPCs = first; SecondNPCs = 100 - first;
-      FirstVotes = (int)((long)population * first / 100); SecondVotes = population - FirstVotes; allegiance = (int[])choices.Clone(); }
+    public RallyCityVoteSnapshot(int city, int population, int first, int[] choices, int specializationTransfer = 0)
+    {
+        int original = (int)((long)population * first / 100);
+        int cap = (int)Math.Floor(population * RallySpecialization.MaximumPercentagePoints / 100);
+        if (population <= 0 || first < 0 || first > 100 || choices == null || choices.Length != 100 ||
+            Math.Abs((long)specializationTransfer) > cap || original + specializationTransfer < 0 || original + specializationTransfer > population)
+            throw new ArgumentException("Invalid locked vote transfer.");
+        CityId = city; Population = population; FirstNPCs = first; SecondNPCs = 100 - first;
+        SpecializationTransfer = specializationTransfer;
+        FirstVotes = original + specializationTransfer; SecondVotes = population - FirstVotes; allegiance = (int[])choices.Clone();
+    }
 }
 
 [Serializable]
@@ -201,6 +224,8 @@ public sealed class RallyPoliticalProgress
 {
     internal readonly double[,] Overall = new double[2, 6];
     internal readonly bool[] Established = new bool[2];
+    internal readonly int[,] ScoreTotals = new int[2, 6];
+    internal readonly int[] ValidSpeechCounts = new int[2];
     internal readonly int[] Balances = new int[2];
     internal readonly HashSet<string> Paid = new HashSet<string>();
     internal readonly List<RallyDonationReceipt>[] History = { new List<RallyDonationReceipt>(), new List<RallyDonationReceipt>() };

@@ -69,6 +69,7 @@ public class SpeechEvaluationClient : MonoBehaviour
             webRequest.SetRequestHeader(
                 "Content-Type", "application/json");
 
+            webRequest.SetRequestHeader("X-PNL-Host-Key", Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY") ?? "");
             webRequest.timeout = 120;
 
             yield return webRequest.SendWebRequest();

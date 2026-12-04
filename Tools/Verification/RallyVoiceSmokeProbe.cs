@@ -15,6 +15,7 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
     const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
     FusionLauncher launcher;MatchController match;NetworkRunner runner;RallyMicrophone mic;RallyVoice voice;
     string role,folder;float began,turnAt,cancelAt=-1;int epoch=-1,turn=-1;bool done,leaving,restarted;float sourcePeak,listenerPeak;
+    float previousGain=-1,previousAt;int smoothSamples;
     int renderFrames;float[] output=new float[1024];readonly HashSet<string> once=new HashSet<string>();
     static string Arg(string n){var a=Environment.GetCommandLineArgs();int i=Array.IndexOf(a,n);return i<0?null:a[i+1];}
     static object Field(object o,string n)=>o.GetType().GetField(n,Hidden).GetValue(o);
@@ -45,11 +46,12 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
             if(runner!=null||(bool)Field(launcher,"stopping"))return;
             Need(Field(voice,"speaker")==null&&!mic.IsCapturing,"Voice/mic not cleaned after disconnect");Mark("left");
             if(!Both("left"))return;
-            if(role=="host"||File.Exists(Path.Combine(folder,"host-restarting")))
+            if(role=="host"||File.Exists(Path.Combine(folder,"host-ready")))
             {leaving=false;restarted=true;match=null;epoch=-1;Field(launcher,"roomName",Arg("-voiceRoom")+"-new");Call(launcher,"StartConnection",role=="host"?GameMode.Host:GameMode.Client);Mark("restarting");}
             return;
         }
         if(runner==null||!runner.IsRunning)return;
+        if(restarted && role=="host" && !File.Exists(Path.Combine(folder,"host-ready")))Mark("ready");
         if(match==null){match=runner.GetAllBehaviours<MatchController>().FirstOrDefault();if(match==null)return;if(role=="host"){match.Evaluator.enabled=false;Call(match.Evaluator,"StopRequests");}}
         if(!match.IsUsable)return;
         if(restarted)
@@ -62,18 +64,18 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
         {Need(role=="host"&&File.Exists(Path.Combine(folder,"client-disconnect")),"Unexpected cancellation");if(cancelAt<0)cancelAt=Time.realtimeSinceStartup;if(Time.realtimeSinceStartup-cancelAt<.25f)return;Need(Field(voice,"speaker")==null,"Cancel playback cleanup");Log("PASS disconnect still cancels; voice cleaned");leaving=true;Call(launcher,"LeaveSession");return;}
         if(match.Phase==MatchPhase.Lobby)
         {if(role=="host")Call(match,"ReportAIReadiness",true,"CONTROLLED");if(match.CanSetReady(runner.LocalPlayer)&&!match.ReadyFor(runner.LocalPlayer))match.SetLocalReady(true);return;}
-        if(role=="host"&&(match.Phase==MatchPhase.StartingCountdown||match.Phase==MatchPhase.CityPreparation))
-        {if(match.Phase==MatchPhase.CityPreparation)Set("FirstSpeaker",match.PlayerOne);if(Once("accelerate-"+match.Phase))Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));return;}
+        if(match.Phase==MatchPhase.CityPreparation)
+        {if(role=="host")Set("FirstSpeaker",match.PlayerOne);match.ReadyForTransition();return;}
         if(match.Phase==MatchPhase.RoleTransition)
         {
             if(Time.realtimeSinceStartup-turnAt<21)return;
             Need(Field(voice,"speaker")==null,"Role transition old audio");
-            if(role=="host"&&Once("review"))Set("PhaseTimer",TickTimer.CreateFromTicks(runner,2));return;
+            match.ReadyForTransition();return;
         }
         if(match.Phase!=MatchPhase.RallySpeech)return;
         if(epoch!=match.SpeechStartTick)
         {
-            epoch=match.SpeechStartTick;turn=match.CurrentSpeechIndex;turnAt=Time.realtimeSinceStartup;sourcePeak=listenerPeak=0;renderFrames=0;
+            epoch=match.SpeechStartTick;turn=match.CurrentSpeechIndex;turnAt=Time.realtimeSinceStartup;sourcePeak=listenerPeak=0;renderFrames=0;previousGain=-1;smoothSamples=0;
             mic.enabled=false;mic.StopCaptureAndDiscard();
             float[] samples=new float[61*16000];for(int i=0;i<samples.Length;i++)samples[i]=.08f*Mathf.Sin(2*Mathf.PI*(role=="host"?440:660)*i/16000);
             var clip=AudioClip.Create("Synthetic local mic",61*16000,1,16000,false);clip.SetData(samples,0);
@@ -89,7 +91,8 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
         if(role=="host")
         {
             if(runner.TryGetPlayerObject(match.CurrentSpeaker,out var a)&&runner.TryGetPlayerObject(match.Counterpropagandist,out var b))
-            {a.GetComponent<NetworkCharacterController>().Teleport(new Vector3(0,1.05f,5.5f));b.GetComponent<NetworkCharacterController>().Teleport(age<8?new Vector3(0,.05f,3.5f):new Vector3(11,.05f,-11));}
+            {a.GetComponent<NetworkCharacterController>().Teleport(new Vector3(0,1.05f,5.5f));Vector3 close=new Vector3(0,.05f,3.5f),mid=new Vector3(6,.05f,.5f),far=new Vector3(11,.05f,-11);
+             b.GetComponent<NetworkCharacterController>().Teleport(age<5?close:age<6?Vector3.Lerp(close,mid,age-5):age<11?mid:Vector3.Lerp(mid,far,Mathf.Clamp01(age-11)));}
         }
         var speaker=Field(voice,"speaker") as AudioSource;
         if(speaker!=null)
@@ -97,9 +100,18 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
             speaker.GetOutputData(output,0);sourcePeak=Mathf.Max(sourcePeak,output.Max(x=>Mathf.Abs(x)));
             AudioListener.GetOutputData(output,0);listenerPeak=Mathf.Max(listenerPeak,output.Max(x=>Mathf.Abs(x)));
         }
-        if(age>6&&Once("near"))CheckSound("near",speaker);
-        if(age>9&&Once("reset-peak")){sourcePeak=listenerPeak=0;}
-        if(age>14&&Once("far"))CheckSound("far",speaker);
+        if(speaker!=null){
+            if(previousGain>=0&&age-previousAt<.05f&&age>4&&age<15){
+                Need(Mathf.Abs(speaker.volume-previousGain)<.025f,"Abrupt volume step during movement");
+                if(runner.LocalPlayer==match.CurrentSpeaker)Need(speaker.volume<=previousGain+.001f,"Outward sweep became louder");smoothSamples++;
+            }
+            previousGain=speaker.volume;previousAt=age;
+        }
+        if(age>4&&Once("near"))CheckSound("near",speaker);
+        if(age>7&&Once("reset-mid")){sourcePeak=listenerPeak=0;}
+        if(age>10&&Once("medium"))CheckSound("medium",speaker);
+        if(age>13&&Once("reset-far")){sourcePeak=listenerPeak=0;}
+        if(age>15&&Once("far")){CheckSound("far",speaker);Need(smoothSamples>100,"Missing smooth movement samples");Log("PASS smooth outward sweep samples="+smoothSamples);}
         if(age>15.3f&&Once("stale"))
         {
             int received=voice.ReceivedFrames;var other=runner.LocalPlayer==match.PlayerOne?match.PlayerTwo:match.PlayerOne;
@@ -133,10 +145,18 @@ public sealed class RallyVoiceSmokeProbe:MonoBehaviour
         bool remoteStage=runner.LocalPlayer!=match.CurrentSpeaker;
         Need(speaker.spatialBlend==(remoteStage?0:1),"Wrong stage/counter spatial role");
         Need(speaker.outputAudioMixerGroup==PresentationAudio.Instance.Group(PresentationAudio.Bus.Voice),"Wrong mixer bus");
-        Need(sourcePeak>.001f&&listenerPeak>.001f,"Muted PCM or post-mixer listener output "+sourcePeak+" / "+listenerPeak);
-        Need(speaker.volume>.32f&&speaker.volume<=1,"Silent/out of range voice gain");
+        Need(sourcePeak>.00001f&&listenerPeak>.00001f,"Muted PCM or post-mixer listener output "+sourcePeak+" / "+listenerPeak);
+        Need(sourcePeak<.2f&&listenerPeak<.2f,"Unexpected clipping/duplicate output");
+        Need(speaker.volume>=.004f&&speaker.volume<=1,"Silent/out of range voice gain");
         var filter=speaker.GetComponent<AudioLowPassFilter>();Need(filter.enabled==!remoteStage,"Lowpass role");
-        if(!remoteStage)Need(range=="near"?speaker.volume>.98f&&filter.cutoffFrequency>15000:speaker.volume<.6f&&filter.cutoffFrequency<9000,"Near/far attenuation or muffle");
+        var high=speaker.GetComponent<AudioHighPassFilter>();Need(high!=null&&high.enabled==!remoteStage,"Highpass role isolation");
+        if(remoteStage)Need(speaker.volume==1&&filter.cutoffFrequency==16000&&high.cutoffFrequency==10,"Stage inherited counter settings");
+        else if(range=="near")Need(speaker.volume>.27f&&speaker.volume<=.3f&&filter.cutoffFrequency>8800&&high.cutoffFrequency<110,"Close counter mix");
+        else if(range=="medium")Need(speaker.volume>.05f&&speaker.volume<.065f&&filter.cutoffFrequency<8000&&high.cutoffFrequency>170,"Medium counter mix");
+        else Need(speaker.volume<.0125f&&filter.cutoffFrequency<3000&&high.cutoffFrequency>450,"Far faint/thin counter mix");
+        Need(FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Count(s=>s.gameObject.name=="Remote rally voice")==1,"Duplicate remote voice source");
+        runner.TryGetPlayerObject(match.PlayerOne,out var p1);runner.TryGetPlayerObject(match.PlayerTwo,out var p2);
+        Log("DISTANCE "+range+" metres="+Vector3.Distance(p1.transform.position,p2.transform.position)+" highpass="+high.cutoffFrequency);
         Log("PASS "+range+" remote="+(remoteStage?"stage":"counter")+" sourcePeak="+sourcePeak+" postMixerPeak="+listenerPeak+" gain="+speaker.volume+" cutoff="+filter.cutoffFrequency+" frames="+voice.ReceivedFrames+" sent="+voice.SentFrames+" fps="+(renderFrames/(Time.realtimeSinceStartup-turnAt))+" outstanding="+((Dictionary<int,float>)Field(voice,"outstanding")).Count);
         ScreenCapture.CaptureScreenshot(Path.Combine(folder,role+"-turn"+turn+"-"+range+".png"));
     }

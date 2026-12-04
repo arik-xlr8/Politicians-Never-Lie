@@ -8,17 +8,24 @@ using UnityEngine;
 // Read-only advice transport. PlayerRef comes exclusively from authenticated Fusion RPC context.
 public sealed partial class MatchController
 {
-    public static bool AssistantAllowed(MatchPhase phase) => phase == MatchPhase.Lobby || phase == MatchPhase.RoleTransition || phase == MatchPhase.WaitingForBothPlayersReady;
+    public static bool AssistantAllowed(MatchPhase phase) => phase == MatchPhase.Lobby || phase == MatchPhase.CityPreparation || phase == MatchPhase.RoleTransition || phase == MatchPhase.RallyComplete || phase == MatchPhase.WaitingForBothPlayersReady;
     public bool AssistantPending => assistantPending != 0;
     public string AssistantReply { get; private set; }
     int assistantSequence, assistantPending, assistantPart, assistantParts;
     float assistantBegan;
+    MatchPhase advicePhase;
+    int adviceCity, adviceSpeech;
+    RallyPublicOverall adviceOne, adviceTwo;
+    bool AdviceChanged => Phase != advicePhase || CurrentCityIndex != adviceCity || CurrentSpeechIndex != adviceSpeech ||
+        !FirstOverall.Equals(adviceOne) || !SecondOverall.Equals(adviceTwo);
     readonly Dictionary<PlayerRef, int> assistantSeen = new Dictionary<PlayerRef, int>();
     readonly Dictionary<PlayerRef, float> assistantRate = new Dictionary<PlayerRef, float>();
     readonly List<byte> assistantBytes = new List<byte>();
     public bool AskAssistant(string question)
     {
         if (!IsUsable || !AssistantAllowed(Phase) || AssistantPending || string.IsNullOrWhiteSpace(question) || Encoding.UTF8.GetByteCount(question) > 300) return false;
+        advicePhase = Phase; adviceCity = CurrentCityIndex; adviceSpeech = CurrentSpeechIndex;
+        adviceOne = FirstOverall; adviceTwo = SecondOverall;
         assistantIsPlan = false; assistantPending = ++assistantSequence; assistantBegan = Time.unscaledTime;
         assistantPart = assistantParts = 0; assistantBytes.Clear(); AssistantReply = null;
         RPC_AskAssistant(TranscriptSession.ToString(), assistantPending, Encoding.UTF8.GetBytes(question.Trim()));
@@ -33,7 +40,9 @@ public sealed partial class MatchController
     internal void TickAssistant()
     {
         TickActionPlans();
-        if (AssistantPending && (!IsUsable || (assistantIsPlan ? Phase != MatchPhase.ElectionCounting : !AssistantAllowed(Phase)) || Time.unscaledTime - assistantBegan > 95)) CancelAssistant();
+        if (!assistantIsPlan && !AssistantPending && AssistantReply != null && AdviceChanged)
+            AssistantReply = null;
+        if (AssistantPending && (!IsUsable || (assistantIsPlan ? Phase != MatchPhase.ElectionCounting : (!AssistantAllowed(Phase) || AdviceChanged)) || Time.unscaledTime - assistantBegan > 95)) CancelAssistant();
     }
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private void RPC_AskAssistant(string session, int request, byte[] questionBytes, RpcInfo info = default)
@@ -71,6 +80,7 @@ public sealed partial class MatchController
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_AssistantReply([RpcTarget] PlayerRef target, string session, int request, int part, int parts, byte[] bytes)
     {
+        if (!assistantIsPlan && AdviceChanged) return;
         if (target != Runner.LocalPlayer || session != TranscriptSession.ToString() || request == 0 || request != assistantPending ||
             part != assistantPart || parts < 1 || parts > 60 || bytes == null || bytes.Length > 300 ||
             (part != 0 && parts != assistantParts) || assistantBytes.Count + bytes.Length > 18000) return;

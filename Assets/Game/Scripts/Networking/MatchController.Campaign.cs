@@ -5,8 +5,8 @@ using UnityEngine;
 
 public sealed partial class MatchController
 {
-    public const float CitySummarySeconds = 10;
-    public const float CityReadyCountdownSeconds = 3;
+    public const float CitySummarySeconds = 0;
+    public const float CityReadyCountdownSeconds = 0;
     [Networked] public int CompletedCities { get; private set; }
     [Networked] public NetworkBool CityPlayerOneReady { get; private set; }
     [Networked] public NetworkBool CityPlayerTwoReady { get; private set; }
@@ -19,8 +19,7 @@ public sealed partial class MatchController
         if (!HasStateAuthority || !CitiesGenerated || index < 0 || index >= MatchCityGenerator.CityCount ||
             CompletedCities != index || CurrentCityIndex != index - 1 ||
             (index == 0 ? Phase != MatchPhase.StartingCountdown :
-                Phase != MatchPhase.CityReadyCountdown || !PhaseTimer.Expired(Runner) ||
-                !CityPlayerOneReady || !CityPlayerTwoReady)) return;
+                Phase != MatchPhase.RallyComplete || !BothTransitionPlayersReady)) return;
         ResetCityReady();
         Evaluator.RetireCity();
         Transcripts?.Expire(TranscriptStatus.Cancelled);
@@ -38,7 +37,7 @@ public sealed partial class MatchController
         Counterpropagandist = OtherPlayer(FirstSpeaker);
         CreateAudience();
         Phase = MatchPhase.CityPreparation;
-        PhaseTimer = TickTimer.CreateFromSeconds(Runner, PreparationSeconds);
+        PhaseTimer = TickTimer.None;
         if (index > 0 && !(GetComponent<RallyPlayerSpawner>()?.PositionPlayersForTurn() ?? false))
             CancelMatch("City positioning failed. Match cancelled; no winner.");
     }
@@ -53,63 +52,60 @@ public sealed partial class MatchController
         CompletedCities++;
         ResetCityReady();
         Phase = MatchPhase.RallyComplete;
-        PhaseTimer = TickTimer.CreateFromSeconds(Runner, CitySummarySeconds);
+        PhaseTimer = TickTimer.None;
     }
 
     private void AdvanceCampaign()
     {
-        if (!HasStateAuthority || Phase != MatchPhase.RallyComplete || !PhaseTimer.Expired(Runner) ||
+        if (!HasStateAuthority || Phase != MatchPhase.RallyComplete || !BothTransitionPlayersReady ||
             CompletedCities != CurrentCityIndex + 1) return;
         if (CompletedCities < MatchCityGenerator.CityCount)
         {
-            ResetCityReady();
-            PhaseTimer = TickTimer.None;
-            Phase = MatchPhase.WaitingForBothPlayersReady;
+            BeginCity(CurrentCityIndex + 1);
             return;
         }
         if (!TestEvaluationEnabled && cityVoteSnapshots.Count != MatchCityGenerator.CityCount)
         { CancelMatch("Campaign results incomplete. Match cancelled; no winner."); return; }
+        ResetCityReady();
         Evaluator.RetireCity();
         PhaseTimer = TickTimer.None;
         Phase = MatchPhase.ElectionNightPending;
     }
 
-    private void ResetCityReady() { CityPlayerOneReady = false; CityPlayerTwoReady = false; }
+    // Every gate has a distinct revision, including separate gates within one city.
+    // Older enum values/Ready fields retain their serialized identities; no obsolete inter-city countdown gate is entered. Speech preparation follows its own Ready authorization.
+    [Networked] public int ReadyRevision { get; private set; }
+    private void ResetCityReady()
+    {
+        CityPlayerOneReady = CityPlayerTwoReady = false;
+        ReadyRevision++;
+    }
 
+    public static bool IsTransitionReadyPhase(MatchPhase phase) =>
+        phase == MatchPhase.CityPreparation || phase == MatchPhase.RoleTransition || phase == MatchPhase.RallyComplete;
+    public bool TransitionReadyOpen => IsUsable && IsTransitionReadyPhase(Phase) && !FinalEvaluationPending &&
+        (Phase == MatchPhase.CityPreparation || CurrentSlotOutcome == RallySlotOutcome.Valid || CurrentSlotOutcome == RallySlotOutcome.Invalid);
+    private bool BothTransitionPlayersReady => TransitionReadyOpen && CityPlayerOneReady && CityPlayerTwoReady &&
+        PlayerOne != PlayerRef.None && PlayerTwo != PlayerRef.None && Runner.ActivePlayers.Count() == 2 &&
+        Runner.ActivePlayers.Contains(PlayerOne) && Runner.ActivePlayers.Contains(PlayerTwo);
     public bool CityReadyFor(PlayerRef player) => player != PlayerRef.None &&
         ((player == PlayerOne && CityPlayerOneReady) || (player == PlayerTwo && CityPlayerTwoReady));
-
-    public bool CanReadyForNextCity(PlayerRef player) => IsUsable &&
-        Phase == MatchPhase.WaitingForBothPlayersReady && CompletedCities == CurrentCityIndex + 1 &&
-        CompletedCities > 0 && CompletedCities < MatchCityGenerator.CityCount &&
+    public bool CanReadyForTransition(PlayerRef player) => TransitionReadyOpen &&
         player != PlayerRef.None && (player == PlayerOne || player == PlayerTwo) && !CityReadyFor(player);
-
-    public void ReadyForNextCity()
+    public void ReadyForTransition()
     {
-        if (CanReadyForNextCity(Runner.LocalPlayer))
-            RPC_CityReady(TranscriptSession.ToString(), CurrentCityIndex);
+        if (CanReadyForTransition(Runner.LocalPlayer))
+            RPC_TransitionReady(TranscriptSession.ToString(), CurrentCityIndex, CurrentSpeechIndex, Phase, ReadyRevision);
     }
-
-    // One-way acknowledgment of this completed city. Session/city identity makes
-    // delayed requests harmless; authenticated RPC source cannot ready an opponent.
+    // Authenticated source only: a caller cannot ready another identity. Requests while AI is
+    // pending are rejected, not remembered. Duplicate/late packets cannot ready a later gate.
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
-    private void RPC_CityReady(string session, int completedCityIndex, RpcInfo info = default)
+    private void RPC_TransitionReady(string session, int city, int speech, MatchPhase phase, int revision, RpcInfo info = default)
     {
-        if (!HasStateAuthority || session != TranscriptSession.ToString() ||
-            completedCityIndex != CurrentCityIndex || !CanReadyForNextCity(info.Source) ||
-            !Runner.ActivePlayers.Contains(info.Source)) return;
+        if (!HasStateAuthority || session != TranscriptSession.ToString() || city != CurrentCityIndex ||
+            speech != CurrentSpeechIndex || phase != Phase || revision != ReadyRevision ||
+            !CanReadyForTransition(info.Source) || !Runner.ActivePlayers.Contains(info.Source)) return;
         if (info.Source == PlayerOne) CityPlayerOneReady = true;
         else if (info.Source == PlayerTwo) CityPlayerTwoReady = true;
-    }
-
-    private void StartCityReadyCountdown()
-    {
-        if (!HasStateAuthority || Phase != MatchPhase.WaitingForBothPlayersReady ||
-            !CityPlayerOneReady || !CityPlayerTwoReady || CompletedCities != CurrentCityIndex + 1 ||
-            CompletedCities >= MatchCityGenerator.CityCount || PlayerOne == PlayerRef.None ||
-            PlayerTwo == PlayerRef.None || Runner.ActivePlayers.Count() != 2 ||
-            !Runner.ActivePlayers.Contains(PlayerOne) || !Runner.ActivePlayers.Contains(PlayerTwo)) return;
-        PhaseTimer = TickTimer.CreateFromSeconds(Runner, CityReadyCountdownSeconds);
-        Phase = MatchPhase.CityReadyCountdown;
     }
 }

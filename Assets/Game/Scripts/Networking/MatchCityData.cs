@@ -18,7 +18,10 @@ public struct MatchCityData : INetworkStruct
 
 public static class MatchCityGenerator
 {
-    public const int CityCount = 5;
+    public const int CityCount = 3;
+
+    // Stable city IDs: retain Erzincan=3; removed IDs are not generated.
+    public static int ActiveCityId(int index) => index == 0 ? 0 : index == 1 ? 1 : index == 2 ? 3 : throw new ArgumentOutOfRangeException(nameof(index));
 
     public static string CityName(int id)
     {
@@ -26,9 +29,7 @@ public static class MatchCityGenerator
         {
             case 0: return "İzmir";
             case 1: return "Konya";
-            case 2: return "Silivri";
             case 3: return "Erzincan";
-            case 4: return "Merkür";
             default: return "No city selected";
         }
     }
@@ -39,9 +40,7 @@ public static class MatchCityGenerator
         {
             case 0: return 150000;
             case 1: return 120000;
-            case 2: return 90000;
             case 3: return 75000;
-            case 4: return 60000;
             default: throw new ArgumentOutOfRangeException(nameof(id));
         }
     }
@@ -53,8 +52,9 @@ public static class MatchCityGenerator
     {
         if (random == null) throw new ArgumentNullException(nameof(random));
         var cities = new MatchCityData[CityCount];
-        for (int id = 0; id < CityCount; id++)
+        for (int index = 0; index < CityCount; index++)
         {
+            int id = ActiveCityId(index);
             var positions = new int[105];
             for (int p = 0; p < positions.Length; p++) positions[p] = p;
             for (int p = 0; p < 5; p++)
@@ -65,7 +65,7 @@ public static class MatchCityGenerator
                 positions[pick] = swap;
             }
             Array.Sort(positions, 0, 5);
-            cities[id] = new MatchCityData
+            cities[index] = new MatchCityData
             {
                 CityId = id,
                 Voters = Population(id),

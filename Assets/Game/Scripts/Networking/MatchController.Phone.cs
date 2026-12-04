@@ -47,6 +47,7 @@ public sealed partial class MatchController
         FirstPhoneInUse = SecondPhoneInUse = false;
         Phase = MatchPhase.PhoneSpending;
         SendOwnPhoneState(PlayerOne, PhonePurchaseStatus.Ready); SendOwnPhoneState(PlayerTwo, PhonePurchaseStatus.Ready);
+        OfferSecretaryCalls();
     }
     private void UpdatePhoneSpending()
     {
@@ -84,6 +85,12 @@ public sealed partial class MatchController
     private PhonePurchaseStatus TryAuthorizedPhonePurchase(PlayerRef owner, string session, int city, int start, int action)
     {
         if (!ValidPhoneRequest(owner, session, city, start) || !PhoneInUseFor(owner) || !NearOwnPhone(owner)) return PhonePurchaseStatus.Unavailable;
+        return CommitPhonePurchase(owner, action);
+    }
+    // Sole transaction shared by proximity-validated desk, approved ActionPlan and
+    // authenticated Secretary offer. Callers must validate their interaction path first.
+    private PhonePurchaseStatus CommitPhonePurchase(PlayerRef owner, int action)
+    {
         int player = owner == PlayerOne ? 0 : 1;
         var status = phoneLedger.TryBuy(player, action, Runner.Tick.Raw);
         SendOwnPhoneState(owner, status);
@@ -105,7 +112,7 @@ public sealed partial class MatchController
     }
     private void ReceiveOwnPhoneState(string session, int city, int sequence, int balance, int mask, int status)
     {
-        if (!IsUsable || session != TranscriptSession.ToString() || city != ElectionCityIndex || city < 0 || city >= 5 ||
+        if (!IsUsable || session != TranscriptSession.ToString() || city != ElectionCityIndex || city < 0 || city >= MatchCityGenerator.CityCount ||
             sequence <= ownPhoneSequence || balance < 0 || balance > 15000 || mask < 0 || mask > 31 || status < 0 || status > (int)PhonePurchaseStatus.Locked) return;
         ownPhoneCity = city; ownPhoneSequence = sequence; ownPhoneMask = mask;
         ownBalance = balance; OwnPhoneStatus = (PhonePurchaseStatus)status;

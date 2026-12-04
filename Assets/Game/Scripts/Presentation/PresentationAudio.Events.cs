@@ -6,7 +6,7 @@ public sealed partial class PresentationAudio
     bool observed;readonly bool[] phone=new bool[2];int milestone,receipt=-1,reactionCode;float pollAt,reactionAt;
     public int PublicPhoneEvents { get; private set; }
     public int LocalReceiptEvents { get; private set; }
-    public static bool RallyAmbience(MatchPhase p)=>p==MatchPhase.CityPreparation||p==MatchPhase.RallySpeech||p==MatchPhase.AwaitingFinalEvaluation||p==MatchPhase.RoleTransition;
+    public static bool RallyAmbience(MatchPhase p)=>p==MatchPhase.CityPreparation||p==MatchPhase.SpeechPreparation||p==MatchPhase.RallySpeech||p==MatchPhase.AwaitingFinalEvaluation||p==MatchPhase.RoleTransition;
     public static bool Speaking(MatchPhase p)=>p==MatchPhase.RallySpeech||p==MatchPhase.RunoffSpeech||p==MatchPhase.BalconySpeech||p==MatchPhase.WarehouseInteraction;
     public static int CountMilestone(int counted,int population)=>population<=0?0:Mathf.Clamp((int)((long)counted*4/population),0,4);
     public static int CrowdChoice(int boos,int cheers)=>cheers>boos?2:boos>cheers?1:0;
@@ -58,11 +58,11 @@ public sealed partial class PresentationAudio
             int chosen=CrowdChoice(boos,cheers);
             if(chosen!=reactionCode&&Time.unscaledTime>=reactionAt)
             { reactionCode=chosen;reactionAt=Time.unscaledTime+3;reaction.Stop();
-                if(chosen!=0)Play(reaction,chosen==2?11:12,Gain(Bus.Crowd)*.45f*duck*Mathf.Max(boos,cheers)/100f,false,Vector3.zero); }
+                if(chosen!=0)Play(reaction,chosen==2?11:12, .45f*duck*Mathf.Max(boos,cheers)/100f,false,Vector3.zero); }
         }
         if(p==MatchPhase.Cancelled){reaction.Stop();music.Stop();}
     }
-    int Population()=>match.ElectionCityIndex>=0&&match.ElectionCityIndex<5?match.Cities[match.ElectionCityIndex].Voters:0;
+    int Population()=>match.ElectionCityIndex>=0&&match.ElectionCityIndex<MatchCityGenerator.CityCount?match.Cities[match.ElectionCityIndex].Voters:0;
     void PhaseSound(MatchPhase p)
     {
         switch(p)

@@ -18,20 +18,22 @@ public partial class FusionLauncher
     void DrawAudioSettings(bool pregame)
     {
         var audio=PresentationAudio.Instance;if(audio==null)return;
+        EnsureAudioControls();
         var text=pregame?pregameLabel:muted;
-        GUILayout.Label("Local audio mix / voice has priority",text);
+        GUILayout.Label("Ses düzeyleri · Konuşmalar önceliklidir",text);
         foreach(PresentationAudio.Bus bus in System.Enum.GetValues(typeof(PresentationAudio.Bus)))
         {
             float value=audio.Level(bus);
-            GUILayout.BeginHorizontal();GUILayout.Label(bus+" / "+Mathf.RoundToInt(value*100)+"%",text,GUILayout.Width(180));
-            float next=GUILayout.HorizontalSlider(value,0,1,GUILayout.Width(240));GUILayout.EndHorizontal();GUILayout.Space(10);
+            GUILayout.BeginHorizontal();GUILayout.Label(AudioBusLabel(bus)+" · "+Mathf.RoundToInt(value*100)+"%",text,GUILayout.Width(160));
+            float next=GUILayout.HorizontalSlider(value,0,1,audioSlider,audioThumb,GUILayout.Width(pregame ? 260 : 430));GUILayout.EndHorizontal();GUILayout.Space(10);
             if(Mathf.Abs(next-value)>.0001f)audio.SetLevel(bus,next);
         }
-        GUILayout.Label("Lower Crowd / Music if speech is difficult to hear.",text);
+        if(ActionButton("Varsayılana Döndür", "audio-defaults"))audio.ResetLevels();
+        GUILayout.Label("Konuşmaları duymakta zorlanırsan kalabalık ve müziği kısabilirsin.",text);
     }
     void DrawPregameAudio()
     {
-        BeginPregame();GUILayout.Label("AUDIO SETTINGS",pregameHeading);GUILayout.Space(12);DrawAudioSettings(true);
-        if(ActionButton("Back", "close-audio"))pregameAudio=false;EndPregame();
+        BeginPregame();GUILayout.Label("SES AYARLARI",pregameHeading);GUILayout.Space(12);DrawAudioSettings(true);
+        if(ActionButton("Geri", "close-audio"))pregameAudio=false;EndPregame();
     }
 }

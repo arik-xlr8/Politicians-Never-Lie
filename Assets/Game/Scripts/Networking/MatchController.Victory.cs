@@ -18,11 +18,11 @@ public sealed partial class MatchController
     private void AnnounceVictory()
     {
         if (!HasStateAuthority || Phase != MatchPhase.ElectionNightComplete) return;
-        var results = Enumerable.Range(0,5).Select(i => ElectionResults[i]).ToArray();
-        if (FinalizedElectionCities != 5 || !MatchVictoryRules.TryWinner(results, PlayerOne, PlayerTwo, out var winner, out int first, out int second) ||
-            first != FirstCitiesWon || second != SecondCitiesWon || winner != ElectionWinner || cityVoteSnapshots.Count != 5)
+        var results = Enumerable.Range(0,MatchCityGenerator.CityCount).Select(i => ElectionResults[i]).ToArray();
+        if (FinalizedElectionCities != MatchCityGenerator.CityCount || !MatchVictoryRules.TryWinner(results, PlayerOne, PlayerTwo, out var winner, out int first, out int second) ||
+            first != FirstCitiesWon || second != SecondCitiesWon || winner != ElectionWinner || cityVoteSnapshots.Count != MatchCityGenerator.CityCount)
         { CancelMatch("Final election records invalid. Match cancelled; no winner."); return; }
-        for (int i=0;i<5;i++)
+        for (int i=0;i<MatchCityGenerator.CityCount;i++)
             if (!cityVoteSnapshots.TryGetValue(i,out var saved) || saved.CityId != results[i].CityId || saved.Population != results[i].Population ||
                 Cities[i].CityId != results[i].CityId || Cities[i].Voters != results[i].Population)
             { CancelMatch("Final city identity mismatch. Match cancelled; no winner."); return; }
@@ -68,7 +68,7 @@ public static class MatchVictoryRules
     public static bool TryWinner(ElectionFinalResult[] results, PlayerRef first, PlayerRef second, out PlayerRef winner, out int firstWins, out int secondWins)
     {
         winner = PlayerRef.None; firstWins = secondWins = 0;
-        if (first == PlayerRef.None || second == PlayerRef.None || first == second || results == null || results.Length != 5) return false;
+        if (first == PlayerRef.None || second == PlayerRef.None || first == second || results == null || results.Length != MatchCityGenerator.CityCount) return false;
         var ids = new System.Collections.Generic.HashSet<int>();
         foreach (var r in results)
         {
@@ -76,7 +76,7 @@ public static class MatchVictoryRules
                 (long)r.FinalFirst + r.FinalSecond != r.Population || (r.Winner != first && r.Winner != second)) return false;
             if (r.Winner == first) firstWins++; else secondWins++;
         }
-        winner = firstWins >= 3 ? first : second;
+        winner = firstWins > MatchCityGenerator.CityCount / 2 ? first : second;
         return true;
     }
 }

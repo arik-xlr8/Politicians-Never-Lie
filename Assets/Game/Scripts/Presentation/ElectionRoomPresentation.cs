@@ -26,7 +26,7 @@ public sealed class ElectionRoomPresentation : MonoBehaviour
             bool use = match.PhoneInUseFor(player);
             Handsets[i].position = Vector3.Lerp(Handsets[i].position,restPosition[i] + (use ? new Vector3(0, .55f, -.25f) : Vector3.zero),1-Mathf.Exp(-18*Time.deltaTime));
             Handsets[i].rotation = Quaternion.Slerp(Handsets[i].rotation,(use ? Quaternion.Euler(-35, 0, 0) : Quaternion.identity) * restRotation[i],1-Mathf.Exp(-18*Time.deltaTime));
-            string text = match.DisplayLabelFor(player) + (use ? "\nPHONE IN USE" : match.PhoneWindowOpen ? "\nE / USE PHONE" : "\nPHONE / STANDBY");
+            string text = match.DisplayLabelFor(player) + (use ? "\nTELEFON KULLANILIYOR" : match.PhoneWindowOpen ? "\nE · TELEFONU KULLAN" : "\nTELEFON BEKLİYOR");
             if (PhoneLabels[i].text != text) PhoneLabels[i].text = text;
         }
         if (Time.unscaledTime < nextRefresh) return;

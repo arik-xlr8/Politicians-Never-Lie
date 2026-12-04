@@ -85,15 +85,15 @@ public sealed partial class LiveMcpBridge : MonoBehaviour
         int index = match.CurrentCityIndex;
         // Election current city is public; never read a locked snapshot or future result.
         if (match.Phase >= MatchPhase.ElectionCounting && match.ElectionCityIndex >= 0) index = match.ElectionCityIndex;
-        if (match.CitiesGenerated && index >= 0 && index < 5)
+        if (match.CitiesGenerated && index >= 0 && index < MatchCityGenerator.CityCount)
         {
             var c = match.Cities[index];
             city = new { index, name = MatchCityGenerator.CityName(c.CityId), population = c.Voters,
                 percentages = new { communist = c.Communism, capitalist = c.Capitalism, liberal = c.Liberalism, socialist = c.Socialism, democrat = c.Democrat, fascist = c.Fascist } };
         }
         var speaker = match.IsRunoff ? match.RunoffSpeaker : match.Phase == MatchPhase.BalconySpeech ? match.ElectionWinner :
-            match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation ? match.CurrentSpeaker : PlayerRef.None;
-        var counter = match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation ? match.Counterpropagandist : PlayerRef.None;
+            match.Phase == MatchPhase.SpeechPreparation || match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation ? match.CurrentSpeaker : PlayerRef.None;
+        var counter = match.Phase == MatchPhase.SpeechPreparation || match.Phase == MatchPhase.RallySpeech || match.Phase == MatchPhase.AwaitingFinalEvaluation ? match.Counterpropagandist : PlayerRef.None;
         var timer = match.Phase == MatchPhase.RallySpeech ? match.SpeechDeadline : match.PhaseTimer;
         return new { sessionId = session, revision = rev, city,
             players = new[] { Profile(match.PlayerOne, match.FirstOverall), Profile(match.PlayerTwo, match.SecondOverall) },

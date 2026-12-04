@@ -14,8 +14,19 @@ public static class RallyVoiceChecks
         Require(!RallyVoice.ValidPacket(100,99,2,1,10,60,1600)&&!RallyVoice.ValidPacket(100,100,1,1,10,60,1600)&&
             !RallyVoice.ValidPacket(100,100,2,1,61,60,1600)&&!RallyVoice.ValidPacket(100,100,2,1,0,60,1599)&&
             !RallyVoice.ValidPacket(100,100,1200,1,0,60,1600),"Stale/duplicate/age/size/sequence bounds");
-        float previous=1;for(int i=0;i<=600;i++){float g=RallyVoice.DistanceGain(i*.1f);Require(g<=previous+.00001f&&g>=.32f,"Attenuation monotonic/nonzero");previous=g;}
-        Require(RallyVoice.DistanceGain(2)==1&&RallyVoice.DistanceGain(30)>.38f&&RallyVoice.Cutoff(30)==3500,"Near/far tuning");
+        float previous=.3f, low=9000, high=100;
+        for(int i=0;i<=600;i++){
+            float d=i*.1f,g=RallyVoice.DistanceGain(d),l=RallyVoice.Cutoff(d),h=RallyVoice.HighCutoff(d);
+            Require(g<=previous+.00001f&&g>=.004f&&g<=.30001f,"Counter attenuation monotonic/bounded");
+            Require(l<=low+.01f&&h>=high-.01f&&l>=1800&&h<=500&&h<l,"Monotonic mild band-pass");previous=g;low=l;high=h;
+        }
+        Require(Math.Abs(RallyVoice.DistanceGain(1.5f)-.3f)<.00001f&&RallyVoice.DistanceGain(8)<.06f&&RallyVoice.DistanceGain(20)<.012f,"Close/mid/far dominance");
+        Require(RallyVoice.Cutoff(30)==1800&&RallyVoice.HighCutoff(30)==500,"Far band-pass limits");
+        Require(RallyVoice.MixBlend(0)==0&&RallyVoice.MixBlend(-1)==0&&Math.Abs(RallyVoice.MixBlend(.12f)-.63212f)<.0001f,"120ms exponential smoothing");
+        float g60=.3f,g120=.3f;
+        for(int i=0;i<60;i++)g60=Mathf.Lerp(g60,.01f,RallyVoice.MixBlend(1f/60));
+        for(int i=0;i<120;i++)g120=Mathf.Lerp(g120,.01f,RallyVoice.MixBlend(1f/120));
+        Require(Math.Abs(g60-g120)<.000001f&&g60<.0101f,"Frame-rate independent settling");
         for(int i=-32767;i<=32767;i++){float x=i/32767f;Require(Math.Abs(RallyVoiceCodec.Decode(RallyVoiceCodec.Encode(x))-x)<.021f,"Mu-law error bound");}
         Require(RallyVoiceCodec.Decode(RallyVoiceCodec.Encode(0))==0&&RallyVoiceCodec.Decode(RallyVoiceCodec.Encode(float.NaN))==0,"Silence/non-finite codec");
         var buffer=new RallyVoiceBuffer();byte[] pcm=new byte[1600];for(int i=0;i<1600;i++)pcm[i]=RallyVoiceCodec.Encode(.25f);

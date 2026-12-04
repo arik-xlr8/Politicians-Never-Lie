@@ -10,7 +10,7 @@ public sealed class AssistantViews(LiveStateStore store, TimeProvider clock)
     readonly object gate = new();
     readonly Dictionary<string, View> views = [];
     sealed record View(LiveCaller Caller, SafeSnapshot Snapshot, DateTimeOffset Expires);
-    public static bool Allowed(string phase) => phase is "Lobby" or "RoleTransition" or "WaitingForBothPlayersReady";
+    public static bool Allowed(string phase) => phase is "Lobby" or "CityPreparation" or "RoleTransition" or "RallyComplete" or "WaitingForBothPlayersReady";
     public string Open(LiveCaller caller, bool phonePlan = false)
     {
         var snapshot = store.Read(caller);

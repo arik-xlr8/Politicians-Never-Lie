@@ -12,9 +12,10 @@ public static class SpeechEndpoints
 
     private static async Task<IResult> Execute<T>(Func<Task<T>> action, HttpContext context, ILogger logger)
     {
-        // Backend and Ollama stay on Host loopback; remote players use Fusion text delivery.
+        // Backend stay on Host loopback; remote players use Fusion text delivery.
         if (context.Request.Headers.ContainsKey("Origin")) return Results.StatusCode(403);
         try { return Results.Ok(await action()); }
+        catch (PoliticalAI.OpenAI.OpenAiException error) { return Results.Json(new { error = error.Code }, statusCode: error.Status); }
         catch (SpeechException error) { return Results.Problem(error.Message, statusCode: error.Status); }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { return Results.StatusCode(499); }
         catch (OperationCanceledException) { return Results.Problem("Model warm-up timed out. Match must not start.", statusCode: 504); }

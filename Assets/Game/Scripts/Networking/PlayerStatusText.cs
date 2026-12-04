@@ -23,7 +23,7 @@ public static class PlayerStatusText
     {
         if (!string.IsNullOrEmpty(error)) return "Mikrofon veya konuşma hizmeti kullanılamıyor. Girişi ve yerel hizmeti kontrol edin.";
         if (Has(service,"unavailable")) return "Mikrofon konuşma hizmeti kullanılamıyor. Yerel hizmeti başlatın.";
-        if (Has(capture,"MIC LIVE") && !Has(capture,"wait")) return "MIC LIVE • Şimdi konuşabilirsiniz";
+        if (Has(capture,"MIC LIVE") && !Has(capture,"wait")) return "MİKROFON AÇIK • Şimdi konuşabilirsiniz";
         if (Has(capture,"Opening")) return "Mikrofon açılıyor — konuşma işaretini bekleyin.";
         if (Has(service,"Recognizing") || Has(capture,"flushing")) return "Konuşmanız yazıya aktarılıyor...";
         if (Has(service,"Checking")) return "Konuşma hizmeti kontrol ediliyor...";
@@ -34,7 +34,7 @@ public static class PlayerStatusText
         if (Has(state,"error")) return "Mikrofon kullanılamıyor. Sahne devam ediyor.";
         if (Has(state,"delayed")) return "Mikrofon açık • Ses bağlantısı gecikiyor";
         if (Has(state,"Opening")) return "Mikrofon açılıyor — konuşma işaretini bekleyin.";
-        if (Has(state,"MIC LIVE")) return "MIC LIVE • Sesiniz diğer oyuncuya iletiliyor";
+        if (Has(state,"MIC LIVE")) return "MİKROFON AÇIK • Sesiniz diğer oyuncuya iletiliyor";
         if (Has(state,"Listening")) return "Kazananı dinliyorsunuz • Mikrofonunuz kapalı";
         return "Mikrofon kapalı";
     }

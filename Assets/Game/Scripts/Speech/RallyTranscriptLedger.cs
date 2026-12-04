@@ -24,7 +24,7 @@ public sealed class RallyTranscriptSegment
 // Host-owned, bounded, per-turn inbox. No globally replicated transcript text.
 public sealed class RallyTranscriptLedger
 {
-    public const int MaxDurationMs = (int)MatchController.SpeechSeconds * 1000, MaxSegments = MaxDurationMs / 15000;
+    public const int MaxDurationMs = (int)MatchController.SpeechSeconds * 1000, MaxSegments = (MaxDurationMs + 14999) / 15000;
     public const int IntervalMs = 15000, MaxTextBytes = 2048, PartBytes = 180, MaxParts = 16;
     public readonly string Session;
     public readonly int City, Speech, StartTick;

@@ -12,7 +12,7 @@ public static class RallyElectionChecks
     public static void RunChecks()
     {
         RallyFinalUIColorChecks.RunChecks();
-        Require(MatchController.ElectionCountingSeconds == 30 && MatchController.RoleTransitionSeconds == 30 && AIManager.CriticalTimeoutSeconds == 120, "Gameplay timing changed");
+        Require(MatchController.ElectionCountingSeconds == 30 && MatchController.RoleTransitionSeconds == 0 && AIManager.CriticalTimeoutSeconds == 120, "Gameplay timing changed");
         var cities = MatchCityGenerator.Generate(new System.Random(808));
         long samples = 0; bool reversal = false;
         foreach (var city in cities)
@@ -63,7 +63,7 @@ public static class RallyElectionChecks
             float scale=FusionLauncher.HudScale(size.x,size.y);
             Require(FusionLauncher.HudContent.xMax*scale<=size.x && FusionLauncher.HudFooter.yMax*scale<=size.y && FusionLauncher.HudContent.x>FusionLauncher.HudCityProfile.xMax,"Election layout containment");
         }
-        Debug.Log("TASK8A MODEL CHECKS PASSED: "+samples+" tick samples; five populations x nine distributions x 16 seeds; conservation/monotonicity/determinism/lead reversals/30s exact final/tick wrap/snapshot immutability/malformed rejection/public-only schema/1280 canvas at both resolutions. Prior Task1-7.5 checks passed.");
+        Debug.Log("TASK8A MODEL CHECKS PASSED: "+samples+" tick samples; three populations x nine distributions x 16 seeds; conservation/monotonicity/determinism/lead reversals/30s exact final/tick wrap/snapshot immutability/malformed rejection/public-only schema/1280 canvas at both resolutions. Prior Task1-7.5 checks passed.");
     }
     public static void BuildVerification() => Build(BuildOptions.Development, "Task8AVerification", true);
     public static void BuildReleaseVerification() => Build(BuildOptions.None, "Task8AReleaseVerification", true);

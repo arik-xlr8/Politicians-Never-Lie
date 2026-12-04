@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -31,7 +32,7 @@ public sealed class LiveMcpTests : IAsyncLifetime
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, 0));
         builder.Configuration["PNL_MCP_HOST_KEY"] = secret;
         builder.Services.AddSingleton(files.Index());
-        builder.AddLiveMcp();
+        builder.AddLiveMcp(); ResponseFixtures.Register(builder);
         builder.Services.AddSingleton<TimeProvider>(clock);
         var options = new CommanderOptions(); builder.Services.AddSingleton(options);
         builder.Services.AddHttpClient("CommanderMcp").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
@@ -54,23 +55,23 @@ public sealed class LiveMcpTests : IAsyncLifetime
             Assert.Equal(key==secret?HttpStatusCode.OK:HttpStatusCode.Unauthorized,response.StatusCode);
             var text=await response.Content.ReadAsStringAsync();
             Assert.DoesNotContain(secret,text); Assert.DoesNotContain(session,text);
-            if(key==secret)Assert.Contains("M6.1",text);
+            if(key==secret)Assert.Contains("Phase5B.SpeechTiming.1",text);
         }
         Assert.Equal(HttpStatusCode.OK,(await Post("query",new ToolQuery("get_match_phase","",1),caps.Two)).StatusCode);
     }
     [Fact]
-    public async Task M5LiveProjectionAcceptsNinetySecondsAndRejectsObsoleteSlots()
+    public async Task RevisionLiveProjectionAcceptsThirtySecondsAndRejectsObsoleteSlots()
     {
-        Assert.Equal(HttpStatusCode.OK, (await Post("publish", Snapshot(2) with { Phase = new("RallySpeech",1,2,90,1) })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("publish", Snapshot(2) with { Phase = new("RallySpeech",1,2,30,1) })).StatusCode);
         foreach (string capability in new[] { caps.One, caps.Two })
         {
             var result = await Post("query", new ToolQuery("get_match_phase","",2), capability);
             Assert.Equal(HttpStatusCode.OK,result.StatusCode);
             var phase=JsonSerializer.Deserialize<JsonElement>(await result.Content.ReadAsStringAsync()).GetProperty("phase");
-            Assert.Equal(90,phase.GetProperty("remainingSeconds").GetDouble());
+            Assert.Equal(30,phase.GetProperty("remainingSeconds").GetDouble());
             Assert.Equal(1,phase.GetProperty("speechIndex").GetInt32());
         }
-        Assert.NotEqual(HttpStatusCode.OK,(await Post("publish",Snapshot(3) with { Phase=new("RallySpeech",1,2,90,2) })).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK,(await Post("publish",Snapshot(3) with { Phase=new("RallySpeech",1,2,30,2) })).StatusCode);
     }
     SafeSnapshot Snapshot(long rev) => new(session, rev, new(0, "İzmir", 150000, new(10, 20, 15, 25, 25, 5)),
         [new(1, "Çağrı", true, new(11, 12, 13, 14, 15, 16)), new(2, "Şule", false, new(0, 0, 0, 0, 0, 0))],
@@ -136,8 +137,9 @@ public sealed class LiveMcpTests : IAsyncLifetime
         var context = new Microsoft.AspNetCore.Http.DefaultHttpContext();
         context.Items[typeof(LiveCaller)] = store.Authorize(caps.One);
         var accessor = new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = context };
-        var service = new CommanderService(new ScriptedFactory(), new CommanderOptions { LocalServerUrl = app.Urls.Single() },
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<CommanderService>.Instance, accessor, store);
+        var factory = new ScriptedFactory();
+        var service = new CommanderService(factory, new CommanderOptions { LocalServerUrl = app.Urls.Single() },
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CommanderService>.Instance, accessor, store, openAi:ResponseFixtures.Api(factory));
         var result = await service.AskAsync("Current public match phase?",default);
         Assert.False(result.IsMock);
         Assert.Single(result.ToolResults);
@@ -216,10 +218,30 @@ public sealed class LiveMcpTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Post("publish", new { text = new string('x',17000) })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post("query", new ToolQuery("search_game_knowledge",new string('x',501),1),caps.One)).StatusCode);
     }
+    [Fact]
+    public async Task RevisionRetainedCitiesAndRemovedCitiesAreValidated()
+    {
+        long rev=2;
+        foreach(var city in new[]{(0,"İzmir",150000),(1,"Konya",120000),(2,"Erzincan",75000)})
+            Assert.Equal(HttpStatusCode.OK,(await Post("publish",Snapshot(rev++) with {City=new(city.Item1,city.Item2,city.Item3,new(10,20,15,25,25,5))})).StatusCode);
+        foreach(var city in new[]{(0,"Silivri",90000),(1,"Merkür",60000),(3,"İzmir",150000),(4,"Erzincan",75000),(2,"Erzincan",75001)})
+            Assert.Equal(HttpStatusCode.BadRequest,(await Post("publish",Snapshot(rev) with {City=new(city.Item1,city.Item2,city.Item3,new(10,20,15,25,25,5))})).StatusCode);
+    }
+    [Fact]
+    public async Task PaidEndpointsRejectUnauthenticatedOrBrowserRequestsBeforeInference()
+    {
+        foreach(string path in new[]{"/api/speech/evaluate","/api/speech/warmup"}) {
+            using var request=new HttpRequestMessage(HttpMethod.Post,path){Content=JsonContent.Create(new{text="test"})};
+            Assert.Equal(HttpStatusCode.Unauthorized,(await http.SendAsync(request)).StatusCode);
+            using var browser=new HttpRequestMessage(HttpMethod.Post,path){Content=JsonContent.Create(new{})};
+            browser.Headers.Add("Origin","http://localhost");
+            Assert.Equal(HttpStatusCode.Forbidden,(await http.SendAsync(browser)).StatusCode);
+        }
+    }
     sealed class ScriptedFactory : IHttpClientFactory
     {
         readonly ScriptedModel model = new();
-        public HttpClient CreateClient(string name) => name == "CommanderOllama" ? new(model,false) { BaseAddress = new Uri("http://127.0.0.1:1") } : new(new HttpClientHandler { UseProxy=false });
+        public HttpClient CreateClient(string name) => name == "OpenAI" ? new(new ResponseFixtures(model),false) { BaseAddress = new Uri("http://127.0.0.1:1") } : new(new HttpClientHandler { UseProxy=false });
     }
     sealed class ScriptedModel : HttpMessageHandler
     {

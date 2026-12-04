@@ -840,7 +840,7 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7835362249889525640}
-  m_Text: SPEAK. LISTEN. DECIDE.
+  m_Text: KONUŞ. DİNLE. KARAR VER.
   m_OffsetZ: 0
   m_CharacterSize: 0.045
   m_LineSpacing: 1

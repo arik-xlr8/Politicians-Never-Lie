@@ -7,6 +7,7 @@ public sealed class RallyWarehouse : MonoBehaviour
     Font signFont; Material wall, wood, metal, accent; Transform prop, flag; TextMesh cue, observerCue, bang;
     readonly System.Collections.Generic.List<TextMesh> signs = new System.Collections.Generic.List<TextMesh>();
     FinaleShotPresentation shotPresentation; Transform losingAvatar;
+    HeldFinalePistol heldPistol; RallyPlayer winningPlayer;
     public static Vector3 InteractionPoint => new Vector3(0, .1f, 205);
     public static Vector3 Seat(bool winner) => new Vector3(winner ? 0 : 1.5f, .1f, winner ? 201 : 209);
     public static Vector3 Constrain(Vector3 p, bool winner)
@@ -40,12 +41,15 @@ public sealed class RallyWarehouse : MonoBehaviour
         Box("Side wall",new Vector3(7,3,205),new Vector3(.4f,6,14),wall);
         Box("Prop stand",new Vector3(0,.55f,205),new Vector3(1.3f,1.1f,.7f),wood);
         prop=Box("Theatrical prop pistol - no weapon logic",new Vector3(0,1.3f,205),new Vector3(.2f,.2f,.8f),metal,false);
-        Box("Prop grip",new Vector3(0,1.08f,204.75f),new Vector3(.18f,.4f,.2f),metal,false);
+        var grip=Box("Prop grip",new Vector3(0,1.08f,204.75f),new Vector3(.18f,.4f,.2f),metal,false);
+        grip.SetParent(prop,true);
+        heldPistol=gameObject.AddComponent<HeldFinalePistol>();
+        prop.gameObject.SetActive(false);
         flag=Box("BANG flag",new Vector3(0,1.65f,205.6f),new Vector3(1.8f,.8f,.05f),accent,false);flag.gameObject.SetActive(false);
         bang=Sign("BANG!",new Vector3(0,1.65f,205.56f),.045f);bang.transform.SetParent(flag,true);
-        Sign("ONE LAST CAMPAIGN PROMISE",new Vector3(0,3.6f,211.7f),.045f);
-        cue=Sign("FINAL SHOT: APPROACH + PRESS E",new Vector3(0,2.6f,211.6f),.035f);
-        observerCue=Sign("WAREHOUSE FINALE / OBSERVER",new Vector3(0,3,198.3f),.04f);observerCue.transform.rotation=Quaternion.Euler(0,180,0);
+        Sign("SON BİR SEÇİM VAADİ",new Vector3(0,3.6f,211.7f),.045f);
+        cue=Sign("İŞARETLİ ALANA YAKLAŞ · SOL TIK",new Vector3(0,2.6f,211.6f),.035f);
+        observerCue=Sign("SON PERDE · İZLEYİCİ",new Vector3(0,3,198.3f),.04f);observerCue.transform.rotation=Quaternion.Euler(0,180,0);
         for(int i=0;i<4;i++)Box("Crate",new Vector3(-5+i%2*1.3f,.65f,207+i/2*1.4f),new Vector3(1.2f,1.3f,1.2f),wood);
         Box("Observer mark",new Vector3(1.5f,.02f,209),new Vector3(1.5f,.02f,1.5f),accent,false);
         var light=new GameObject("Stage light");light.transform.SetParent(transform,false);light.transform.position=new Vector3(0,5,205);
@@ -76,12 +80,15 @@ public sealed class RallyWarehouse : MonoBehaviour
         if(losingAvatar==null)
             foreach(var player in match.Runner.GetAllBehaviours<RallyPlayer>())
                 if(player.Object.InputAuthority!=match.ElectionWinner)losingAvatar=player.transform.Find("Visible Avatar");
-        Vector3 target=Seat(false)+Vector3.up*1.25f;
-        prop.rotation=Quaternion.LookRotation(target-prop.position)*Quaternion.Euler(active&&t>=1&&t<1.4f?-25*(1-(t-1)/.4f):0,0,0);
+        if(winningPlayer==null)
+            foreach(var player in match.Runner.GetAllBehaviours<RallyPlayer>())
+                if(player.Object.InputAuthority==match.ElectionWinner)winningPlayer=player;
+        heldPistol.Present(winningPlayer,prop,active,t);
+
         shotPresentation.Present(active,match.WarehouseActionTick,t,prop,losingAvatar);
         if(active)
         {
-            string message=t<1?"THE FINAL CAMPAIGN PROMISE...": "THE LAST WORD. / MATCH COMPLETE.";
+            string message=t<1?"SON SEÇİM VAADİ...": "SON SÖZ SÖYLENDİ.";
             if(cue.text!=message)cue.text=message;
             if(observerCue.text!=message)observerCue.text=message;
         }

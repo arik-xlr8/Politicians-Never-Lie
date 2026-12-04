@@ -3,7 +3,7 @@ using System.Linq;
 using Fusion;
 using UnityEngine;
 
-public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown, ElectionCounting, PhoneSpendingPending, PhoneSpending, CityResultPending, RunoffSpeech, RunoffEvaluation, CityResultDisplay, ElectionNightComplete, VictoryAnnouncement, BalconySpeech, WarehouseFinalPending, WarehouseInteraction, WarehouseAction, MatchComplete }
+public enum MatchPhase { Lobby, StartingCountdown, CityPreparation, RallySpeech, Cancelled, AwaitingFinalEvaluation, RoleTransition, RallyComplete, ElectionNightPending, WaitingForBothPlayersReady, CityReadyCountdown, ElectionCounting, PhoneSpendingPending, PhoneSpending, CityResultPending, RunoffSpeech, RunoffEvaluation, CityResultDisplay, ElectionNightComplete, VictoryAnnouncement, BalconySpeech, WarehouseFinalPending, WarehouseInteraction, WarehouseAction, MatchComplete, SpeechPreparation }
 public enum RallySlotOutcome : byte { Pending, Valid, Invalid }
 
 // Correlates an asynchronous final result with one speech on one match object.
@@ -21,10 +21,10 @@ public readonly struct RallyEvaluationTicket
 [RequireComponent(typeof(NetworkObject))]
 public sealed partial class MatchController : NetworkBehaviour
 {
-    public const float LobbyCountdownSeconds = 5;
-    public const float PreparationSeconds = 15;
-    public const float SpeechSeconds = 90;
-    public const float RoleTransitionSeconds = 30;
+    public const float LobbyCountdownSeconds = 0;
+    public const float PreparationSeconds = 5;
+    public const float SpeechSeconds = 40;
+    public const float RoleTransitionSeconds = 0;
     public const int SpeechesPerCity = 2;
 
     [Networked] public MatchPhase Phase { get; private set; }
@@ -50,8 +50,8 @@ public sealed partial class MatchController : NetworkBehaviour
     [Networked] public NetworkBool TestEvaluationEnabled { get; private set; }
     [Networked] public NetworkString<_128> CancellationReason { get; private set; }
     // Public slot validity only. No score, finances, NPC allegiance or vote data.
-    [Networked, Capacity(10)] public NetworkArray<byte> SlotOutcomes => default;
-    public RallySlotOutcome SlotOutcome(int city, int speech) => city < 0 || city >= 5 || speech < 0 || speech >= SpeechesPerCity ?
+    [Networked, Capacity(MatchCityGenerator.CityCount * SpeechesPerCity)] public NetworkArray<byte> SlotOutcomes => default;
+    public RallySlotOutcome SlotOutcome(int city, int speech) => city < 0 || city >= MatchCityGenerator.CityCount || speech < 0 || speech >= SpeechesPerCity ?
         RallySlotOutcome.Pending : (RallySlotOutcome)SlotOutcomes[city * SpeechesPerCity + speech];
     public RallySlotOutcome CurrentSlotOutcome => SlotOutcome(CurrentCityIndex, CurrentSpeechIndex);
     private bool invalidTurnRequested;
@@ -94,6 +94,7 @@ public sealed partial class MatchController : NetworkBehaviour
 
     public override void FixedUpdateNetwork()
     {
+        TickSecretaryCalls();
         if (!HasStateAuthority || Phase == MatchPhase.Cancelled || Phase == MatchPhase.MatchComplete) return;
         RefreshRoster();
         if (Phase == MatchPhase.Cancelled) return;
@@ -107,23 +108,27 @@ public sealed partial class MatchController : NetworkBehaviour
                     PlayerOneReady && PlayerTwoReady && Runner.ActivePlayers.Count() == 2 &&
                     (TestEvaluationEnabled || AIReady))
                 {
-                    // Lock readiness and admission once the countdown starts.
+                    // Both lobby acknowledgments and AI readiness authorize preparation immediately.
                     Runner.SessionInfo.IsOpen = false;
-                    PhaseTimer = TickTimer.CreateFromSeconds(Runner, LobbyCountdownSeconds);
+                    PhaseTimer = TickTimer.None;
                     Phase = MatchPhase.StartingCountdown;
+                    BeginFirstCity();
                 }
                 break;
             case MatchPhase.StartingCountdown:
-                if (PhaseTimer.Expired(Runner)) BeginFirstCity();
+                BeginFirstCity();
                 break;
             case MatchPhase.CityPreparation:
-                if (PhaseTimer.Expired(Runner))
+                if (BothTransitionPlayersReady)
                 {
                     CurrentSpeechIndex = 0;
                     CurrentSpeaker = FirstSpeaker;
                     Counterpropagandist = OtherPlayer(CurrentSpeaker);
-                    BeginSpeech();
+                    BeginSpeechPreparation();
                 }
+                break;
+            case MatchPhase.SpeechPreparation:
+                if (PhaseTimer.Expired(Runner)) BeginSpeech();
                 break;
             case MatchPhase.RallySpeech:
                 if (SpeechDeadline.Expired(Runner) || endRequested || invalidTurnRequested) FinishSpeech();
@@ -135,13 +140,10 @@ public sealed partial class MatchController : NetworkBehaviour
                 if (evaluationAcknowledged) AdvanceAfterEvaluation();
                 break;
             case MatchPhase.RoleTransition:
-                if (PhaseTimer.Expired(Runner)) CompleteRoleTransition();
+                if (BothTransitionPlayersReady) CompleteRoleTransition();
                 break;
             case MatchPhase.RallyComplete:
-                if (PhaseTimer.Expired(Runner)) AdvanceCampaign();
-                break;
-            case MatchPhase.WaitingForBothPlayersReady:
-                StartCityReadyCountdown();
+                if (BothTransitionPlayersReady) AdvanceCampaign();
                 break;
             case MatchPhase.ElectionNightPending:
                 BeginElectionNight();
@@ -168,9 +170,6 @@ public sealed partial class MatchController : NetworkBehaviour
             case MatchPhase.WarehouseFinalPending: BeginWarehouse(); break;
             case MatchPhase.WarehouseInteraction:
             case MatchPhase.WarehouseAction: UpdateWarehouse(); break;
-            case MatchPhase.CityReadyCountdown:
-                if (PhaseTimer.Expired(Runner)) BeginCity(CurrentCityIndex + 1);
-                break;
         }
     }
 
@@ -232,8 +231,22 @@ public sealed partial class MatchController : NetworkBehaviour
 
     private PlayerRef OtherPlayer(PlayerRef player) => player == PlayerOne ? PlayerTwo : PlayerOne;
 
+    private void BeginSpeechPreparation()
+    {
+        if (!HasStateAuthority || !BothTransitionPlayersReady ||
+            (Phase != MatchPhase.CityPreparation && Phase != MatchPhase.RoleTransition)) return;
+        ResetCityReady(); // Invalidates duplicate/late Ready packets before the countdown starts.
+        Transcripts?.Expire(TranscriptStatus.Cancelled);
+        Transcripts = null;
+        SpeechStartTick = SpeechEndTick = 0;
+        SpeechDeadline = TickTimer.None;
+        PhaseTimer = TickTimer.CreateFromSeconds(Runner, PreparationSeconds);
+        Phase = MatchPhase.SpeechPreparation;
+    }
+
     private void BeginSpeech()
     {
+        if (!HasStateAuthority || Phase != MatchPhase.SpeechPreparation || !PhaseTimer.Expired(Runner)) return;
         invalidTurnRequested = false;
         audienceTurn = audienceState?.PreviewTurn();
         endRequested = evaluationAcknowledged = false;
@@ -348,20 +361,21 @@ public sealed partial class MatchController : NetworkBehaviour
             CompleteCampaignCity();
             return;
         }
+        ResetCityReady();
         Phase = MatchPhase.RoleTransition;
-        PhaseTimer = TickTimer.CreateFromSeconds(Runner, RoleTransitionSeconds);
+        PhaseTimer = TickTimer.None;
     }
 
     private void CompleteRoleTransition()
     {
-        if (!HasStateAuthority || Phase != MatchPhase.RoleTransition || !PhaseTimer.Expired(Runner)) return;
-        CurrentSpeechIndex++;
+        if (!HasStateAuthority || Phase != MatchPhase.RoleTransition || !BothTransitionPlayersReady) return;
         CurrentSpeaker = OtherPlayer(CurrentSpeaker);
         Counterpropagandist = OtherPlayer(CurrentSpeaker);
         var spawner = GetComponent<RallyPlayerSpawner>();
         if (spawner == null || !spawner.PositionPlayersForTurn())
         { CancelMatch("Role positioning failed. Match cancelled; no winner."); return; }
-        BeginSpeech();
+        BeginSpeechPreparation();
+        CurrentSpeechIndex++; // Advance only after the previous valid/invalid slot authorized its Ready gate.
     }
 
     public void CancelMatch(string reason)
@@ -387,6 +401,7 @@ public sealed partial class MatchController : NetworkBehaviour
 
     public override void Render()
     {
+        TickSecretaryCalls();
         if (LocalEvaluation != null && LocalEvaluation.city != CurrentCityIndex) LocalEvaluation = null;
         if (lastObservedPhase == Phase) return;
         lastObservedPhase = Phase;

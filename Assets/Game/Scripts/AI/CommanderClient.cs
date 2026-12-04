@@ -143,7 +143,7 @@ public class CommanderClient : MonoBehaviour
         string detail = request.error ?? "Unknown request error";
         if (request.responseCode == 504 || detail.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0 ||
             detail.IndexOf("timed out", StringComparison.OrdinalIgnoreCase) >= 0)
-            return "Commander request timed out. Check the backend/Ollama and try again.";
+            return "Commander request timed out. Check the backend/OpenAI and try again.";
         if (request.responseCode == 0)
             return "Cannot reach Commander. Check Backend URL and that the local backend is running. " + detail;
         try

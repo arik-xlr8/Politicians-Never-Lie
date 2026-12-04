@@ -38,7 +38,7 @@ public sealed class PhoneActionPlan
             if(token.SelectToken(path)?.Type!=JTokenType.String)throw new FormatException("string required");
         if(!(token.SelectToken("draft.sources") is JArray sources)||sources.Any(s=>s.Type!=JTokenType.String))throw new FormatException("string sources required");
         var plan=token.ToObject<PhoneActionPlan>(JsonSerializer.Create(new JsonSerializerSettings{MissingMemberHandling=MissingMemberHandling.Error,MaxDepth=8}));
-        if(plan==null||!Hex(plan.proposalId,32)||!Hex(plan.sessionId,32)||plan.actor<=0||plan.revision<=0||plan.city<0||plan.city>4||plan.phase!="PhoneSpending"||
+        if(plan==null||!Hex(plan.proposalId,32)||!Hex(plan.sessionId,32)||plan.actor<=0||plan.revision<=0||plan.city<0||plan.city>=MatchCityGenerator.CityCount||plan.phase!="PhoneSpending"||
             plan.draft==null||!Text(plan.draft.summary,240)||double.IsNaN(plan.draft.confidence)||double.IsInfinity(plan.draft.confidence)||plan.draft.confidence<0||plan.draft.confidence>1||
             plan.draft.actions==null||plan.draft.actions.Length!=1||plan.draft.actions[0]==null||plan.draft.actions[0].type!="phone_purchase"||
             plan.draft.actions[0].parameters==null||plan.draft.actions[0].parameters.option<0||plan.draft.actions[0].parameters.option>4||!Text(plan.draft.actions[0].reason,400)||

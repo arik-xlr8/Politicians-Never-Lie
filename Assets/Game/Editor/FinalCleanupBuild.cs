@@ -21,7 +21,7 @@ public static class FinalCleanupBuild
         Require(PlayerStatusText.Evaluation("timeout",true,false)==AIManager.TimeoutMessage,"Approved timeout message");
         Require(PlayerStatusText.Evaluation("bad JSON",true,false)==AIManager.FailureMessage,"Invalid-turn message");
         Require(PlayerStatusText.Microphone("Opening microphone — wait for MIC LIVE","Local STT ready","").Contains("bekleyin"),"False live cue");
-        Require(PlayerStatusText.Microphone("MIC LIVE — speak now","Local STT ready","").StartsWith("MIC LIVE"),"Live cue removed");
+        Require(PlayerStatusText.Microphone("MIC LIVE — speak now","Local STT ready","").StartsWith("MİKROFON AÇIK"),"Live cue removed");
         Require(PlayerStatusText.Microphone("Not recording","STT unavailable: path","").Contains("kullanılamıyor"),"Service failure hidden");
         Require(PlayerStatusText.ConnectionError("Connection failed: GameNotFound").Contains("bulunamadı"),"Room error hidden");
         foreach(MatchPhase phase in Enum.GetValues(typeof(MatchPhase)))

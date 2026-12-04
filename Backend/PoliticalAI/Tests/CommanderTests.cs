@@ -235,7 +235,7 @@ public sealed class CommanderTests : IAsyncLifetime
         Assert.Equal("unsupported_tool_schema", error.Code);
     }
 
-    private CommanderService Service(ScriptedModel model) => new(new ClientFactory(model), options, NullLogger<CommanderService>.Instance);
+    private CommanderService Service(ScriptedModel model) => new(new ClientFactory(model), options, NullLogger<CommanderService>.Instance, openAi:ResponseFixtures.Api(new ClientFactory(model)));
     private static string Answer(string content) => JsonSerializer.Serialize(new { message = new { role = "assistant", content } });
     private static string Calls(params (string Name, object Arguments)[] calls) => JsonSerializer.Serialize(new
     {
@@ -244,8 +244,8 @@ public sealed class CommanderTests : IAsyncLifetime
 
     private sealed class ClientFactory(ScriptedModel model) : IHttpClientFactory
     {
-        public HttpClient CreateClient(string name) => name == "CommanderOllama"
-            ? new(model, disposeHandler: false) { BaseAddress = new Uri("http://127.0.0.1:11434"), Timeout = Timeout.InfiniteTimeSpan }
+        public HttpClient CreateClient(string name) => name == "OpenAI"
+            ? new(new ResponseFixtures(model), disposeHandler: false) { BaseAddress = new Uri("http://127.0.0.1:11434"), Timeout = Timeout.InfiniteTimeSpan }
             : new(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
     }
 

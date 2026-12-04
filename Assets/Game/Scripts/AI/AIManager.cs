@@ -153,6 +153,7 @@ public sealed partial class AIManager : MonoBehaviour
             uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(body))),
             downloadHandler = new DownloadHandlerBuffer(), timeout = timeout };
         request.SetRequestHeader("Content-Type", "application/json");
+        request.SetRequestHeader("X-PNL-Host-Key", Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY") ?? "");
         requests.Add(request); return request;
     }
 
@@ -189,14 +190,14 @@ public sealed partial class AIManager : MonoBehaviour
 
     private IEnumerator Warmup()
     {
-        warming = warmAttempted = true; match.ReportAIReadiness(false, "Warming Ollama and checking two-player latency...");
+        warming = warmAttempted = true; match.ReportAIReadiness(false, "Checking OpenAI access...");
         using (var request = Post("/api/speech/warmup", new { }, 210))
         {
             yield return request.SendWebRequest(); requests.Remove(request); warming = false;
             if (match == null || !match.IsUsable || match.Phase != MatchPhase.Lobby || match.TestEvaluationEnabled) yield break;
             try
             {
-                if (request.result != UnityWebRequest.Result.Success) throw new Exception("AI readiness failed. Start backend/Ollama, then retry.");
+                if (request.result != UnityWebRequest.Result.Success) throw new Exception("AI erişimi doğrulanamadı. Host API anahtarını, kotasını ve internetini kontrol edip tekrar deneyin.");
                 float seconds = RallyAIResult.ReadyLatency(request.downloadHandler.text);
                 readyUntil = Now + 50;
                 match.ReportAIReadiness(true, "AI ready; paired check " + seconds.ToString("F2") + "s / 120s");

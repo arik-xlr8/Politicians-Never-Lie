@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -26,8 +26,8 @@ public static class VisualPhase4Build
         Require(PresentationAudio.CountMilestone(749,1000)==2&&PresentationAudio.CountMilestone(1000,1000)==4,"Count cue maths");
         Require(!PresentationAudio.RallyAmbience(MatchPhase.ElectionCounting)&&PresentationAudio.Speaking(MatchPhase.BalconySpeech),"Ambience gating");
         Require(!PoliticianMotion.Walking(0,.016f,true)&&!PoliticianMotion.Walking(10,.016f,true)&&PoliticianMotion.Walking(.06f,.016f,true)&&!PoliticianMotion.Walking(.06f,.016f,false),"Footstep movement gating");
-        Require(FusionLauncher.HudTimerCard.size==new Vector2(148,102),"HUD changed");
-        Require(AIManager.CriticalTimeoutSeconds==120&&MatchController.RoleTransitionSeconds==30&&MatchController.SpeechesPerCity==2,"Gameplay constants changed");
+        Require(FusionLauncher.HudTimerCard.size==new Vector2(132,80),"HUD changed");
+        Require(AIManager.CriticalTimeoutSeconds==120&&MatchController.RoleTransitionSeconds==0&&MatchController.SpeechesPerCity==2,"Gameplay constants changed");
         Debug.Log("PHASE4 FOCUSED CHECKS PASS: mixer, 17 clips, motion topology/walk, authoritative thresholds, milestones, ambience, footsteps, HUD/gameplay constants.");
     }
     public static void PrepareAndVerify(){VisualPhase4Assets.Prepare();Verify();}
@@ -59,3 +59,4 @@ public static class VisualPhase4Build
         Debug.Log("PHASE4 BUILD PASS "+folder+" seconds="+report.summary.totalTime.TotalSeconds);
     }
 }
+

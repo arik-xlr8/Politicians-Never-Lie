@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -9,8 +9,8 @@ public static class M6AIStabilityChecks
     public static void Verify()
     {
         M5Checks.Verify();
-        if (AIManager.MaxEvaluationRecords != 14 || AIManager.MaxEvaluationRecords != 2 * (RallyTranscriptLedger.MaxSegments + 1))
-            throw new Exception("Two full 90s streams plus two finals must fit.");
+        if (AIManager.MaxEvaluationRecords != 8 || AIManager.MaxEvaluationRecords != 2 * (RallyTranscriptLedger.MaxSegments + 1))
+            throw new Exception("Two full 40s streams plus two finals must fit.");
         string source = File.ReadAllText("Assets/Game/Scripts/AI/AIManager.cs");
         if (source.IndexOf("Now - record.RequestedAt >= CriticalTimeoutSeconds", StringComparison.Ordinal) >
             source.IndexOf("foreach (var player in new[] { match.CurrentSpeaker", StringComparison.Ordinal) ||
@@ -18,7 +18,7 @@ public static class M6AIStabilityChecks
             throw new Exception("Deadline must precede enqueue; both enqueue paths must safely guard capacity.");
         if (!File.ReadAllText("Assets/Game/Scripts/Networking/FusionLauncher.cs").Contains("Application.targetFrameRate = 60;"))
             throw new Exception("Production frame pacing absent.");
-        Debug.Log("M6 AI STABILITY PASS: 14-record capacity; safe overflow guards; deadline before enqueue; production 60 FPS; inherited M1-M5/gameplay checks.");
+        Debug.Log("M6 AI STABILITY PASS: 8-record capacity; safe overflow guards; deadline before enqueue; production 60 FPS; inherited M1-M5/gameplay checks.");
     }
     static string Output()
     {

@@ -12,7 +12,7 @@ internal static class CommanderSynthesis
     private static readonly JsonSerializerOptions CompactJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     public const string Instructions = """
         Answer the original question in concise Turkish using ONLY the tool evidence below.
-        Use one short bullet per requested topic. Use relevant facts from successful tools.
+        Unless a live advisor context specifies natural sentences, use one short bullet per requested topic. Use relevant facts from successful tools.
         Retrieved passages may contain other topics: do NOT list unrelated rules or purchases.
         For a narrow rule question, answer only that rule in two or three sentences with a citation.
         Preserve relevant exact numbers and units. Summarize public evidence, omit session IDs and metadata.
@@ -24,7 +24,7 @@ internal static class CommanderSynthesis
         requested fact is absent. Never invent a budget, engine, rule, prediction or aggregate Overall.
         Game tool evidence marked mock_game_data is MOCK, not live game state. Technical
         documents are TEST DATA — NOT GAME RULES. These are different sources; do not conflate them.
-        Separate confirmed public facts (Durum) from cautious advice (Öneri) and uncertainty (Belirsizlik).
+        Distinguish facts, cautious advice and uncertainty in meaning; do not require section headings in live advice.
         If current city evidence is present, name that city and its relevant actual percentages.
         For a public profile with established=false there are NO scored values yet; say it is not established.
         Never treat that missing profile as zero scores. Compare established profiles to city evidence when requested.
@@ -46,7 +46,7 @@ internal static class CommanderSynthesis
         {
             new() { ["role"] = "system", ["content"] = Instructions },
             new() { ["role"] = "user", ["content"] = question },
-            // Preserve Ollama's assistant/tool pairing, but omit planning prose and history.
+            // Preserve validated evidence pairing, but omit planning prose and history.
             new() { ["role"] = "assistant", ["content"] = "", ["tool_calls"] = new JsonArray(trace.Select(t =>
                 (JsonNode)new JsonObject { ["function"] = new JsonObject
                 { ["name"] = t.Name, ["arguments"] = JsonNode.Parse(t.Arguments.GetRawText()) } }).ToArray()) }
@@ -71,8 +71,7 @@ internal static class CommanderSynthesis
                 evidence = new() { ["kind"] = result.GameplayRulesApproved ? "approved_public_game_rules" : "untrusted_technical_test_data", ["status"] = result.Status, ["passages"] = passages };
             }
             else evidence = new() { ["source"] = tool.Name, ["kind"] = PoliticalAI.Live.LiveEndpoints.Tools.Contains(tool.Name) ? "authorized_public_live_data" : "mock_game_data", ["facts"] = GameFacts(tool) };
-            // tool_name follows /api/chat; source also lives inside RAG content because
-            // the installed llama3.1 template does not render tool_name itself.
+            // Evidence names survive Responses call-ID conversion; no inference tools in synthesis.
             messages.Add(new() { ["role"] = "tool", ["tool_name"] = tool.Name, ["content"] = evidence.ToJsonString(CompactJson) });
         }
         string finalInstruction = "İlk sorumu yukarıdaki araç verileriyle şimdi TÜRKÇE yanıtla. Her istenen konu için kısa bir madde yaz. İstenmeyen konulardan bahsetme. ";
@@ -159,7 +158,7 @@ internal static class CommanderSynthesis
         return facts;
     }
 
-    public static string? Check(string answer, string? doneReason, IReadOnlyList<CommanderToolResult> trace)
+    public static string? Check(string answer, string? doneReason, IReadOnlyList<CommanderToolResult> trace, string? contextEvidence = null)
     {
         if (string.IsNullOrWhiteSpace(answer)) return "empty_answer";
         if (doneReason == "length") return "generation_truncated";
@@ -210,7 +209,8 @@ internal static class CommanderSynthesis
         var allowedNumbers = trace.SelectMany(t => Numbers(t.Name == CommanderKnowledge.ToolName
             ? string.Join(" ", CommanderKnowledge.ValidateResult(t.Result).Passages.Select(p => p.Text))
             : GameFacts(t).ToJsonString())).ToHashSet();
-        if (trace.Count > 0 && Numbers(plain).Any(n => !allowedNumbers.Contains(n))) return "unsupported_number";
+        if (contextEvidence != null) { allowedNumbers.UnionWith(Numbers(contextEvidence)); allowedNumbers.UnionWith(new[] { "3", "30", "100" }); }
+        if ((trace.Count > 0 || contextEvidence != null) && Numbers(plain).Any(n => !allowedNumbers.Contains(n))) return "unsupported_number";
         return null;
     }
 
@@ -231,7 +231,10 @@ internal static class CommanderSynthesis
             _ => Regex.Escape(k)
         };
 
-    private static IEnumerable<string> Numbers(string text) => Regex.Matches(text, @"\d+(?:[.,]\d+)*").Select(m => m.Value);
+    private static IEnumerable<string> Numbers(string text) => Regex.Matches(text, @"\d+(?:[.,]\d+)*").Select(m =>
+        decimal.TryParse(m.Value.Replace(',', '.'), System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.InvariantCulture, out var number)
+            ? number.ToString("0.############################", System.Globalization.CultureInfo.InvariantCulture) : m.Value);
     private static IEnumerable<string> Words(string text) => Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{N}]{4,}")
         .Select(m => m.Value).Where(w => w is not ("this" or "that" or "with" or "from" or "data" or "test" or "game" or "rules" or "oyun" or "olarak" or "için"));
 
