@@ -56,7 +56,7 @@ public static class RallyElectionChecks
         Require(fields.Length == 3 && fields.All(f => f.FieldType == typeof(int)),"Unexpected public election data");
         foreach (var field in typeof(MatchController).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
             if (field.FieldType == typeof(ElectionCountPlan) || field.Name == "cityVoteSnapshots") Require(field.IsPrivate, "Private election data exposed");
-        Require(!typeof(MatchController).GetMethods(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).Any(m=>m.Name.Contains("Election") && Attribute.IsDefined(m,typeof(RpcAttribute))),"Client election mutation RPC");
+        Require(!typeof(MatchController).GetMethods(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic).Any(m=>m.Name.Contains("Election") && m.Name!="RPC_SkipElection" && Attribute.IsDefined(m,typeof(RpcAttribute))),"Client election mutation RPC");
         Require(!FusionLauncher.ShowLoadingBackground(false,true,MatchPhase.ElectionCounting,true) && !FusionLauncher.ShowLoadingBackground(false,true,MatchPhase.PhoneSpendingPending,true),"Loading image during election");
         foreach (var size in new[] {new Vector2Int(1920,1080),new Vector2Int(1366,768)})
         {

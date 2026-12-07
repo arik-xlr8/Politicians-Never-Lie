@@ -15,7 +15,7 @@ using Xunit;
 
 namespace PoliticalAI.Tests;
 
-public sealed class LiveMcpTests : IAsyncLifetime
+public sealed partial class LiveMcpTests : IAsyncLifetime
 {
     readonly KnowledgeFixture files = new();
     readonly TestClock clock = new();
@@ -33,6 +33,7 @@ public sealed class LiveMcpTests : IAsyncLifetime
         builder.Configuration["PNL_MCP_HOST_KEY"] = secret;
         builder.Services.AddSingleton(files.Index());
         builder.AddLiveMcp(); ResponseFixtures.Register(builder);
+        builder.Services.AddHttpClient("OpenAI").ConfigurePrimaryHttpMessageHandler(()=>new SecretaryModel(this));
         builder.Services.AddSingleton<TimeProvider>(clock);
         var options = new CommanderOptions(); builder.Services.AddSingleton(options);
         builder.Services.AddHttpClient("CommanderMcp").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
@@ -55,7 +56,7 @@ public sealed class LiveMcpTests : IAsyncLifetime
             Assert.Equal(key==secret?HttpStatusCode.OK:HttpStatusCode.Unauthorized,response.StatusCode);
             var text=await response.Content.ReadAsStringAsync();
             Assert.DoesNotContain(secret,text); Assert.DoesNotContain(session,text);
-            if(key==secret)Assert.Contains("Phase5D.Unified.1",text);
+            if(key==secret)Assert.Contains("ElectionRevamp.1",text);
         }
         Assert.Equal(HttpStatusCode.OK,(await Post("query",new ToolQuery("get_match_phase","",1),caps.Two)).StatusCode);
     }
@@ -95,7 +96,7 @@ public sealed class LiveMcpTests : IAsyncLifetime
         return result.StructuredContent is null ? JsonSerializer.Deserialize<JsonElement>(string.Join("\n", result.Content.OfType<TextContentBlock>().Select(t => t.Text))) : JsonSerializer.SerializeToElement(result.StructuredContent);
     }
     [Fact]
-    public async Task OfficialSdkDiscoversExactlyFiveTypedToolsAndBothIdentitiesReadUpdatedState()
+    public async Task OfficialSdkDiscoversPublicAndScopedSecretaryTypedToolsAndBothIdentitiesReadUpdatedState()
     {
         foreach (string cap in new[] { caps.One, caps.Two })
         {

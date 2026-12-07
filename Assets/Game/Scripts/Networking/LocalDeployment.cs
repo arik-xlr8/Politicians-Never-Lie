@@ -92,7 +92,7 @@ public sealed class LocalDeployment:MonoBehaviour
         if(code=="ready-client")return "Mikrofon konuşma hizmeti hazır.";
         if(code=="already-running")return "Oyun zaten açık. Diğer pencereyi kapatıp tekrar deneyin.";
         if(code=="client-package")return "Oda kurmak için Ev Sahibi paketini açın. Bu paket odaya katılabilir.";
-        if(code=="openai_key_missing")return "Ev sahibi bilgisayarında OPENAI_API_KEY kullanıcı ortam değişkenini ayarlayın ve tekrar deneyin.";
+        if(code=="openai_key_missing")return "Ev Sahibi için OPENAI_API_KEY gerekli. Windows: ortam değişkenini ayarlayıp oyunu yeniden açın. macOS: anahtarı uygulamanın başlatıldığı ortama tanımlayın. Ayrıntılar paket kılavuzunda. Katıl seçeneği anahtar istemez.";
         if(code=="openai_rate_or_quota_limit"||code=="openai_insufficient_quota"||code=="openai_rate_limit_exceeded")return "OpenAI API kotası veya kullanım sınırı aşıldı. Ev sahibi hesabını kontrol edip tekrar deneyin.";
         if(code!=null&&code.StartsWith("openai_"))return "OpenAI bağlantısı doğrulanamadı. Ev sahibinin API erişimini ve internet bağlantısını kontrol edin.";
         if(code=="warming")return "Yapay zekâ hazırlanıyor… İlk açılış biraz sürebilir.";

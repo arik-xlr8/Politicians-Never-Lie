@@ -7,7 +7,7 @@ using System.Text.Json;
 public sealed class ServiceSupervisor : IDisposable
 {
     public const int StartupSeconds=300;
-    public const string Contract="Phase5D.Unified.1";
+    public const string Contract="ElectionRevamp.1";
     readonly string root,session,work; readonly bool hostPackage,unified; readonly ServicePorts ports;
     readonly HttpClient http=new(new HttpClientHandler{UseProxy=false}){Timeout=TimeSpan.FromSeconds(3)};
     OwnedJob? sttJob,backendJob; bool sttReady,hostReady; int revision=-1;
@@ -74,7 +74,7 @@ public sealed class ServiceSupervisor : IDisposable
         if((Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")??"").Length<64)throw new DeploymentException("host-key");
         Status("preparing-PoliticalAI");
         var env=new Dictionary<string,string>{["ASPNETCORE_ENVIRONMENT"]="Production",["ASPNETCORE_URLS"]="http://127.0.0.1:"+ports.Backend,["Commander__LocalServerUrl"]="http://127.0.0.1:"+ports.Backend};
-        // Development env fallback reaches the backend only, never STT. Windows user env / OS vault is read there.
+        // Only the Host backend inherits the process API key. STT never receives it; no user-store/vault fallback.
         if(Environment.GetEnvironmentVariable("OPENAI_API_KEY") is {Length:>0} key)env["OPENAI_API_KEY"]=key;
         await Ensure("PoliticalAI",ports.Backend,"/api/live/health",ServiceExe("PoliticalAI"),new[]{"--contentRoot",Path.Combine(root,"Runtime/Services")},env,ct);
         using var health=await Health("PoliticalAI",ports.Backend,"/api/live/health",ct);

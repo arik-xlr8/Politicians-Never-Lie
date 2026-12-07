@@ -29,7 +29,7 @@ public partial class FusionLauncher
     }
     void RespondSecretaryCall(bool approve)
     {
-        if(!secretaryCallVisible||match==null||!match.OwnSecretaryCallOpen)return;
+        if(!secretaryCallVisible||match==null||!match.OwnSecretaryCallOpen||!match.PhoneWindowOpen)return;
         match.DecideSecretaryCall(approve);CloseSecretaryOverlay(true);
     }
     void CloseSecretaryOverlay(bool restore)
@@ -62,7 +62,7 @@ public partial class FusionLauncher
     void DrawSecretaryCall()
     {
         if(!secretaryCallVisible||match==null||match.OwnSecretaryCall==null)return;
-        EnsureSecretaryStyles();var o=match.OwnSecretaryCall;var action=PhoneSpendingLedger.Action(o.Action);
+        EnsureSecretaryStyles();var o=match.OwnSecretaryCall;var action=o.Action>=0?PhoneSpendingLedger.Action(o.Action):default;
         var r=SecretaryCallRect;r.x+=18*(1-Mathf.Clamp01((Time.unscaledTime-secretaryOpenedAt)/.22f));
         Surface(r);GUI.BeginGroup(r);
         var before=GUI.color;GUI.color=new Color32(157,47,108,255);
@@ -70,17 +70,15 @@ public partial class FusionLauncher
         GUI.Label(new Rect(16,24,302,24),"Sekreteriniz arıyor...",secretaryAccent);
         if(SecretaryPortrait!=null)GUI.DrawTexture(new Rect(115,56,104,104),SecretaryPortrait,ScaleMode.ScaleAndCrop);
         GUI.Label(new Rect(16,164,302,34),"Sekreter",secretaryTitle);
-        GUI.Label(new Rect(18,203,298,22),CityLabel(o.City)+" · "+Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner)??0)+" sn",secretaryAccent);
-        string intro=o.DefendingLead?"Başkanım, öndeyiz ama sonuç yakın. Desteğimizi güçlendirebiliriz.":
-            "Başkanım, sonuç yakın. Bu seçenek görünen farkı kapatmaya yardımcı olabilir.";
-        GUI.Label(new Rect(20,236,294,60),intro,secretaryBody);
-        GUI.Label(new Rect(20,301,294,44),action.Title,secretaryBody);
-        GUI.Label(new Rect(20,347,294,25),Dollars(action.Cost)+" · +"+(o.MinBasisPoints/100f).ToString("0.##")+"–"+(o.MaxBasisPoints/100f).ToString("0.##")+" yüzde puan",secretaryBody);
-        GUI.Label(new Rect(20,380,294,59),"Kurala dayalı öneri · Gerçek etki aralık içinde değişir. Rakibin olası harcaması sonucu değiştirebilir; zafer garanti değildir.",secretaryNote);
+        GUI.Label(new Rect(18,203,298,22),CityLabel(o.City)+" · "+(match.PhoneWindowOpen?Mathf.CeilToInt(match.PhaseTimer.RemainingTime(runner)??0)+" sn":"Öneri hazır · süre başlıyor"),secretaryAccent);
+        GUI.Label(new Rect(20,236,294,87),o.Text,secretaryBody);
+        GUI.Label(new Rect(20,326,294,44),o.Action>=0?action.Title:"Satın alma önerilmiyor",secretaryBody);
+        if(o.Action>=0)GUI.Label(new Rect(20,372,294,25),Dollars(action.Cost)+" · +"+(o.MinBasisPoints/100f).ToString("0.##")+"–"+(o.MaxBasisPoints/100f).ToString("0.##")+" yüzde puan",secretaryBody);
+        GUI.Label(new Rect(20,402,294,42),o.AiWording?"AI açıklaması · Yasal seçenek oyun kurallarıyla seçildi; zafer garanti değildir.":"Kurala dayalı öneri · AI açıklaması kullanılmadı; zafer garanti değildir.",secretaryNote);
         GUILayout.BeginArea(new Rect(16,450,302,42));GUILayout.BeginHorizontal();GUILayout.FlexibleSpace();
-        if(ActionButton("ONAYLA","secretary-approve",match.OwnSecretaryCallOpen&&!match.SecretaryDecisionPending,38))RespondSecretaryCall(true);
+        if(ActionButton("ONAYLA","secretary-approve",match.PhoneWindowOpen&&o.Action>=0&&match.OwnSecretaryCallOpen&&!match.SecretaryDecisionPending,38))RespondSecretaryCall(true);
         GUILayout.Space(10);
-        if(ActionButton("REDDET","secretary-reject",!match.SecretaryDecisionPending,38))RespondSecretaryCall(false);
+        if(ActionButton("REDDET","secretary-reject",match.PhoneWindowOpen&&!match.SecretaryDecisionPending,38))RespondSecretaryCall(false);
         GUILayout.FlexibleSpace();GUILayout.EndHorizontal();GUILayout.EndArea();
         GUI.Label(new Rect(16,493,302,19),"Tab / Esc · Reddet ve geri dön",secretaryNote);
         GUI.EndGroup();

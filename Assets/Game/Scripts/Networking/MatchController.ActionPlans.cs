@@ -46,7 +46,7 @@ public sealed partial class MatchController
         if(raw==null||raw.Length>64000)throw new FormatException("response limit");
         var plan=PhoneActionPlan.Parse(JObject.Parse(raw)["plan"].ToString(Formatting.None));
         if(!HasStateAuthority||Phase!=MatchPhase.ElectionCounting||PhaseTimer.Expired(Runner)||plan.actor!=caller.PlayerId||plan.sessionId!=backendSession||
-            plan.revision>currentRevision||plan.city!=ElectionCityIndex||plan.expiresAt<=DateTimeOffset.UtcNow||plan.expiresAt>DateTimeOffset.UtcNow.AddSeconds(46))throw new FormatException("stale binding");
+            plan.revision>currentRevision||plan.city!=ElectionCityIndex||plan.expiresAt<=DateTimeOffset.UtcNow||plan.expiresAt>DateTimeOffset.UtcNow.AddSeconds(56))throw new FormatException("stale binding");
         string json=JsonConvert.SerializeObject(plan);
         var pending=new PendingPhonePlan{Plan=plan,Json=json,Digest=PhoneActionPlan.Digest(json),Session=TranscriptSession.ToString(),Request=request,
             ElectionTick=ElectionStartTick,ExpiresTick=PhaseTimer.TargetTick.Value+(int)Math.Floor(PhoneSpendingSeconds/Runner.DeltaTime),
@@ -104,7 +104,7 @@ public sealed partial class MatchController
     {
         if(!IsUsable||!PhonePlanPhase(Phase))
         {phonePlans.Clear();OwnActionPlan=null;OwnActionPlanDigest=null;ActionPlanDecisionPending=false;return;}
-        if(HasStateAuthority)foreach(var entry in phonePlans.ToArray())
+        if(HasStateAuthority&&Phase!=MatchPhase.PhoneSpendingPending)foreach(var entry in phonePlans.ToArray())
             if(entry.Value.Plan.city!=ElectionCityIndex||entry.Value.ElectionTick!=ElectionStartTick||unchecked(Runner.Tick.Raw-entry.Value.ExpiresTick)>=0||!Runner.ActivePlayers.Contains(entry.Key))phonePlans.Remove(entry.Key);
         if(OwnActionPlan!=null&&OwnActionPlan.city!=ElectionCityIndex){OwnActionPlan=null;OwnActionPlanDigest=null;ActionPlanDecisionPending=false;}
     }

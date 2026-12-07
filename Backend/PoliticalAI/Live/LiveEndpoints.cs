@@ -25,17 +25,18 @@ public sealed class LiveToolContext(LiveStateStore store, IHttpContextAccessor h
 
 public static class LiveEndpoints
 {
-    public static readonly string[] Tools = ["get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "search_game_knowledge"];
+    public static readonly string[] Tools = ["get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "search_game_knowledge", SecretaryTools.Name];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, MaxDepth = 12 };
     public static void AddLiveMcp(this WebApplicationBuilder builder)
     {
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<LiveStateStore>();
         builder.Services.AddSingleton<AssistantViews>();
+        builder.Services.AddSingleton<SecretaryAdviceStore>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<LiveToolContext>();
         builder.Services.AddMcpServer().WithHttpTransport(o => o.SessionMode = ModelContextProtocol.AspNetCore.HttpServerSessionMode.Stateless)
-            .WithTools<GameTools>().WithTools<KnowledgeTools>()
+            .WithTools<GameTools>().WithTools<KnowledgeTools>().WithTools<SecretaryTools>()
             .WithRequestFilters(f => f.AddCallToolFilter(next => async (ctx, ct) =>
             {
                 var p = ctx.Params!;
@@ -80,7 +81,7 @@ public static class LiveEndpoints
             catch (JsonException) { ctx.Response.StatusCode = 400; await ctx.Response.WriteAsJsonAsync(new { error = "invalid_contract" }); }
         });
         // Authenticated, read-only deployment compatibility check; exposes no session or player data.
-        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = "openai", model = api.Options.SpeechModel, advisorModel = api.Options.AdvisorModel, configured = api.Configured, deploymentContract = "Phase5D.Unified.1" });
+        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = "openai", model = api.Options.SpeechModel, advisorModel = api.Options.AdvisorModel, configured = api.Configured, deploymentContract = "ElectionRevamp.1" });
         app.MapPost("/api/live/open", async (HttpContext ctx, LiveStateStore store) => Results.Ok(store.Open(await Body<OpenSession>(ctx))));
         app.MapPost("/api/live/publish", async (HttpContext ctx, LiveStateStore store) => { store.Publish(await Body<SafeSnapshot>(ctx)); return Results.Ok(new { accepted = true }); });
         app.MapPost("/api/live/close", async (HttpContext ctx, LiveStateStore store) => { store.Close((await Body<CloseSession>(ctx)).SessionId); return Results.Ok(new { closed = true }); });
@@ -110,6 +111,7 @@ public static class LiveEndpoints
             catch (McpException) { throw new LiveException(409, "tool_rejected"); }
             catch (HttpRequestException) { throw new LiveException(503, "tool_unavailable"); }
         });
+        app.MapSecretaryAdvice();
         app.MapMcp("/mcp");
     }
     static async Task<T> Body<T>(HttpContext ctx)

@@ -34,7 +34,7 @@ public sealed partial class MatchController
     }
     private void BeginPhoneSpending()
     {
-        if (!HasStateAuthority || Phase != MatchPhase.PhoneSpendingPending) return;
+        if (!HasStateAuthority || Phase != MatchPhase.PhoneSpendingPending || !SecretaryBarrierReady) return;
         if (!cityVoteSnapshots.TryGetValue(ElectionCityIndex, out var original) || adjustedCityResults.ContainsKey(ElectionCityIndex))
         { CancelMatch("Phone phase records unavailable. Match cancelled; no winner."); return; }
         if (phoneLedger != null && (!phoneLedger.IsLocked || ElectionCityIndex != phoneLedgerCity + 1))
@@ -47,7 +47,8 @@ public sealed partial class MatchController
         FirstPhoneInUse = SecondPhoneInUse = false;
         Phase = MatchPhase.PhoneSpending;
         SendOwnPhoneState(PlayerOne, PhonePurchaseStatus.Ready); SendOwnPhoneState(PlayerTwo, PhonePurchaseStatus.Ready);
-        OfferSecretaryCalls();
+        ActivateSecretaryCalls();
+        foreach(var plan in phonePlans.Values)plan.ExpiresTick=PhaseTimer.TargetTick.Value;
     }
     private void UpdatePhoneSpending()
     {

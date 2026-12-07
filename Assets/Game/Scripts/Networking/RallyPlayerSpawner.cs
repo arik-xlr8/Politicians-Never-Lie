@@ -78,7 +78,11 @@ public sealed class RallyPlayerSpawner : NetworkBehaviour
 
     public bool PositionPlayersForElection()
     {
-        if (!HasStateAuthority || !spawnedPlayers || match == null || (match.Phase != MatchPhase.ElectionNightPending && match.Phase != MatchPhase.ElectionCounting) ||
+        if (!HasStateAuthority || match == null || (match.Phase != MatchPhase.ElectionNightPending && match.Phase != MatchPhase.ElectionCounting)) return false;
+        // An approved early skip can precede the first rally avatar spawn.
+        if (!spawnedPlayers && match.CampaignSkipped)
+        { firstAvatar=SpawnPlayer(match.PlayerOne); secondAvatar=SpawnPlayer(match.PlayerTwo); spawnedPlayers=true; }
+        if (!spawnedPlayers ||
             !Runner.TryGetPlayerObject(match.PlayerOne, out var first) || !Runner.TryGetPlayerObject(match.PlayerTwo, out var second) ||
             first == null || second == null || !first.IsValid || !second.IsValid) return false;
         return first.GetComponent<RallyPlayer>().PositionForElection(0) && second.GetComponent<RallyPlayer>().PositionForElection(1);

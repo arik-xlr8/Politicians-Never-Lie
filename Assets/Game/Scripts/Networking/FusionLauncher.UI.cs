@@ -324,17 +324,17 @@ public partial class FusionLauncher
     private void Card(Rect rect) { Surface(rect); GUILayout.BeginArea(rect, cardStyle); }
     private static GUIContent FittedContent(string text, GUIStyle style, float width)
     {
-        if (style.CalcSize(new GUIContent(text)).x <= width) return new GUIContent(text, text);
+        if (style.CalcSize(new GUIContent(text)).x <= width) return new GUIContent(text);
         string shortText = text;
         while (shortText.Length > 0 && style.CalcSize(new GUIContent(shortText + "…")).x > width)
             shortText = shortText.Substring(0, shortText.Length - 1);
-        return new GUIContent(shortText + "…", text);
+        return new GUIContent(shortText + "…");
     }
     private GUIContent OverallName(PlayerRef player, float width)
     {
         string label = match.DisplayNameFor(player);
         var content = FittedContent(label, overallText, width);
-        content.tooltip = PlayerLabel(player); return content;
+        return content;
     }
     private void DrawNameTooltip()
     {
@@ -395,6 +395,7 @@ public partial class FusionLauncher
             if(!electionUiHidden || !match.InElectionRoom) { DrawHudHeader(); DrawHudFooter(); DrawCityProfile(); DrawOverallBox(); DrawMicrophoneToggle(); DrawAudioToggle(); }
             else GUI.Label(new Rect(24,670,800,30), match.PhoneWindowOpen ? PhonePrompt() : "Tab · Menüyü aç", caption);
             if (!electionUiHidden && !gameplayCaptured && Time.frameCount > uiToggleFrame && GUI.Button(HudAssistantButton, "Sekreter", primaryButton)) TogglePanel(RallyHudPanel.Assistant);
+            DrawElectionSkip();
             if (phoneMenuOpen) DrawPhoneMenu();
             else if (showDebug) DrawDebugPanel();
             else if (selectedPanel != RallyHudPanel.None) DrawSecondaryPanel();

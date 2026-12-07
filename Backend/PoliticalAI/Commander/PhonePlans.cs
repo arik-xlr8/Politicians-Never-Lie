@@ -102,7 +102,7 @@ public static class PhonePlanEndpoints
             key=views.Open(caller,true);ctx.Items[typeof(AssistantViews)]=key;
             var snapshot=views.Read(key,caller);
             deadline.CancelAfter(TimeSpan.FromSeconds(Math.Min(22,snapshot.Phase.RemainingSeconds-1)));
-            var expires=clock.GetUtcNow().AddSeconds(snapshot.Phase.RemainingSeconds+15);
+            var expires=clock.GetUtcNow().AddSeconds(snapshot.Phase.RemainingSeconds+25);
             await using var monitor=new Timer(_=>{try{views.Read(key,caller);}catch(LiveException){deadline.Cancel();}},null,200,200);
             var result=await service.Generate(request.Question!,deadline.Token);
             views.Read(key,caller);deadline.Token.ThrowIfCancellationRequested();

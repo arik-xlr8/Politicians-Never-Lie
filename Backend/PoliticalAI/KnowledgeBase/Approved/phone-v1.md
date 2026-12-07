@@ -1,10 +1,14 @@
 APPROVED PUBLIC GAME RULES — 2026-11-30 M2 v1
-# Telefon harcamaları, phone spending, costs
-Kaynak: 2026-11-29 tasarım §6; PhoneSpendingLedger.
-Her şehir sayımından sonra 15 saniye gizli telefon harcaması vardır. Her seçenek oyuncu başına şehirde en fazla bir kez alınabilir:
-Çiğ köfte: 300 PartyCredits, +0.5–1.5 yüzde puan.
-Bedava çay: 500 PartyCredits, +1–2 yüzde puan.
-30 TL Akbil: 800 PartyCredits, +1.5–3 yüzde puan.
-Ücretsiz otobüs: 1200 PartyCredits, +2–3.5 yüzde puan.
-Petrol bulduk medya duyurusu: 2000 PartyCredits, +3–5 yüzde puan.
-Beşinin toplam maliyeti 4800 PartyCredits. Harcama net avantajı en fazla +10 yüzde puan/oyuncu/şehir; karşı propaganda sınırından ayrıdır. Etki aralıktan Host tarafından belirlenir, garantili değildir. Rakibin seçimleri ve bakiyesi gizlidir. Telefonu satın almadan kullanarak blöf mümkündür; görünür telefon kullanımı alım kanıtı değildir. Aynı anda yapılan gizli harcamalar birlikte çözülür, toplam oy nüfusu korunur.
+Revision: ElectionRevamp 2026-12-08
+# Telefon harcamaları, Sekreter, phone spending, costs
+Kaynak: kullanıcı onaylı Election Revamp; PhoneSpendingLedger ve MatchController.Secretary.
+Şehirde 30 saniyelik sayım tamamlanır. Yalnız açıklanmış oylarla geride kalan oyuncuya Sekreter öneri hazırlar. Eşitlikte arama yapılmaz; manuel telefon açıktır. Öneri hazır olup hedef oyuncuya teslimi doğrulandıktan SONRA eşzamanlı 15 saniye harcama süresi başlar. AI açıklaması için en fazla 6 saniye beklenir; gecikirse dürüstçe kurala dayalı öneri gösterilir. Büyük fark, sıfır bütçe veya bitmiş seçenekler bilgilendirme aramasını engellemez.
+Her seçenek oyuncu başına şehirde en fazla bir kez alınabilir:
+Çiğ köfte: $150, +1–4 yüzde puan.
+Bedava çay: $250, +3–7 yüzde puan.
+30 TL Akbil: $400, +5–10 yüzde puan.
+Ücretsiz otobüs: $600, +8–15 yüzde puan.
+Petrol bulduk medya duyurusu: $1000, +12–20 yüzde puan.
+Beşinin toplam maliyeti $2400. Bir oyuncunun şehirdeki toplam telefon etkisi en fazla +20 yüzde puandır; iki oyuncunun etkileri netleştirilir ve oylar karşı taraftan aktarılır. Nüfus tam korunur, negatif oy olmaz. Bu sınır karşı propaganda ve uzmanlaşmadan ayrıdır. Etkiler Host tarafından önceden örneklenir, gizlidir; garantili zafer ya da olasılık söylenemez.
+Deterministik Host en ucuz farkı kapatabilecek seçeneği, bu mümkün değilse en güçlü uygun fiyatlı seçeneği önerir. Bütçe yoksa veya seçenekler bittiyse nedenini açıklar. AI sadece gerçek MCP araç kanıtına dayanarak açıklama yapar; seçim ve satın alma yetkisi yoktur. Alım yalnız açık ONAYLA veya fiziksel telefon işlemiyle, Host tekrar doğrulamasından sonra olur. Ret harcamaz. Rakip bakiyesi, gizli alımları ve gelecekteki sonuçlar asla açıklanmaz.
+Telefonu alım yapmadan kullanarak blöf mümkündür; görünür telefon kullanımı alım kanıtı değildir.

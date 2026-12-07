@@ -150,8 +150,8 @@ public sealed class RevisionCampaignSmokeProbe : MonoBehaviour
         }
         if (match.Phase == MatchPhase.PhoneSpending && purchased && match.OwnPhonePurchased(0) && !captured)
         {
-            Require(match.OwnPartyCredits == beforePurchase - 300, "Purchase HUD balance");
-            Call(launcher,"ClosePhoneMenu",false); ScreenCapture.CaptureScreenshot(Path.Combine(signals,role+"-credits-purchased.png")); captured=true; spent+=300; File.WriteAllText(Path.Combine(signals,role+"-purchased-"+match.ElectionCityIndex),"ok");
+            Require(match.OwnPartyCredits == beforePurchase - 150, "Purchase HUD balance");
+            Call(launcher,"ClosePhoneMenu",false); ScreenCapture.CaptureScreenshot(Path.Combine(signals,role+"-credits-purchased.png")); captured=true; spent+=150; File.WriteAllText(Path.Combine(signals,role+"-purchased-"+match.ElectionCityIndex),"ok");
             Write("PURCHASE_BALANCE " + beforePurchase + " -> " + match.OwnPartyCredits);
         }
         if (match.CitiesGenerated)

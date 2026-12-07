@@ -198,7 +198,17 @@ public sealed class RallyCityVoteSnapshot
 {
     public readonly int CityId, Population, FirstNPCs, SecondNPCs, FirstVotes, SecondVotes, SpecializationTransfer;
     private readonly int[] allegiance;
-    public int Allegiance(int npc) => allegiance[npc];
+    public bool IsAggregateOnly => allegiance == null;
+    public int Allegiance(int npc) => allegiance != null ? allegiance[npc] : throw new InvalidOperationException("Skipped city has no NPC ballot history.");
+    private RallyCityVoteSnapshot(int city, int population, int firstVotes, int specializationTransfer)
+    {
+        if(population<=0||firstVotes<0||firstVotes>population||Math.Abs((long)specializationTransfer)>population*RallySpecialization.MaximumPercentagePoints/100)
+            throw new ArgumentException("Invalid aggregate ballots.");
+        CityId=city;Population=population;FirstVotes=firstVotes;SecondVotes=population-firstVotes;
+        FirstNPCs=SecondNPCs=-1;SpecializationTransfer=specializationTransfer;allegiance=null;
+    }
+    public static RallyCityVoteSnapshot FromSkippedCity(int city,int population,int firstVotes,int specializationTransfer) =>
+        new RallyCityVoteSnapshot(city,population,firstVotes,specializationTransfer);
     public RallyCityVoteSnapshot(int city, int population, int first, int[] choices, int specializationTransfer = 0)
     {
         int original = (int)((long)population * first / 100);

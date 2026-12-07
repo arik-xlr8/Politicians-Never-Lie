@@ -54,6 +54,9 @@ public sealed class LiveStateStore(TimeProvider clock, IConfiguration configurat
             return snapshot;
         }
     }
+    // Called only after existing Host-key middleware authenticated the narrow publication route.
+    public SafeSnapshot ReadHost(string id)
+    {lock(gate){if(session?.SessionId!=id||snapshot==null||clock.GetUtcNow()-received>TimeSpan.FromSeconds(MaxAgeSeconds))throw new LiveException(409,"stale_snapshot");return snapshot;}}
     public void Publish(SafeSnapshot value)
     {
         lock (gate)

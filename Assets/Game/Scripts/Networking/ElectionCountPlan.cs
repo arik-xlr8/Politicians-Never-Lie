@@ -12,6 +12,18 @@ public sealed class ElectionCountPlan
         if (snapshot == null || snapshot.Population <= 0 || snapshot.Population % 100 != 0)
             throw new ArgumentException("Invalid locked population.");
         population = snapshot.Population; blockSize = population / 100;
+        if(snapshot.IsAggregateOnly)
+        {
+            if(snapshot.FirstVotes<0||snapshot.SecondVotes<0||snapshot.FirstVotes+snapshot.SecondVotes!=population)
+                throw new ArgumentException("Invalid aggregate totals.");
+            // Counting batches, not fictitious NPC records. Every ballot is conserved.
+            int remaining=snapshot.FirstVotes;
+            for(int i=0;i<100;i++){firstInBlock[i]=Math.Min(blockSize,remaining);remaining-=firstInBlock[i];}
+            var aggregateRandom=new Random(seed);
+            for(int i=99;i>0;i--){int j=aggregateRandom.Next(i+1);int temp=firstInBlock[i];firstInBlock[i]=firstInBlock[j];firstInBlock[j]=temp;}
+            for(int i=0;i<100;i++)firstPrefix[i+1]=firstPrefix[i]+firstInBlock[i];
+            return;
+        }
         var order = new int[100]; int first = 0;
         for (int i = 0; i < 100; i++)
         {

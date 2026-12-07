@@ -6,7 +6,8 @@ public enum SecretaryCallStatus { None, Offered, Purchased, Rejected, Expired, U
 public sealed class SecretaryCallView
 {
     public string Id;
-    public int City, StartTick, ExpiresTick, Action, MinBasisPoints, MaxBasisPoints, RequiredVotes, VisibleGap;
+    public int City, StartTick, ExpiresTick, Action, MinBasisPoints, MaxBasisPoints, RequiredVotes, VisibleGap, PreparationTick;
+    public string Text; public bool AiWording; public SecretaryAdviceKind Kind;
     public bool DefendingLead;
 }
 
@@ -19,51 +20,100 @@ public sealed partial class MatchController
     public SecretaryCallStatus OwnSecretaryStatus { get; private set; }
     public bool SecretaryDecisionPending { get; private set; }
     string secretaryTerminalId;
-    public bool OwnSecretaryCallOpen => IsUsable && PhoneWindowOpen && OwnSecretaryCall!=null &&
+    public const float SecretaryPreparationSeconds=6;
+    [Networked] public int SecretaryPreparationTick {get;private set;}
+    private int secretaryPreparedCity=-1;
+    private readonly bool[] secretaryReceiptReady=new bool[2];
+    private float secretaryPrepareDeadline,secretaryNextDelivery;
+    private bool secretaryWordingDone;
+    private string secretaryPreparationId;
+    public bool OwnSecretaryCallOpen => IsUsable && (Phase==MatchPhase.PhoneSpendingPending||PhoneWindowOpen) && OwnSecretaryCall!=null &&
         OwnSecretaryStatus==SecretaryCallStatus.Offered && OwnSecretaryCall.City==ElectionCityIndex &&
-        OwnSecretaryCall.StartTick==PhoneStartTick && unchecked(Runner.Tick.Raw-OwnSecretaryCall.ExpiresTick)<0;
-
-    private void OfferSecretaryCalls()
+        OwnSecretaryCall.PreparationTick==SecretaryPreparationTick;
+    private bool SecretaryBarrierReady=>secretaryPreparedCity==ElectionCityIndex&&secretaryWordingDone&&secretaryReceiptReady[0]&&secretaryReceiptReady[1];
+    private void PrepareSecretarySpending()
     {
-        if(!HasStateAuthority||!PhoneWindowOpen||phoneLedger==null||!CitiesGenerated)return;
-        for(int seat=0;seat<2;seat++)
+        if(!HasStateAuthority||Phase!=MatchPhase.PhoneSpendingPending||!CitiesGenerated)return;
+        if(secretaryPreparedCity!=ElectionCityIndex)
         {
-            if((secretaryCalledCities[seat]&(1<<ElectionCityIndex))!=0)continue;
-            var owner=seat==0?PlayerOne:PlayerTwo;
-            if(!Runner.ActivePlayers.Contains(owner)||!SecretaryOpportunity.TryChoose(Cities[ElectionCityIndex].Voters,ReportedVotes,
-                seat,phoneLedger.Balance(seat),phoneLedger.Mask(seat),out var choice))continue;
-            secretaryCalledCities[seat]|=1<<ElectionCityIndex;
-            var offer=new SecretaryCallView{Id=Guid.NewGuid().ToString("N"),City=ElectionCityIndex,StartTick=PhoneStartTick,
-                ExpiresTick=PhaseTimer.TargetTick.Value,Action=choice.Action,MinBasisPoints=choice.MinBasisPoints,
-                MaxBasisPoints=choice.MaxBasisPoints,RequiredVotes=choice.RequiredVotes,VisibleGap=choice.VisibleGap,DefendingLead=choice.DefendingLead};
-            secretaryOffers[seat]=offer;
-            if(owner==Runner.LocalPlayer)ReceiveSecretaryOffer(TranscriptSession.ToString(),offer);
-            else RPC_SecretaryOffer(owner,TranscriptSession.ToString(),offer.Id,offer.City,offer.StartTick,offer.ExpiresTick,
-                offer.Action,offer.MinBasisPoints,offer.MaxBasisPoints,offer.RequiredVotes,offer.VisibleGap,offer.DefendingLead);
+            secretaryPreparedCity=ElectionCityIndex;SecretaryPreparationTick=Runner.Tick.Raw;
+            secretaryPreparationId=Guid.NewGuid().ToString("N");secretaryWordingDone=false;
+            secretaryPrepareDeadline=UnityEngine.Time.realtimeSinceStartup+SecretaryPreparationSeconds;
+            secretaryNextDelivery=0;
+            for(int seat=0;seat<2;seat++)
+            {
+                secretaryOffers[seat]=null;secretaryReceiptReady[seat]=true;
+                if(!SecretaryOpportunity.TryChoose(Cities[ElectionCityIndex].Voters,ReportedVotes,seat,politicalProgress.Balances[seat],0,out var choice))continue;
+                secretaryReceiptReady[seat]=false;secretaryCalledCities[seat]|=1<<ElectionCityIndex;
+                secretaryOffers[seat]=new SecretaryCallView{Id=secretaryPreparationId,City=ElectionCityIndex,PreparationTick=SecretaryPreparationTick,
+                    Action=choice.Action,MinBasisPoints=choice.MinBasisPoints,MaxBasisPoints=choice.MaxBasisPoints,RequiredVotes=choice.RequiredVotes,
+                    VisibleGap=choice.VisibleGap,Kind=choice.Kind,Text=choice.RuleText};
+                var bridge=GetComponent<LiveMcpBridge>();
+                if(bridge!=null)bridge.PrepareSecretary(seat==0?PlayerOne:PlayerTwo,secretaryPreparationId,ElectionCityIndex,
+                    ReportedVotes,politicalProgress.Balances[seat],choice,FinishSecretaryWording);
+                else secretaryWordingDone=true;
+            }
+            if(secretaryOffers[0]==null&&secretaryOffers[1]==null)secretaryWordingDone=true;
         }
+        if(!secretaryWordingDone&&UnityEngine.Time.realtimeSinceStartup>=secretaryPrepareDeadline)
+        {secretaryWordingDone=true;GetComponent<LiveMcpBridge>()?.CancelSecretary();}
+        if(!secretaryWordingDone)return;
+        if(UnityEngine.Time.realtimeSinceStartup>=secretaryNextDelivery)
+        {secretaryNextDelivery=UnityEngine.Time.realtimeSinceStartup+.35f;for(int seat=0;seat<2;seat++)if(!secretaryReceiptReady[seat])DeliverSecretaryOffer(seat);}
+        if(SecretaryBarrierReady)BeginPhoneSpending();
+    }
+    private void FinishSecretaryWording(string id,string text)
+    {
+        if(!IsUsable||!HasStateAuthority||Phase!=MatchPhase.PhoneSpendingPending||id!=secretaryPreparationId||secretaryWordingDone||
+            UnityEngine.Time.realtimeSinceStartup>=secretaryPrepareDeadline)return;
+        if(!string.IsNullOrWhiteSpace(text)&&text.Length<=260&&!text.Any(char.IsControl))
+            foreach(var o in secretaryOffers)if(o!=null){o.Text=text;o.AiWording=true;}
+        secretaryWordingDone=true;
+    }
+    private void DeliverSecretaryOffer(int seat)
+    {
+        var offer=secretaryOffers[seat];if(offer==null)return;
+        var owner=seat==0?PlayerOne:PlayerTwo;
+        if(owner==Runner.LocalPlayer){ReceiveSecretaryOffer(TranscriptSession.ToString(),offer);if(OwnSecretaryCall?.Id==offer.Id)secretaryReceiptReady[seat]=true;}
+        else RPC_SecretaryOffer(owner,TranscriptSession.ToString(),offer.Id,offer.City,offer.PreparationTick,offer.Action,
+            offer.MinBasisPoints,offer.MaxBasisPoints,offer.RequiredVotes,offer.VisibleGap,(int)offer.Kind,offer.Text,offer.AiWording);
     }
     [Rpc(RpcSources.StateAuthority,RpcTargets.All)]
-    private void RPC_SecretaryOffer([RpcTarget]PlayerRef target,string session,string id,int city,int start,int expires,
-        int action,int min,int max,int required,int gap,NetworkBool leading)
+    private void RPC_SecretaryOffer([RpcTarget]PlayerRef target,string session,string id,int city,int preparation,
+        int action,int min,int max,int required,int gap,int kind,string text,NetworkBool ai)
     {
         if(target!=Runner.LocalPlayer)return;
-        ReceiveSecretaryOffer(session,new SecretaryCallView{Id=id,City=city,StartTick=start,ExpiresTick=expires,Action=action,
-            MinBasisPoints=min,MaxBasisPoints=max,RequiredVotes=required,VisibleGap=gap,DefendingLead=leading});
+        ReceiveSecretaryOffer(session,new SecretaryCallView{Id=id,City=city,PreparationTick=preparation,Action=action,
+            MinBasisPoints=min,MaxBasisPoints=max,RequiredVotes=required,VisibleGap=gap,Kind=(SecretaryAdviceKind)kind,Text=text,AiWording=ai});
     }
     private void ReceiveSecretaryOffer(string session,SecretaryCallView offer)
     {
-        if(!IsUsable||session!=TranscriptSession.ToString()||!PhoneWindowOpen||offer.City!=ElectionCityIndex||offer.StartTick!=PhoneStartTick||
-            offer.Id==secretaryTerminalId||OwnSecretaryCall?.Id==offer.Id||offer.Id==null||offer.Id.Length!=32||offer.Action<0||offer.Action>=5||
-            offer.MinBasisPoints<0||offer.MaxBasisPoints>500||offer.MinBasisPoints>offer.MaxBasisPoints||offer.RequiredVotes<1||offer.VisibleGap<0||
-            unchecked(Runner.Tick.Raw-offer.ExpiresTick)>=0)return;
+        if(!IsUsable||session!=TranscriptSession.ToString()||Phase!=MatchPhase.PhoneSpendingPending||offer.City!=ElectionCityIndex||
+            offer.PreparationTick!=SecretaryPreparationTick||offer.Id==secretaryTerminalId||offer.Id==null||offer.Id.Length!=32||offer.Action< -1||offer.Action>=5||
+            offer.MinBasisPoints<0||offer.MaxBasisPoints>2000||offer.MinBasisPoints>offer.MaxBasisPoints||offer.RequiredVotes<1||offer.VisibleGap<0||
+            (int)offer.Kind<0||(int)offer.Kind>3||(offer.Action<0)!=(offer.Kind!=SecretaryAdviceKind.Purchase)||
+            string.IsNullOrWhiteSpace(offer.Text)||offer.Text.Length>260||offer.Text.Any(char.IsControl))return;
         OwnSecretaryCall=offer;OwnSecretaryStatus=SecretaryCallStatus.Offered;SecretaryDecisionPending=false;
+        if(!HasStateAuthority)RPC_SecretaryReady(session,offer.City,offer.PreparationTick,offer.Id);
+    }
+    [Rpc(RpcSources.All,RpcTargets.StateAuthority,HostMode=RpcHostMode.SourceIsHostPlayer)]
+    private void RPC_SecretaryReady(string session,int city,int preparation,string id,RpcInfo info=default)
+    {
+        if(!IsUsable||!HasStateAuthority||Phase!=MatchPhase.PhoneSpendingPending||session!=TranscriptSession.ToString()||
+            city!=ElectionCityIndex||preparation!=SecretaryPreparationTick||!Runner.ActivePlayers.Contains(info.Source))return;
+        int seat=info.Source==PlayerOne?0:info.Source==PlayerTwo?1:-1;
+        if(seat>=0&&secretaryOffers[seat]?.Id==id)secretaryReceiptReady[seat]=true;
+    }
+    private void ActivateSecretaryCalls()
+    {
+        foreach(var o in secretaryOffers)if(o!=null){o.StartTick=PhoneStartTick;o.ExpiresTick=PhaseTimer.TargetTick.Value;}
     }
     public void DecideSecretaryCall(bool approve)
     {
-        if(!OwnSecretaryCallOpen||SecretaryDecisionPending)return;
+        if(!OwnSecretaryCallOpen||!PhoneWindowOpen||SecretaryDecisionPending||(approve&&OwnSecretaryCall.Action<0))return;
         SecretaryDecisionPending=true;
         var o=OwnSecretaryCall;
-        RPC_DecideSecretaryCall(TranscriptSession.ToString(),o.City,o.StartTick,o.Id,approve);
+        RPC_DecideSecretaryCall(TranscriptSession.ToString(),o.City,PhoneStartTick,o.Id,approve);
     }
     [Rpc(RpcSources.All,RpcTargets.StateAuthority,HostMode=RpcHostMode.SourceIsHostPlayer)]
     private void RPC_DecideSecretaryCall(string session,int city,int start,string id,NetworkBool approve,RpcInfo info=default)
@@ -80,7 +130,7 @@ public sealed partial class MatchController
         if(ValidPhoneRequest(owner,session,city,start)&&unchecked(Runner.Tick.Raw-o.ExpiresTick)<0)
         {
             if(!approve)status=SecretaryCallStatus.Rejected;
-            else
+            else if(o.Action>=0)
             {
                 // Recheck own eligibility after any racing manual purchase. No sampled effect or opponent state.
                 bool stillUseful=SecretaryOpportunity.TryChoose(Cities[city].Voters,ReportedVotes,seat,
@@ -113,7 +163,7 @@ public sealed partial class MatchController
         if(HasStateAuthority)for(int i=0;i<2;i++)
         {
             var o=secretaryOffers[i];
-            if(o!=null&&(!PhoneWindowOpen||o.City!=ElectionCityIndex||o.StartTick!=PhoneStartTick||
+            if(o!=null&&Phase!=MatchPhase.PhoneSpendingPending&&(!PhoneWindowOpen||o.City!=ElectionCityIndex||o.StartTick!=PhoneStartTick||
                 unchecked(Runner.Tick.Raw-o.ExpiresTick)>=0||!Runner.ActivePlayers.Contains(i==0?PlayerOne:PlayerTwo)))secretaryOffers[i]=null;
         }
     }

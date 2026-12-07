@@ -55,7 +55,7 @@ public partial class FusionLauncher
             if (ActionButton(bought ? "Alındı" : canBuy ? "Al · " + Dollars(action.Cost) : "Kullanılamıyor", "phone-buy-" + a, canBuy)) match.BuyLocalPhoneAction(a);
             GUILayout.EndHorizontal(); GUILayout.EndArea();
         }
-        GUI.Label(new Rect(22,358,902,20), "Şehir başına toplam en fazla +10 yüzde puan. Alışverişlerin ve etkileri gizli kalır.", muted);
+        GUI.Label(new Rect(22,358,902,20), "Şehir başına toplam en fazla +20 yüzde puan. Alışverişlerin ve etkileri gizli kalır.", muted);
         string status = match.OwnPhoneStatus == PhonePurchaseStatus.InsufficientFunds ? "Yetersiz bakiye." :
             match.OwnPhoneStatus == PhonePurchaseStatus.Purchased ? "Satın alma onaylandı." :
             match.OwnPhoneStatus == PhonePurchaseStatus.AlreadyPurchased ? "Bu şehirde zaten satın alındı." :

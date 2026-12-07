@@ -13,7 +13,7 @@ public enum PhonePurchaseStatus { Ready, Purchased, AlreadyPurchased, Insufficie
 // Plain Host memory only. No Networked fields, serialization or public exact effects.
 public sealed class PhoneSpendingLedger
 {
-    public const int ActionCount = 5, AdvantageCapBasisPoints = 1000;
+    public const int ActionCount = 5, AdvantageCapBasisPoints = 2000;
     private readonly int[] balances, masks = new int[2], effect = new int[2];
     private readonly int[,] samples = new int[2, ActionCount];
     private readonly RallyCityVoteSnapshot original;
@@ -26,11 +26,11 @@ public sealed class PhoneSpendingLedger
     {
         switch (id)
         {
-            case 0: return new PhoneAction("Herkese çiğ köfte ısmarla", 300, 50, 150);
-            case 1: return new PhoneAction("Seçmenlere bedava çay dağıt", 500, 100, 200);
-            case 2: return new PhoneAction("Halka 30 TL Akbil dağıt", 800, 150, 300);
-            case 3: return new PhoneAction("Ücretsiz otobüs seferi başlat", 1200, 200, 350);
-            case 4: return new PhoneAction("Ülkede petrol bulduk de, medyaya yay", 2000, 300, 500);
+            case 0: return new PhoneAction("Herkese çiğ köfte ısmarla", 150, 100, 400);
+            case 1: return new PhoneAction("Seçmenlere bedava çay dağıt", 250, 300, 700);
+            case 2: return new PhoneAction("Halka 30 TL Akbil dağıt", 400, 500, 1000);
+            case 3: return new PhoneAction("Ücretsiz otobüs seferi başlat", 600, 800, 1500);
+            case 4: return new PhoneAction("Ülkede petrol bulduk de, medyaya yay", 1000, 1200, 2000);
             default: throw new ArgumentOutOfRangeException(nameof(id));
         }
     }

@@ -149,7 +149,7 @@ public sealed partial class MatchController : NetworkBehaviour
                 BeginElectionNight();
                 break;
             case MatchPhase.PhoneSpendingPending:
-                BeginPhoneSpending();
+                PrepareSecretarySpending();
                 break;
             case MatchPhase.PhoneSpending:
                 UpdatePhoneSpending();
@@ -381,6 +381,7 @@ public sealed partial class MatchController : NetworkBehaviour
     public void CancelMatch(string reason)
     {
         if (!IsUsable || !HasStateAuthority || Phase == MatchPhase.Cancelled || Phase == MatchPhase.MatchComplete) return;
+        ResetSkipApproval();
         CancellationReason = reason;
         electionPlan = null;
         ElectionWinner = PlayerRef.None;

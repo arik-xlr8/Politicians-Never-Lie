@@ -31,9 +31,10 @@ public sealed record OpenAiResponse(string Text,JsonArray Output,OpenAiUsage Usa
 public static class OpenAiCredentials
 {
     public static string? Read() {
-        string? key=OperatingSystem.IsWindows()?Environment.GetEnvironmentVariable("OPENAI_API_KEY",EnvironmentVariableTarget.User):null;
-        if(string.IsNullOrWhiteSpace(key))key=Environment.GetEnvironmentVariable("OPENAI_API_KEY");
-        return string.IsNullOrWhiteSpace(key)?HostCredentialStore.Read():key.Trim();
+        // ElectionRevamp: only the Host backend process environment supplies credentials.
+        // Never read a previously shared key from a user store or bundled configuration.
+        string? key=Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+        return string.IsNullOrWhiteSpace(key)?null:key.Trim();
     }
 }
 

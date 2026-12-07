@@ -47,13 +47,13 @@ public sealed class AssistantTests : IAsyncLifetime
     public async Task DisposeAsync(){http.Dispose();await app.DisposeAsync();}
     [Theory]
     [InlineData("Overall eşit ağırlıklı ortalama", "overall-v1.md", "aritmetik ortalama")]
-    [InlineData("Telefon harcamaları maliyet çiğ köfte", "phone-v1.md", "300 PartyCredits")]
+    [InlineData("Telefon harcamaları maliyet çiğ köfte", "phone-v1.md", "$150")]
     [InlineData("AI timeout geçersiz tur", "timeout-v1.md", "120")]
     [InlineData("Sosyalizm socialism", "socialism-v1.md", "çalışanların katılımı")]
     public void ApprovedCorpusUsesStableCitationsAndCurrentRules(string query,string document,string expected)
     {
         var result=Index().Search(query); Assert.True(result.GameplayRulesApproved);Assert.False(result.IsTestData);
-        var passage=Assert.Single(result.Passages.Where(p=>p.Document.EndsWith(document)));
+        var passage=result.Passages.First(p=>p.Document.EndsWith(document)&&p.Text.Contains(expected));
         Assert.Contains(expected,passage.Text); Assert.StartsWith("chunk-",passage.ChunkId);
         Assert.Equal(JsonSerializer.Serialize(result),JsonSerializer.Serialize(Index().Search(query)));
         Assert.All(result.Passages,p=>Assert.StartsWith("Approved/",p.Document));
@@ -175,8 +175,8 @@ public sealed class AssistantTests : IAsyncLifetime
         var plan=json.GetProperty("plan").Deserialize<BoundPhonePlan>(Json)!;
         Assert.Equal(client?2:1,plan.Actor);Assert.Equal(session,plan.SessionId);Assert.Equal(2,plan.Revision);Assert.Equal(0,plan.City);
         Assert.Equal("PhoneSpending",plan.Phase);Assert.True(Guid.TryParseExact(plan.ProposalId,"N",out _));
-        Assert.InRange((plan.ExpiresAt-DateTimeOffset.UtcNow).TotalSeconds,35,46);
-        Assert.Equal(0,PhonePlanContract.Parse(json.GetProperty("plan").GetProperty("draft").GetRawText(),[PhonePlanTests.Source]).Actions[0].Parameters.Option);
+        Assert.InRange((plan.ExpiresAt-DateTimeOffset.UtcNow).TotalSeconds,45,56);
+        Assert.Equal(0,PhonePlanContract.Parse(json.GetProperty("plan").GetProperty("draft").GetRawText(),[PhoneEvidence]).Actions[0].Parameters.Option);
         Assert.Contains("phone-v1.md",model.Bodies.Last());Assert.DoesNotContain(caps.One,string.Join("",model.Bodies));
         Assert.DoesNotContain("847193",string.Join("",model.Bodies));Assert.DoesNotContain("futureVotes",string.Join("",model.Bodies));
     }
@@ -299,6 +299,7 @@ public sealed class AssistantTests : IAsyncLifetime
         Assert.Contains("3 × C × S² × A²",election);Assert.Contains("rakipten",election);
         Assert.Contains("Gizli oylar/aktarım asistan bağlamına açılmaz",election);
     }
+    static string PhoneEvidence { get {var p=Index().Search("Telefon harcamaları çiğ köfte").Passages.First(p=>p.Document=="Approved/phone-v1.md");return p.Document+"#"+p.ChunkId;} }
     sealed class Model : HttpMessageHandler
     {
         public bool Block, PlanMode, Repair; public string? InvalidPlan; public List<string> Bodies=[]; public TaskCompletionSource Started=new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -310,7 +311,7 @@ public sealed class AssistantTests : IAsyncLifetime
             using var body=JsonDocument.Parse(Bodies.Last());
             if(PlanMode&&body.RootElement.TryGetProperty("format",out _))
             {
-                string plan=PhonePlanTests.Valid;
+                string plan=PhonePlanTests.Valid.Replace(PhonePlanTests.Source,PhoneEvidence);
                 if(InvalidPlan=="unknown")plan=plan.Replace("phone_purchase","grant_votes");
                 if(InvalidPlan=="range")plan=plan.Replace("\"option\":0","\"option\":-1");
                 return new(HttpStatusCode.OK){Content=JsonContent.Create(new{message=new{role="assistant",content=plan},done_reason="stop"})};
