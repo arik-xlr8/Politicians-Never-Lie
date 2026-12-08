@@ -8,7 +8,7 @@ using UnityEngine;
 // Read-only advice transport. PlayerRef comes exclusively from authenticated Fusion RPC context.
 public sealed partial class MatchController
 {
-    public static bool AssistantAllowed(MatchPhase phase) => phase == MatchPhase.Lobby || phase == MatchPhase.CityPreparation || phase == MatchPhase.RoleTransition || phase == MatchPhase.RallyComplete || phase == MatchPhase.WaitingForBothPlayersReady;
+    public static bool AssistantAllowed(MatchPhase phase) => phase == MatchPhase.Lobby || phase == MatchPhase.CityPreparation || phase == MatchPhase.SpeechPreparation || phase == MatchPhase.RallySpeech || phase == MatchPhase.RoleTransition || phase == MatchPhase.RallyComplete || phase == MatchPhase.WaitingForBothPlayersReady || phase == MatchPhase.ElectionCounting;
     public bool AssistantPending => assistantPending != 0;
     public string AssistantReply { get; private set; }
     int assistantSequence, assistantPending, assistantPart, assistantParts;
@@ -26,7 +26,7 @@ public sealed partial class MatchController
         if (!IsUsable || !AssistantAllowed(Phase) || AssistantPending || string.IsNullOrWhiteSpace(question) || Encoding.UTF8.GetByteCount(question) > 300) return false;
         advicePhase = Phase; adviceCity = CurrentCityIndex; adviceSpeech = CurrentSpeechIndex;
         adviceOne = FirstOverall; adviceTwo = SecondOverall;
-        assistantIsPlan = false; assistantPending = ++assistantSequence; assistantBegan = Time.unscaledTime;
+        assistantIsPlan = false; assistantIsTacticalPlan = false; assistantPending = ++assistantSequence; assistantBegan = Time.unscaledTime;
         assistantPart = assistantParts = 0; assistantBytes.Clear(); AssistantReply = null;
         RPC_AskAssistant(TranscriptSession.ToString(), assistantPending, Encoding.UTF8.GetBytes(question.Trim()));
         return true;
@@ -40,9 +40,10 @@ public sealed partial class MatchController
     internal void TickAssistant()
     {
         TickActionPlans();
-        if (!assistantIsPlan && !AssistantPending && AssistantReply != null && AdviceChanged)
+        TickTacticalPlans();
+        if (!assistantIsPlan && !assistantIsTacticalPlan && !AssistantPending && AssistantReply != null && AdviceChanged)
             AssistantReply = null;
-        if (AssistantPending && (!IsUsable || (assistantIsPlan ? Phase != MatchPhase.ElectionCounting : (!AssistantAllowed(Phase) || AdviceChanged)) || Time.unscaledTime - assistantBegan > 95)) CancelAssistant();
+        if (AssistantPending && (!IsUsable || (assistantIsPlan ? Phase != MatchPhase.ElectionCounting : assistantIsTacticalPlan ? !TacticalPlanAllowed(Phase) : (!AssistantAllowed(Phase) || AdviceChanged)) || Time.unscaledTime - assistantBegan > 95)) CancelAssistant();
     }
     [Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
     private void RPC_AskAssistant(string session, int request, byte[] questionBytes, RpcInfo info = default)
@@ -68,6 +69,7 @@ public sealed partial class MatchController
             (info.Source != PlayerOne && info.Source != PlayerTwo)) return;
         GetComponent<LiveMcpBridge>().CancelAssistant(info.Source, request);
         CancelPhonePlanRequest(info.Source, request);
+        CancelTacticalPlanRequest(info.Source, request);
     }
     internal void DeliverAssistant(PlayerRef target, int request, string json)
     {
@@ -80,7 +82,7 @@ public sealed partial class MatchController
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_AssistantReply([RpcTarget] PlayerRef target, string session, int request, int part, int parts, byte[] bytes)
     {
-        if (!assistantIsPlan && AdviceChanged) return;
+        if (!assistantIsPlan && !assistantIsTacticalPlan && AdviceChanged) return;
         if (target != Runner.LocalPlayer || session != TranscriptSession.ToString() || request == 0 || request != assistantPending ||
             part != assistantPart || parts < 1 || parts > 60 || bytes == null || bytes.Length > 300 ||
             (part != 0 && parts != assistantParts) || assistantBytes.Count + bytes.Length > 18000) return;
@@ -89,5 +91,6 @@ public sealed partial class MatchController
         if (assistantPart != parts) return;
         AssistantReply = Encoding.UTF8.GetString(assistantBytes.ToArray()); assistantBytes.Clear(); assistantPending = 0;
         ReceivePhonePlan(AssistantReply);
+        ReceiveTacticalPlan(AssistantReply);
     }
 }

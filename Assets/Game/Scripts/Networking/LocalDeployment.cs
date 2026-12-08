@@ -2,8 +2,10 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Networking;
 // Only local service lifecycle. No network state, authority, transcript or scoring decisions.
 public sealed class LocalDeployment:MonoBehaviour
 {
@@ -14,6 +16,8 @@ public sealed class LocalDeployment:MonoBehaviour
     public bool Failed{get;private set;} public bool Busy{get;private set;}
     public string Message{get;private set;}="";
     Process supervisor;string session,root;int revision;bool requestedHost,active,disposed;float nextPoll;double requestedAt;Snapshot state;
+    string hostProvider="openai",hostApiKey="";
+    [Serializable]class ProviderPayload{public string provider;public string apiKey;}
     void Awake()
     {
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
@@ -80,7 +84,44 @@ public sealed class LocalDeployment:MonoBehaviour
         while(!disposed&&active&&Busy&&revision==request)await Task.Delay(100);
         return !disposed&&active&&revision==request&&!Failed&&state!=null&&(host?state.hostReady:state.sttReady);
     }
-    public async void Retry(){if(!Busy)await Ensure(requestedHost);}
+    public async Task<bool> EnsureHost(string provider,string apiKey)
+    {
+        hostProvider=provider=="gemini"?"gemini":"openai";
+        hostApiKey=(apiKey??"").Trim();
+        if(hostApiKey.Length<10){Fail("invalid_api_key");return false;}
+        Environment.SetEnvironmentVariable("PNL_AI_PROVIDER",hostProvider);
+        if(hostProvider=="gemini"){Environment.SetEnvironmentVariable("GEMINI_API_KEY",hostApiKey);Environment.SetEnvironmentVariable("OPENAI_API_KEY",null);}
+        else{Environment.SetEnvironmentVariable("OPENAI_API_KEY",hostApiKey);Environment.SetEnvironmentVariable("GEMINI_API_KEY",null);}
+        if(Packaged)
+        {
+            if(supervisor!=null&&!supervisor.HasExited){try{if(session!=null)File.WriteAllText(Path.Combine(session,"stop"),"stop");}catch{}supervisor.Dispose();supervisor=null;state=null;active=false;}
+            bool started=await Ensure(true);
+            if(!started)return false;
+        }
+        return await PushRuntimeProvider(hostProvider,hostApiKey);
+    }
+    async Task<bool> PushRuntimeProvider(string provider,string apiKey)
+    {
+        string baseUrl=Environment.GetEnvironmentVariable("PNL_AI_URL");
+        if(string.IsNullOrWhiteSpace(baseUrl))baseUrl="http://127.0.0.1:5166";
+        string body=JsonUtility.ToJson(new ProviderPayload{provider=provider,apiKey=apiKey});
+        using var req=new UnityWebRequest(baseUrl.TrimEnd('/')+"/api/live/provider","POST")
+        {
+            uploadHandler=new UploadHandlerRaw(Encoding.UTF8.GetBytes(body)),
+            downloadHandler=new DownloadHandlerBuffer(),
+            timeout=10
+        };
+        req.SetRequestHeader("Content-Type","application/json");
+        string hostKey=Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")??"";
+        if(!string.IsNullOrEmpty(hostKey))req.SetRequestHeader("X-PNL-Host-Key",hostKey);
+        var op=req.SendWebRequest();
+        while(!op.isDone){if(disposed)return false;await Task.Delay(50);}
+        if(req.result==UnityWebRequest.Result.Success)return true;
+        if(!Packaged&&req.responseCode==0){Fail("service-lost");return false;}
+        Fail(req.responseCode==400?"invalid_api_key":"dependency-error");
+        return false;
+    }
+    public async void Retry(){if(!Busy){if(requestedHost&&!string.IsNullOrEmpty(hostApiKey))await EnsureHost(hostProvider,hostApiKey);else await Ensure(requestedHost);}}
     public void ReturnToMenu(){if(!Packaged||disposed)return;try{if(supervisor!=null&&!supervisor.HasExited)RequestServices(false,false);}catch{}active=false;Busy=false;Failed=false;Message=Friendly("idle");}
     void Fail(string code){Busy=false;Failed=true;Message=Friendly(code);}
     public static string Friendly(string code)
@@ -92,9 +133,14 @@ public sealed class LocalDeployment:MonoBehaviour
         if(code=="ready-client")return "Mikrofon konuşma hizmeti hazır.";
         if(code=="already-running")return "Oyun zaten açık. Diğer pencereyi kapatıp tekrar deneyin.";
         if(code=="client-package")return "Oda kurmak için Ev Sahibi paketini açın. Bu paket odaya katılabilir.";
-        if(code=="openai_key_missing")return "Ev sahibi bilgisayarında OPENAI_API_KEY kullanıcı ortam değişkenini ayarlayın ve tekrar deneyin.";
+        if(code=="invalid_api_key")return "Geçersiz API anahtarı. Lütfen anahtarınızı kontrol edip tekrar girin.";
+        if(code=="invalid_provider")return "Geçersiz yapay zekâ sağlayıcısı seçildi.";
+        if(code=="openai_key_missing")return "OpenAI API anahtarı girilmedi. Oda Oluştur bölümünden anahtarınızı girin.";
+        if(code=="gemini_key_missing")return "Gemini API anahtarı girilmedi. Oda Oluştur bölümünden anahtarınızı girin.";
         if(code=="openai_rate_or_quota_limit"||code=="openai_insufficient_quota"||code=="openai_rate_limit_exceeded")return "OpenAI API kotası veya kullanım sınırı aşıldı. Ev sahibi hesabını kontrol edip tekrar deneyin.";
+        if(code=="gemini_rate_or_quota_limit")return "Gemini API kotası veya hız sınırı aşıldı. Hesabınızı kontrol edip tekrar deneyin.";
         if(code!=null&&code.StartsWith("openai_"))return "OpenAI bağlantısı doğrulanamadı. Ev sahibinin API erişimini ve internet bağlantısını kontrol edin.";
+        if(code!=null&&code.StartsWith("gemini_"))return "Gemini bağlantısı doğrulanamadı. API anahtarınızı ve internet bağlantınızı kontrol edin.";
         if(code=="warming")return "Yapay zekâ hazırlanıyor… İlk açılış biraz sürebilir.";
         if(code!=null&&code.StartsWith("port-"))return "Gerekli yerel bağlantı başka bir uygulama tarafından kullanılıyor. Kontrol edip tekrar deneyin.";
         if(code=="service-lost")return "Yerel konuşma hizmeti durdu. Tekrar deneyin.";

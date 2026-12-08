@@ -14,7 +14,7 @@ using UnityEngine.Networking;
 public sealed partial class LiveMcpBridge : MonoBehaviour
 {
     const string Url = "http://127.0.0.1:5166/api/live/";
-    static readonly string[] ToolNames = { "get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "search_game_knowledge" };
+    static readonly string[] ToolNames = { "get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "search_game_knowledge", "get_tactical_operations_status" };
     MatchController match;
     string key, session;
     Credentials credentials;
@@ -99,7 +99,7 @@ public sealed partial class LiveMcpBridge : MonoBehaviour
             players = new[] { Profile(match.PlayerOne, match.FirstOverall), Profile(match.PlayerTwo, match.SecondOverall) },
             phase = new { name = match.Phase.ToString(), speaker = speaker == PlayerRef.None ? 0 : speaker.PlayerId,
                 counterpropagandist = counter == PlayerRef.None ? 0 : counter.PlayerId,
-                remainingSeconds = Math.Max(0, timer.RemainingTime(match.Runner) ?? 0), speechIndex = match.CurrentSpeechIndex }, events = events.ToArray() };
+                remainingSeconds = Math.Max(0, timer.RemainingTime(match.Runner) ?? 0), speechIndex = match.CurrentSpeechIndex }, events = events.ToArray(), tactical = match.BuildPublicTacticalProjection() };
     }
     public void Query(PlayerRef caller, int request, LiveMatchTool tool, string query)
     {

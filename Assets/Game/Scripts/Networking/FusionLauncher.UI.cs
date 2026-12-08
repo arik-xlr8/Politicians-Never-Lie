@@ -209,11 +209,11 @@ public partial class FusionLauncher
     {
         if (string.IsNullOrEmpty(id)) return 0;
         if (id == "leave-session" || id == "leave-connection") return 5;
-        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready" || id == "assistant-cancel" || id == "plan-reject" || id == "secretary-reject" || id == "plan-back") return 4;
-        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id == "plan-approve" || id == "secretary-approve" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
-        if (id == "create-room" || id == "join-room" || id == "panel-results" || id == "panel-economy" || id == "panel-summary" || id == "assistant-open" || id == "assistant-ask") return 1;
+        if (id.StartsWith("close-", StringComparison.Ordinal) || id == "phone-close" || id == "return-menu" || id == "lobby-cancel-ready" || id == "assistant-cancel" || id == "plan-reject" || id == "tactical-reject" || id == "secretary-reject" || id == "plan-back") return 4;
+        if (id == "lobby-ready" || id == "city-ready" || id == "test-ack" || id == "plan-approve" || id == "tactical-approve" || id == "secretary-approve" || id.StartsWith("phone-buy-", StringComparison.Ordinal)) return 2;
+        if (id == "create-room" || id == "join-room" || id == "start-host-room" || id == "provider-openai" || id == "provider-gemini" || id == "panel-results" || id == "panel-economy" || id == "panel-summary" || id == "assistant-open" || id == "assistant-ask") return 1;
         if (id.StartsWith("history-", StringComparison.Ordinal) || id == "panel-overall" || id == "panel-debug" ||
-            id == "end-speech" || id == "retry-ai" || id == "microphone-select" || id == "reset-performance" || id == "assistant-evidence") return 3;
+            id == "end-speech" || id == "retry-ai" || id == "microphone-select" || id == "reset-performance" || id == "assistant-evidence" || id == "tactical-request") return 3;
         return 0;
     }
     private GUIStyle ButtonStyle(string id, bool enabled, bool selected)
@@ -414,6 +414,7 @@ public partial class FusionLauncher
             DrawNameTooltip();
             DrawWarehouseFade();
             DrawSecretaryFeedback();
+            DrawTacticalBanner();
             if (DetailOpen) DrawDetailModal();
         }
         finally { GUI.skin = oldSkin; GUI.matrix = oldMatrix; GUI.color = oldColor; GUI.enabled = oldEnabled; }
@@ -439,8 +440,38 @@ public partial class FusionLauncher
         GUILayout.Label("2–20 karakter · Türkçe harfler kullanılabilir", pregameLabel);
         GUILayout.Space(8); GUILayout.Label("Oda Adı", pregameLabel);
         GUI.SetNextControlName("room-name"); roomName = GUILayout.TextField(roomName, 64, GUILayout.Height(40));
-        if (ActionButton("Oda Oluştur", "create-room")) StartConnection(GameMode.Host);
-        if (ActionButton("Odaya Katıl", "join-room")) StartConnection(GameMode.Client);
+        if (!hostProviderSetup)
+        {
+            if (ActionButton("Oda Oluştur", "create-room")) { error = null; hostProviderSetup = true; }
+            if (ActionButton("Odaya Katıl", "join-room")) StartConnection(GameMode.Client);
+        }
+        else
+        {
+            GUILayout.Space(8);
+            GUILayout.Label("Yapay Zekâ Sağlayıcısı (Ev Sahibi)", pregameLabel);
+            GUILayout.BeginHorizontal();
+            if (ActionButton(selectedAiProvider == "openai" ? "● OpenAI" : "○ OpenAI", "provider-openai")) selectedAiProvider = "openai";
+            GUILayout.Space(12);
+            if (ActionButton(selectedAiProvider == "gemini" ? "● Gemini" : "○ Gemini", "provider-gemini")) selectedAiProvider = "gemini";
+            GUILayout.EndHorizontal();
+            GUILayout.Label(selectedAiProvider == "gemini"
+                ? "Model: gemini-3.5-flash-lite"
+                : "Model: gpt-6.1-terra (konuşma) · gpt-6-luna (danışman)", pregameLabel);
+            GUILayout.Space(4);
+            GUILayout.Label(selectedAiProvider == "gemini" ? "Gemini API Anahtarı" : "OpenAI API Anahtarı", pregameLabel);
+            GUI.SetNextControlName("host-api-key");
+            hostApiKey = showHostApiKey
+                ? GUILayout.TextField(hostApiKey, 256, GUILayout.Height(40))
+                : GUILayout.PasswordField(hostApiKey, '•', 256, GUILayout.Height(40));
+            GUILayout.Label("Yalnızca bu oturumda bellekte tutulur; diske kaydedilmez.", pregameLabel);
+            GUILayout.BeginHorizontal();
+            if (ActionButton("Odayı Başlat", "start-host-room")) StartConnection(GameMode.Host);
+            GUILayout.Space(10);
+            if (ActionButton(showHostApiKey ? "Gizle" : "Göster", "toggle-api-key")) showHostApiKey = !showHostApiKey;
+            GUILayout.Space(10);
+            if (ActionButton("Geri", "cancel-host-setup")) { hostProviderSetup = false; error = null; }
+            GUILayout.EndHorizontal();
+        }
         GUI.enabled = prior; GUILayout.Space(12); DrawMicrophoneSetup();
         if(ActionButton("Ses Ayarları", "audio-settings"))pregameAudio=true;
         if (runner != null && ActionButton("Oturumdan Ayrıl", "leave-connection", !stopping)) LeaveSession();

@@ -38,9 +38,10 @@ public sealed class RallyAIResult
     public static float ReadyLatency(string json)
     {
         var value = Object(json); var latency = value["worstPairSeconds"];
+        string readyProvider = (string)value["provider"];
         if (value["ready"]?.Type != JTokenType.Boolean || !(bool)value["ready"] ||
             value["criticalTimeoutSeconds"]?.Type != JTokenType.Integer || (int)value["criticalTimeoutSeconds"] != (int)AIManager.CriticalTimeoutSeconds ||
-            ((string)value["provider"] != "openai" || string.IsNullOrWhiteSpace((string)value["model"])) || latency == null ||
+            ((readyProvider != "openai" && readyProvider != "gemini") || string.IsNullOrWhiteSpace((string)value["model"])) || latency == null ||
             (latency.Type != JTokenType.Float && latency.Type != JTokenType.Integer)) throw new FormatException("AI readiness response invalid.");
         float seconds = (float)latency; // Numeric JSON conversion is independent of Turkish decimal separators.
         if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0 || seconds >= AIManager.CriticalTimeoutSeconds)
@@ -67,9 +68,10 @@ public sealed class RallyAIResult
             !new[] { "city", "speech", "startTick", "player", "segment" }.All(k => identity[k]?.Type == JTokenType.Integer) ||
             identity["final"]?.Type != JTokenType.Boolean || !expected.Same(identity.ToObject<RallyAIIdentity>()))
             throw new FormatException("AI response identity mismatch.");
+        string resultProvider = (string)root["provider"];
         if (root["isMock"]?.Type != JTokenType.Boolean || (bool)root["isMock"] ||
             root["final"]?.Type != JTokenType.Boolean || (bool)root["final"] != expected.final ||
-            ((string)root["provider"] != "openai" || string.IsNullOrWhiteSpace((string)root["model"]))) throw new FormatException("Unverified AI response.");
+            ((resultProvider != "openai" && resultProvider != "gemini") || string.IsNullOrWhiteSpace((string)root["model"]))) throw new FormatException("Unverified AI response.");
         var criteria = CriterionNames.Select(k => Score(root["qualityScores"]?[k])).ToArray();
         var ideologies = IdeologyNames.Select(k => Score(root["ideologyScores"]?[k])).ToArray();
         var reasons = IdeologyNames.Select(k => Text(root["ideologyReasons"]?[k])).ToArray();

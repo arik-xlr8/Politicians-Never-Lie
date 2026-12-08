@@ -174,6 +174,18 @@ public sealed class RallyAudienceState
         double b = Math.Min(100, stage[1, npc] + (omitCounterPlayer == 1 ? 0 : counter[1, npc]));
         return Math.Abs(a - b) < 0.000001 ? ties[npc] : a > b ? 0 : 1;
     }
+    public void ApplyTacticalSupportShift(int beneficiarySeat, double beneficiaryBoost, double opponentDrop)
+    {
+        if (beneficiarySeat != 0 && beneficiarySeat != 1) throw new ArgumentOutOfRangeException(nameof(beneficiarySeat));
+        if (LockedVotes != null) return;
+        int other = 1 - beneficiarySeat;
+        for (int npc = 0; npc < Count; npc++)
+        {
+            stage[beneficiarySeat, npc] = Math.Clamp(stage[beneficiarySeat, npc] + beneficiaryBoost, 0, 100);
+            stage[other, npc] = Math.Clamp(stage[other, npc] - opponentDrop, 0, 100);
+            visuals[npc] = Reaction(stage[beneficiarySeat, npc]);
+        }
+    }
     public RallyCityVoteSnapshot Lock()
     {
         if (LockedVotes != null) return LockedVotes;
@@ -209,6 +221,41 @@ public sealed class RallyCityVoteSnapshot
         CityId = city; Population = population; FirstNPCs = first; SecondNPCs = 100 - first;
         SpecializationTransfer = specializationTransfer;
         FirstVotes = original + specializationTransfer; SecondVotes = population - FirstVotes; allegiance = (int[])choices.Clone();
+    }
+    private RallyCityVoteSnapshot(int cityId, int population, int firstNpcs, int firstVotes, int specTransfer, int[] choices)
+    {
+        CityId = cityId; Population = population; FirstNPCs = firstNpcs; SecondNPCs = 100 - firstNpcs;
+        FirstVotes = firstVotes; SecondVotes = population - firstVotes;
+        SpecializationTransfer = specTransfer; allegiance = (int[])choices.Clone();
+    }
+    public RallyCityVoteSnapshot WithFlippedBlocks(int beneficiarySeat, int blocksToFlip)
+    {
+        if (beneficiarySeat != 0 && beneficiarySeat != 1) throw new ArgumentOutOfRangeException(nameof(beneficiarySeat));
+        if (blocksToFlip < 0) throw new ArgumentOutOfRangeException(nameof(blocksToFlip));
+        int opponent = 1 - beneficiarySeat;
+        var newChoices = (int[])allegiance.Clone();
+        int flipped = 0;
+        for (int i = 0; i < newChoices.Length && flipped < blocksToFlip; i++)
+        {
+            if (newChoices[i] == opponent) { newChoices[i] = beneficiarySeat; flipped++; }
+        }
+        int first = 0;
+        for (int i = 0; i < newChoices.Length; i++) if (newChoices[i] == 0) first++;
+        int original = (int)((long)Population * first / 100);
+        int cap = (int)Math.Floor(Population * RallySpecialization.MaximumPercentagePoints / 100);
+        int spec = Math.Clamp(SpecializationTransfer, -Math.Min(cap, original), Math.Min(cap, Population - original));
+        return new RallyCityVoteSnapshot(CityId, Population, first, newChoices, spec);
+    }
+    public static RallyCityVoteSnapshot FromExactFirstVotes(RallyCityVoteSnapshot source, int exactFirstVotes)
+    {
+        if (source == null) throw new ArgumentNullException(nameof(source));
+        int clampedFirst = Math.Clamp(exactFirstVotes, 0, source.Population);
+        int blockSize = source.Population / 100;
+        int firstNpcs = blockSize > 0 ? Math.Clamp(clampedFirst / blockSize, 0, 100) : (clampedFirst == source.Population ? 100 : 0);
+        int specTransfer = clampedFirst - firstNpcs * blockSize;
+        var choices = new int[100];
+        for (int i = 0; i < 100; i++) choices[i] = i < firstNpcs ? 0 : 1;
+        return new RallyCityVoteSnapshot(source.CityId, source.Population, firstNpcs, clampedFirst, specTransfer, choices);
     }
 }
 

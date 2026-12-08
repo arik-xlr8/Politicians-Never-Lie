@@ -22,8 +22,8 @@ public sealed class ServiceSupervisor : IDisposable
     {
         try{return service switch {
             "STT"=>d.GetProperty("ready").GetBoolean()&&d.GetProperty("engine").GetString()=="faster-whisper"&&d.GetProperty("model").GetString()=="small"&&d.GetProperty("language").GetString()=="tr"&&d.GetProperty("compute").GetString()=="cpu/int8",
-            "PoliticalAI"=>d.GetProperty("service").GetString()=="PoliticalAI"&&d.GetProperty("game").GetString()=="Politicians Never Lie"&&d.GetProperty("provider").GetString()=="openai"&&d.GetProperty("deploymentContract").GetString()==Contract,
-            "Warmup"=>d.GetProperty("ready").GetBoolean()&&d.GetProperty("provider").GetString()=="openai"&&d.GetProperty("criticalTimeoutSeconds").GetInt32()==120,
+            "PoliticalAI"=>d.GetProperty("service").GetString()=="PoliticalAI"&&d.GetProperty("game").GetString()=="Politicians Never Lie"&&d.GetProperty("provider").GetString() is "openai" or "gemini"&&d.GetProperty("deploymentContract").GetString()==Contract,
+            "Warmup"=>d.GetProperty("ready").GetBoolean()&&d.GetProperty("provider").GetString() is "openai" or "gemini"&&d.GetProperty("criticalTimeoutSeconds").GetInt32()==120,
             _=>false};}catch{return false;}
     }
     public void Status(string code,bool failed=false)
@@ -74,12 +74,18 @@ public sealed class ServiceSupervisor : IDisposable
         if((Environment.GetEnvironmentVariable("PNL_MCP_HOST_KEY")??"").Length<64)throw new DeploymentException("host-key");
         Status("preparing-PoliticalAI");
         var env=new Dictionary<string,string>{["ASPNETCORE_ENVIRONMENT"]="Production",["ASPNETCORE_URLS"]="http://127.0.0.1:"+ports.Backend,["Commander__LocalServerUrl"]="http://127.0.0.1:"+ports.Backend};
-        // Development env fallback reaches the backend only, never STT. Windows user env / OS vault is read there.
+        // Development / session env fallback reaches the backend only, never STT. Windows user env / OS vault is read there.
+        if(Environment.GetEnvironmentVariable("PNL_AI_PROVIDER") is {Length:>0} prov)env["PNL_AI_PROVIDER"]=prov;
         if(Environment.GetEnvironmentVariable("OPENAI_API_KEY") is {Length:>0} key)env["OPENAI_API_KEY"]=key;
+        if(Environment.GetEnvironmentVariable("GEMINI_API_KEY") is {Length:>0} gkey)env["GEMINI_API_KEY"]=gkey;
         await Ensure("PoliticalAI",ports.Backend,"/api/live/health",ServiceExe("PoliticalAI"),new[]{"--contentRoot",Path.Combine(root,"Runtime/Services")},env,ct);
         using var health=await Health("PoliticalAI",ports.Backend,"/api/live/health",ct);
         if(health==null)throw new DeploymentException("service-lost");
-        if(!health.RootElement.TryGetProperty("configured",out var configured)||!configured.GetBoolean())throw new DeploymentException("openai_key_missing");
+        if(!health.RootElement.TryGetProperty("configured",out var configured)||!configured.GetBoolean())
+        {
+            string? p=health.RootElement.TryGetProperty("provider",out var pe)?pe.GetString():"openai";
+            throw new DeploymentException(p=="gemini"?"gemini_key_missing":"openai_key_missing");
+        }
         // No inference in the service bootstrap. Existing explicit Host lobby readiness owns API validation.
         hostReady=true;Status("ready-host");
     }

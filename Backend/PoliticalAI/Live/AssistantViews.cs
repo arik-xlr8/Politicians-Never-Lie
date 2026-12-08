@@ -10,11 +10,17 @@ public sealed class AssistantViews(LiveStateStore store, TimeProvider clock)
     readonly object gate = new();
     readonly Dictionary<string, View> views = [];
     sealed record View(LiveCaller Caller, SafeSnapshot Snapshot, DateTimeOffset Expires);
-    public static bool Allowed(string phase) => phase is "Lobby" or "CityPreparation" or "RoleTransition" or "RallyComplete" or "WaitingForBothPlayersReady";
-    public string Open(LiveCaller caller, bool phonePlan = false)
+    public static bool Allowed(string phase) => phase is "Lobby" or "CityPreparation" or "SpeechPreparation" or "RallySpeech" or "RoleTransition" or "RallyComplete" or "WaitingForBothPlayersReady" or "ElectionCounting";
+    public static bool TacticalAllowed(string phase) => Allowed(phase);
+    public string Open(LiveCaller caller, bool phonePlan = false, bool forTactical = false)
     {
         var snapshot = store.Read(caller);
-        if (phonePlan ? snapshot.Phase.Name != "ElectionCounting" || snapshot.Phase.RemainingSeconds < 5 : !Allowed(snapshot.Phase.Name)) throw new LiveException(409, "assistant_phase_busy");
+        bool phaseAllowed = forTactical
+            ? TacticalAllowed(snapshot.Phase.Name)
+            : phonePlan
+                ? snapshot.Phase.Name == "ElectionCounting" && snapshot.Phase.RemainingSeconds >= 5
+                : Allowed(snapshot.Phase.Name);
+        if (!phaseAllowed) throw new LiveException(409, "assistant_phase_busy");
         lock (gate)
         {
             if (views.Count >= 2) throw new LiveException(429, "assistant_busy");

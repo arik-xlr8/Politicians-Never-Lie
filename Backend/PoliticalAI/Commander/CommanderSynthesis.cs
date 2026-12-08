@@ -121,6 +121,7 @@ internal static class CommanderSynthesis
                 "get_public_overall_profiles" => tool.Result.Deserialize<PoliticalAI.Live.ProfilesResult>(options),
                 "get_match_phase" => tool.Result.Deserialize<PoliticalAI.Live.PhaseResult>(options),
                 "get_public_recent_events" => tool.Result.Deserialize<PoliticalAI.Live.EventsResult>(options),
+                "get_tactical_operations_status" => tool.Result.Deserialize<PoliticalAI.Live.TacticalStatusResult>(options),
                 _ => null
             };
             if (parsed == null || tool.Result.GetRawText().Length > 12000) throw new CommanderException("invalid_game_result", "Invalid public projection.");

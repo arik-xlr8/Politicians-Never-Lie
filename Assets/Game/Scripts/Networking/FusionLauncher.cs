@@ -27,6 +27,10 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
     private MatchController match;
     private string roomName = "PoliticalRoom01";
     private string playerName = "";
+    private bool hostProviderSetup;
+    private string selectedAiProvider = "gemini";
+    private string hostApiKey = "";
+    private bool showHostApiKey;
     private string sessionDisplayName;
     private float nextNameSubmitAt;
     private string status = "Not connected";
@@ -98,12 +102,28 @@ public partial class FusionLauncher : MonoBehaviour, INetworkRunnerCallbacks
         }
 
         // Local package services prepare before creating a Fusion session; existing lobby gates remain unchanged.
-        if (deployment != null && deployment.Packaged)
+        if (deployment != null)
         {
-            connecting = true;
-            bool prepared = await deployment.Ensure(mode == GameMode.Host);
-            connecting = false;
-            if (this == null || !prepared) return;
+            if (mode == GameMode.Host)
+            {
+                if (string.IsNullOrWhiteSpace(hostApiKey) || hostApiKey.Trim().Length < 10)
+                {
+                    error = "Lütfen geçerli bir API anahtarı girin.";
+                    return;
+                }
+                connecting = true;
+                bool prepared = await deployment.EnsureHost(selectedAiProvider, hostApiKey.Trim());
+                connecting = false;
+                if (this == null || !prepared) return;
+                hostProviderSetup = false;
+            }
+            else if (deployment.Packaged)
+            {
+                connecting = true;
+                bool prepared = await deployment.Ensure(false);
+                connecting = false;
+                if (this == null || !prepared) return;
+            }
         }
 
         int sceneIndex = SceneManager.GetActiveScene().buildIndex;

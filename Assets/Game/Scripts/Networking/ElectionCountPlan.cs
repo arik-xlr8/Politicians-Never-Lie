@@ -38,6 +38,39 @@ public sealed class ElectionCountPlan
         }
         if (firstPrefix[100] != snapshot.FirstVotes) throw new ArgumentException("Locked transfer mismatch.");
     }
+    public int FinalFirstVotes => firstPrefix[100];
+    public int ApplyMidCountShift(int now, int start, int duration, int beneficiarySeat, int targetSharePercent, out int newFinalFirstVotes)
+    {
+        if (beneficiarySeat != 0 && beneficiarySeat != 1) throw new ArgumentOutOfRangeException(nameof(beneficiarySeat));
+        int safeDuration = Math.Max(1, duration);
+        int elapsed = Math.Max(0, Math.Min(safeDuration, unchecked(now - start)));
+        int counted = (int)((long)population * elapsed / safeDuration);
+        int lockedBlocks = Math.Clamp((counted + blockSize - 1) / blockSize, 0, 100);
+        int targetVotes = Math.Max(0, (int)Math.Round(population * (targetSharePercent / 100.0)));
+        int availableRemainingOpponentVotes = 0;
+        for (int i = lockedBlocks; i < 100; i++)
+            availableRemainingOpponentVotes += beneficiarySeat == 0 ? (blockSize - firstInBlock[i]) : firstInBlock[i];
+        int actualShift = Math.Min(targetVotes, availableRemainingOpponentVotes);
+        if (actualShift > 0 && availableRemainingOpponentVotes > 0)
+        {
+            int seenOpponent = 0;
+            long prevCum = 0;
+            for (int i = lockedBlocks; i < 100; i++)
+            {
+                int oppInBlock = beneficiarySeat == 0 ? (blockSize - firstInBlock[i]) : firstInBlock[i];
+                if (oppInBlock <= 0) continue;
+                seenOpponent += oppInBlock;
+                long nextCum = (long)actualShift * seenOpponent / availableRemainingOpponentVotes;
+                int delta = Math.Clamp((int)(nextCum - prevCum), 0, oppInBlock);
+                prevCum = nextCum;
+                firstInBlock[i] += beneficiarySeat == 0 ? delta : -delta;
+            }
+            for (int k = 0; k < 100; k++)
+                firstPrefix[k + 1] = firstPrefix[k] + firstInBlock[k];
+        }
+        newFinalFirstVotes = firstPrefix[100];
+        return actualShift;
+    }
     public ElectionReportedVotes AtTick(int now, int start, int duration)
     {
         if (duration <= 0) throw new ArgumentOutOfRangeException(nameof(duration));

@@ -22,7 +22,7 @@ public sealed partial class LiveMcpBridge
     void TickAssistant()
     {
         match.TickAssistant();
-        if (assistantHttp != null && (!Valid || match.Phase != assistantPhase || match.CurrentCityIndex != assistantCity || match.CurrentSpeechIndex != assistantSpeech)) assistantHttp.Abort();
+        if (assistantHttp != null && (!Valid || match.Phase != assistantPhase || (!match.IsTacticalRequestActive && (match.CurrentCityIndex != assistantCity || match.CurrentSpeechIndex != assistantSpeech)))) assistantHttp.Abort();
     }
     public void AskAssistant(PlayerRef caller, int request, string question)
     {

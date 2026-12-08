@@ -25,7 +25,7 @@ public sealed class LiveToolContext(LiveStateStore store, IHttpContextAccessor h
 
 public static class LiveEndpoints
 {
-    public static readonly string[] Tools = ["get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "search_game_knowledge"];
+    public static readonly string[] Tools = ["get_current_city_public", "get_public_overall_profiles", "get_match_phase", "get_public_recent_events", "get_tactical_operations_status", "search_game_knowledge"];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, MaxDepth = 12 };
     public static void AddLiveMcp(this WebApplicationBuilder builder)
     {
@@ -80,7 +80,14 @@ public static class LiveEndpoints
             catch (JsonException) { ctx.Response.StatusCode = 400; await ctx.Response.WriteAsJsonAsync(new { error = "invalid_contract" }); }
         });
         // Authenticated, read-only deployment compatibility check; exposes no session or player data.
-        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = "openai", model = api.Options.SpeechModel, advisorModel = api.Options.AdvisorModel, configured = api.Configured, deploymentContract = "Phase5D.Unified.1" });
+        app.MapGet("/api/live/health", (PoliticalAI.OpenAI.OpenAiResponses api) => new { service = "PoliticalAI", game = "Politicians Never Lie", provider = api.Provider, model = api.ActiveSpeechModel, advisorModel = api.ActiveAdvisorModel, configured = api.Configured, deploymentContract = "Phase5D.Unified.1" });
+        app.MapPost("/api/live/provider", async (HttpContext ctx, PoliticalAI.OpenAI.OpenAiResponses api) =>
+        {
+            var req = await Body<ProviderConfigRequest>(ctx);
+            try { api.ConfigureRuntime(req.Provider, req.ApiKey); }
+            catch (PoliticalAI.OpenAI.OpenAiException ex) { throw new LiveException(ex.Status, ex.Code); }
+            return Results.Ok(new { configured = api.Configured, provider = api.Provider, model = api.ActiveSpeechModel, advisorModel = api.ActiveAdvisorModel });
+        });
         app.MapPost("/api/live/open", async (HttpContext ctx, LiveStateStore store) => Results.Ok(store.Open(await Body<OpenSession>(ctx))));
         app.MapPost("/api/live/publish", async (HttpContext ctx, LiveStateStore store) => { store.Publish(await Body<SafeSnapshot>(ctx)); return Results.Ok(new { accepted = true }); });
         app.MapPost("/api/live/close", async (HttpContext ctx, LiveStateStore store) => { store.Close((await Body<CloseSession>(ctx)).SessionId); return Results.Ok(new { closed = true }); });
@@ -117,4 +124,5 @@ public static class LiveEndpoints
         if (ctx.Request.ContentLength is null or > 16384) throw new LiveException(413, "body_limit");
         return await JsonSerializer.DeserializeAsync<T>(ctx.Request.Body, Json, ctx.RequestAborted) ?? throw new LiveException(400, "invalid_contract");
     }
+    sealed record ProviderConfigRequest(string Provider, string ApiKey);
 }

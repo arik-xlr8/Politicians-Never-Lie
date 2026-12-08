@@ -17,4 +17,7 @@ public sealed class GameTools(LiveToolContext context)
     [McpServerTool(Name = "get_public_recent_events", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
     [Description("Up to 16 observed public phase changes with city/speech indices. No private logs, purchases or future election results.")]
     public EventsResult Events() { var s = context.Read(); return new(s.SessionId, s.Revision, s.Events); }
+    [McpServerTool(Name = "get_tactical_operations_status", ReadOnly = true, Destructive = false, UseStructuredContent = true)]
+    [Description("Current tactical operations availability, locked campaign cities, and live public reported vote counts during ElectionCounting. No hidden ballots or private finances.")]
+    public TacticalStatusResult TacticalStatus() { var s = context.Read(); return new(s.SessionId, s.Revision, s.Phase.Name, s.Tactical); }
 }

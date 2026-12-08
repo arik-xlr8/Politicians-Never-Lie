@@ -24,10 +24,28 @@ public partial class FusionLauncher
         if (assistantInputStyle == null) assistantInputStyle = new GUIStyle(hudSkin.textField) { richText = false, wordWrap = true };
         assistantQuestion = GUILayout.TextArea(assistantQuestion, 300, assistantInputStyle, GUILayout.Height(60));
         if (Encoding.UTF8.GetByteCount(assistantQuestion) > 300) GUILayout.Label("Bu soru fazla uzun. Lütfen biraz kısaltın.", muted);
+        GUILayout.BeginHorizontal();
+        if (match.Phase == MatchPhase.ElectionCounting)
+        {
+            if (ActionButton("⚡ Sahte Bayrak / Bomba Krizi", "tactical-preset-crisis"))
+                assistantQuestion = CityLabel(match.ElectionCityIndex) + " sayımında rakip adına büyük bomba/kriz skandalı patlat, halkın güvenini sarsıp oyları bana kaydır!";
+        }
+        else if (MatchController.TacticalPlanAllowed(match.Phase))
+        {
+            if (ActionButton("🚚 Propaganda Konvoyu", "tactical-preset-convoy"))
+                assistantQuestion = "Önceki şehre propaganda konvoyu yolla, rakibin yüzdesini ve puanını düşür.";
+            GUILayout.Space(8);
+            if (ActionButton("📰 Medya Karalama", "tactical-preset-smear"))
+                assistantQuestion = "Rakibin konuşma puanını ve genel profilini düşürecek medya karalama operasyonu başlat.";
+        }
+        GUILayout.EndHorizontal();
         bool allowed = MatchController.AssistantAllowed(match.Phase);
+        bool tacticalAllowed = MatchController.TacticalPlanAllowed(match.Phase);
         GUILayout.BeginHorizontal();
         if (ActionButton("Sor", "assistant-ask", allowed && !match.AssistantPending && !string.IsNullOrWhiteSpace(assistantQuestion) && Encoding.UTF8.GetByteCount(assistantQuestion) <= 300))
             match.AskAssistant(assistantQuestion);
+        if (ActionButton("Taktik Operasyon (MCP)", "tactical-request", tacticalAllowed && !match.AssistantPending && !string.IsNullOrWhiteSpace(assistantQuestion) && Encoding.UTF8.GetByteCount(assistantQuestion) <= 300))
+            match.RequestTacticalPlan(assistantQuestion);
         if (match.AssistantPending && ActionButton("Vazgeç", "assistant-cancel")) match.CancelAssistant();
         if (match.Phase == MatchPhase.ElectionCounting && ActionButton("Telefon Önerisi", "plan-request", !match.AssistantPending && (match.PhaseTimer.RemainingTime(runner) ?? 0) >= 5 && !string.IsNullOrWhiteSpace(assistantQuestion) && Encoding.UTF8.GetByteCount(assistantQuestion) <= 300)) match.RequestPhonePlan(assistantQuestion);
         if (ActionButton(assistantEvidence ? "Kaynakları Gizle" : "Kaynaklar", "assistant-evidence")) assistantEvidence = !assistantEvidence;
@@ -44,6 +62,7 @@ public partial class FusionLauncher
         if (assistantBodyStyle == null) assistantBodyStyle = new GUIStyle(hudSkin.label) { richText = false, wordWrap = true };
         var plain = assistantBodyStyle;
         panelScroll = GUILayout.BeginScrollView(panelScroll);
+        DrawTacticalPlan();
         DrawPhonePlan();
         if (assistantDisplay != null)
         {
@@ -70,5 +89,6 @@ public partial class FusionLauncher
     static string AssistantToolLabel(string tool) => tool == "get_current_city_public" ? "Mevcut şehrin kamusal demografisi" :
         tool == "get_public_overall_profiles" ? "İki oyuncunun kamusal genel profilleri" :
         tool == "get_match_phase" ? "Kamusal aşama ve rol bilgisi" :
+        tool == "get_tactical_operations_status" ? "Taktik operasyon durumu ve canlı oy sayımı" :
         tool == "get_public_recent_events" ? "Kamusal son aşama değişiklikleri" : "Onaylı oyun kuralları";
 }

@@ -31,6 +31,7 @@ public sealed class CommanderService(
           initializes/updates are rule questions: search_game_knowledge alone, no live profiles.
         - get_match_phase: phase, public speaker/role assignments and countdown.
         - get_public_recent_events: recently observed public phase changes.
+        - get_tactical_operations_status: available tactical campaign/election operations, locked city list, and live reported vote counts during ElectionCounting.
         Game tools accept only {}. search_game_knowledge accepts only {"query":"short keywords"}.
         No tool accepts a player selector, identity, credentials or an alternate session.
         Select only relevant tools, at most five calls. Unavailable private data stays unavailable.
@@ -344,7 +345,7 @@ public sealed class CommanderService(
             return (object)new { type="function",name=f["name"]!.GetValue<string>(),description=f["description"]!.GetValue<string>(),
                 parameters,strict=true };
         }).ToArray();
-        var result = await api.Send(api.Options.AdvisorModel, PoliticalAI.OpenAI.ResponseMessages.Convert(messages),
+        var result = await api.Send(api.ActiveAdvisorModel, PoliticalAI.OpenAI.ResponseMessages.Convert(messages),
             synthesis ? CommanderOptions.FinalAnswerTokens : 400, ct, tools:definitions);
         var calls=new JsonArray();
         foreach(var item in result.Output.Where(i=>i?["type"]?.GetValue<string>()=="function_call")) {

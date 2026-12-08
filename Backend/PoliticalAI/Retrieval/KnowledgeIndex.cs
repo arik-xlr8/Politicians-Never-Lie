@@ -144,7 +144,10 @@ public sealed class KnowledgeIndex
     {
         // Check every ancestor as well as the file to avoid junction/symlink escapes.
         for (string? current = path; current is not null; current = Path.GetDirectoryName(current))
+        {
+            if (OperatingSystem.IsMacOS() && current is "/var" or "/tmp" or "/etc") continue;
             if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("Knowledge documents and parent directories cannot be symbolic links or junctions.");
+        }
     }
 }

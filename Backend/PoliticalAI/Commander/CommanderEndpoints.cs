@@ -20,6 +20,7 @@ public static class CommanderEndpoints
         builder.Services.AddSingleton(options);
         builder.Services.AddScoped<CommanderService>();
         builder.Services.AddScoped<PhonePlanService>();
+        builder.Services.AddScoped<TacticalPlanService>();
         builder.Services.AddSingleton<AssistantAdmission>();
         builder.Services.AddHttpClient("CommanderMcp", c => c.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false });
@@ -29,6 +30,7 @@ public static class CommanderEndpoints
     public static void MapLocalCommander(this WebApplication app)
     {
         app.MapPhonePlans();
+        app.MapTacticalPlans();
         app.Use(async (context, next) =>
         {
             if (context.Request.Path.StartsWithSegments("/mcp") || context.Request.Path.StartsWithSegments("/api/commander"))
